@@ -1,0 +1,19 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  toolchain:
+    # First check: what does the cloud Mac have? Later this builds and tests the Swift code.
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Versions
+        run: |
+          swift --version
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          xcrun simctl list runtimes
