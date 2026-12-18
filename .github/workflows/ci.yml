@@ -6,14 +6,16 @@ on:
   workflow_dispatch:
 
 jobs:
-  toolchain:
-    # First check: what does the cloud Mac have? Later this builds and tests the Swift code.
+  tsproto:
+    # The protocol package: build it and run its tests on a cloud Mac.
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Versions
-        run: |
-          swift --version
-          xcodebuild -version
-          xcrun --sdk iphoneos --show-sdk-version
-          xcrun simctl list runtimes
+      - name: Swift version
+        run: swift --version
+      - name: Build
+        working-directory: TSProto
+        run: swift build
+      - name: Test
+        working-directory: TSProto
+        run: swift test
