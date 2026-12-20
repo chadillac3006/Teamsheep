@@ -19,3 +19,16 @@ jobs:
       - name: Test
         working-directory: TSProto
         run: swift test
+
+  live-server:
+    # Connects to a real TeamSpeak server and back out. Only when started by hand, and only with the repository
+    # secret TS_TEST_SERVER ("host:port") set: the address is never written into the code or the log.
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Connect
+        working-directory: TSProto
+        env:
+          TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
+        run: swift test --filter LiveServerTests
