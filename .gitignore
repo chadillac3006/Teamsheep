@@ -4,3 +4,7 @@ xcuserdata/
 .swiftpm/
 DerivedData/
 .DS_Store
+App/Teamsheep.xcodeproj/
+App/build/
+App/Payload/
+App/*.ipa

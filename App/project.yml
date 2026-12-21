@@ -1,0 +1,35 @@
+name: Teamsheep
+options:
+  bundleIdPrefix: dev.teamsheep
+  deploymentTarget:
+    iOS: "15.0"
+  createIntermediateGroups: true
+packages:
+  TSProto:
+    path: ../TSProto
+targets:
+  Teamsheep:
+    type: application
+    platform: iOS
+    sources:
+      - Sources
+    dependencies:
+      - package: TSProto
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Teamsheep
+        UILaunchScreen: {}
+        UIRequiredDeviceCapabilities: [arm64]
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
+        UIBackgroundModes: [audio]
+        NSMicrophoneUsageDescription: Teamsheep uses the microphone to send your voice to the channel you are in.
+        ITSAppUsesNonExemptEncryption: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app
+        MARKETING_VERSION: "0.1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
