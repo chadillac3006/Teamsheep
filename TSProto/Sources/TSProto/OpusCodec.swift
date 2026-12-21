@@ -9,6 +9,8 @@ public enum Opus {
     public static let sampleRate = 48000.0
     public static let frameSamples = 960
 
+    static let noMoreData: OSStatus = 0x6e6d6474 // "nmdt"
+
     private final class Feed {
         var pcm: UnsafeRawPointer?
         var bytes: UInt32 = 0
@@ -21,10 +23,11 @@ public enum Opus {
     private static let provide: AudioConverterComplexInputDataProc = { _, ioPackets, ioData, outDesc, user in
         let feed = Unmanaged<Feed>.fromOpaque(user!).takeUnretainedValue()
         if feed.done || feed.pcm == nil {
+            // "No more for now" (an error code, not an empty answer: an empty answer would end the stream for good)
             ioPackets.pointee = 0
             ioData.pointee.mBuffers.mData = nil
             ioData.pointee.mBuffers.mDataByteSize = 0
-            return noErr
+            return Opus.noMoreData
         }
         feed.done = true
         ioPackets.pointee = feed.packets
@@ -92,7 +95,7 @@ public enum Opus {
                     if written == 0 { written = Int(list.mBuffers.mDataByteSize) }
                 }
             }
-            guard status == noErr || packets > 0 else { throw TSProtoError("Opus encode failed (\(status))") }
+            guard status == noErr || status == Opus.noMoreData || packets > 0 else { throw TSProtoError("Opus encode failed (\(status))") }
             guard packets > 0, written > 0 else { return [] }
             return Array(out[Int(outDesc.mStartOffset)..<(Int(outDesc.mStartOffset) + written)])
         }
@@ -134,7 +137,7 @@ public enum Opus {
                     status = AudioConverterFillComplexBuffer(c, Opus.provide, Unmanaged.passUnretained(feed).toOpaque(), &frames, &list, nil)
                 }
             }
-            guard status == noErr || frames > 0 else { throw TSProtoError("Opus decode failed (\(status))") }
+            guard status == noErr || status == Opus.noMoreData || frames > 0 else { throw TSProtoError("Opus decode failed (\(status))") }
             return Array(out.prefix(Int(frames)))
         }
     }
