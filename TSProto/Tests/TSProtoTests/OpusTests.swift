@@ -24,7 +24,7 @@ final class OpusTests: XCTestCase {
         }
         let report = "OPUS sizes \(sizes.prefix(8)) decodedCounts \(counts.prefix(8)) total \(decoded.count)"
         guard decoded.count >= 9600 else { return XCTFail(report) }
-        XCTAssertEqual(decoded.count, 50 * Opus.frameSamples)
+        XCTAssertEqual(decoded.count, 50 * Opus.frameSamples - 120) // the codec drops 120 start-up samples
         // After the codec's start-up, the output is a loud tone at the right pitch: count its zero crossings
         let tail = Array(decoded[(decoded.count - 9600)...]) // the last 200 ms
         let rms = sqrt(tail.map { $0 * $0 }.reduce(0, +) / Float(tail.count))

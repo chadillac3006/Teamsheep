@@ -1,0 +1,150 @@
+import AVFoundation
+import Foundation
+import TSProto
+
+/// The microphone and speaker side of a call: our voice out as Opus frames, other people's voices in.
+final class VoiceEngine {
+    /// Called for each Opus frame to send (on an audio thread).
+    var onFrame: (([UInt8]) -> Void)?
+    /// Called once when talking stops.
+    var onStopped: (() -> Void)?
+
+    private let engine = AVAudioEngine()
+    private let audioQueue = DispatchQueue(label: "voice-audio")
+    private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Opus.sampleRate, channels: 1, interleaved: false)!
+
+    // Capture
+    private var encoder: Opus.Encoder?
+    private var converter: AVAudioConverter?
+    private var pending = [Int16]()
+    private let lock = NSLock()
+    private var transmitting = false
+    private var wasTransmitting = false
+
+    // Playback
+    private final class Speaker {
+        let node = AVAudioPlayerNode()
+        let decoder: Opus.Decoder
+        var lastPacket = -1
+        var queued = 0
+        init(decoder: Opus.Decoder) { self.decoder = decoder }
+    }
+    private var speakers = [Int: Speaker]()
+    private(set) var running = false
+    var outputMuted = false { didSet { engine.mainMixerNode.outputVolume = outputMuted ? 0 : 1 } }
+
+    func setTransmitting(_ on: Bool) {
+        lock.lock(); transmitting = on; lock.unlock()
+    }
+
+    // MARK: Start and stop
+
+    func requestPermission(_ done: @escaping (Bool) -> Void) {
+        AVAudioSession.sharedInstance().requestRecordPermission { ok in DispatchQueue.main.async { done(ok) } }
+    }
+
+    func start() throws {
+        if running { return }
+        let session = AVAudioSession.sharedInstance()
+        // Voice chat mode: the phone cancels echo and noise for us
+        try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
+        try session.setPreferredSampleRate(48000)
+        try session.setActive(true)
+
+        encoder = try Opus.Encoder(bitrate: 32000)
+        let input = engine.inputNode
+        let inFormat = input.outputFormat(forBus: 0)
+        guard inFormat.sampleRate > 0, let conv = AVAudioConverter(from: inFormat, to: format) else {
+            throw TSProtoError("The microphone isn't available")
+        }
+        converter = conv
+        input.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
+            self?.captured(buffer)
+        }
+        engine.prepare()
+        try engine.start()
+        running = true
+    }
+
+    func stop() {
+        guard running else { return }
+        engine.inputNode.removeTap(onBus: 0)
+        for s in speakers.values { s.node.stop(); engine.detach(s.node) }
+        speakers.removeAll()
+        engine.stop()
+        running = false
+        pending.removeAll()
+        wasTransmitting = false
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+    }
+
+    // MARK: Microphone
+
+    private func captured(_ buffer: AVAudioPCMBuffer) {
+        lock.lock(); let on = transmitting; lock.unlock()
+        if !on {
+            if wasTransmitting { wasTransmitting = false; pending.removeAll(); onStopped?() }
+            return
+        }
+        wasTransmitting = true
+        guard let conv = converter, let encoder = encoder else { return }
+        let ratio = format.sampleRate / buffer.format.sampleRate
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 64
+        guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return }
+        var given = false
+        var error: NSError?
+        conv.convert(to: out, error: &error) { _, status in
+            if given { status.pointee = .noDataNow; return nil }
+            given = true
+            status.pointee = .haveData
+            return buffer
+        }
+        guard error == nil, let ch = out.floatChannelData?[0] else { return }
+        for i in 0..<Int(out.frameLength) {
+            pending.append(Int16(max(-1, min(1, ch[i])) * 32767))
+        }
+        while pending.count >= Opus.frameSamples {
+            let frame = Array(pending.prefix(Opus.frameSamples))
+            pending.removeFirst(Opus.frameSamples)
+            if let packet = try? encoder.encode(frame), !packet.isEmpty { onFrame?(packet) }
+        }
+    }
+
+    // MARK: Other people
+
+    /// A voice packet from [clientId]; an empty one means they stopped.
+    func play(clientId: Int, packetId: Int, opus: [UInt8]) {
+        audioQueue.async { [weak self] in
+            guard let self = self, self.running else { return }
+            if opus.isEmpty {
+                if let s = self.speakers[clientId] { s.lastPacket = -1; if !s.node.isPlaying, s.queued > 0 { s.node.play() } }
+                return
+            }
+            let speaker: Speaker
+            if let s = self.speakers[clientId] { speaker = s } else {
+                guard let d = try? Opus.Decoder() else { return }
+                let s = Speaker(decoder: d)
+                self.engine.attach(s.node)
+                self.engine.connect(s.node, to: self.engine.mainMixerNode, format: self.format)
+                self.speakers[clientId] = s
+                speaker = s
+            }
+            // Packets that come late or twice are dropped (the numbers wrap at 65536)
+            if speaker.lastPacket >= 0 {
+                let diff = (packetId - speaker.lastPacket) & 0xffff
+                if diff == 0 || diff > 0x8000 { return }
+            }
+            speaker.lastPacket = packetId
+            guard let samples = try? speaker.decoder.decode(opus), !samples.isEmpty,
+                  let buf = AVAudioPCMBuffer(pcmFormat: self.format, frameCapacity: AVAudioFrameCount(samples.count)) else { return }
+            buf.frameLength = AVAudioFrameCount(samples.count)
+            samples.withUnsafeBufferPointer { src in buf.floatChannelData![0].update(from: src.baseAddress!, count: samples.count) }
+            speaker.queued += 1
+            speaker.node.scheduleBuffer(buf) { [weak self, weak speaker] in
+                self?.audioQueue.async { speaker?.queued -= 1 }
+            }
+            // A short head start (two frames = 40 ms) smooths out the network's uneven arrival
+            if !speaker.node.isPlaying && speaker.queued >= 2 { speaker.node.play() }
+        }
+    }
+}

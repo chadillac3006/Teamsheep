@@ -63,9 +63,13 @@ struct ServerView: View {
                 }
             }
             .listStyle(.plain)
+            if let note = session.voiceNote {
+                Text(note).font(.footnote).foregroundColor(.orange).padding(.horizontal)
+            }
+            VoiceBar()
             Divider()
             ChatPane(message: $message)
-                .frame(height: 220)
+                .frame(height: 200)
         }
         .navigationTitle(session.serverName.isEmpty ? "Server" : session.serverName)
         .navigationBarTitleDisplayMode(.inline)
@@ -142,5 +146,36 @@ struct ChatPane: View {
     private func send() {
         session.send(message)
         message = ""
+    }
+}
+
+struct VoiceBar: View {
+    @EnvironmentObject var session: Session
+
+    var body: some View {
+        HStack(spacing: 12) {
+            Button(action: { session.setMicOpen(!session.micOpen) }) {
+                Label(session.micOpen ? "Mic on" : "Mic off", systemImage: session.micOpen ? "mic.fill" : "mic.slash")
+            }
+            .buttonStyle(.bordered)
+            .tint(session.micOpen ? .green : .gray)
+
+            Text(session.pushing ? "Talking…" : "Hold to talk")
+                .frame(maxWidth: .infinity, minHeight: 44)
+                .background(session.pushing ? Color.green : Color.blue.opacity(0.85))
+                .foregroundColor(.white)
+                .cornerRadius(10)
+                .gesture(DragGesture(minimumDistance: 0)
+                    .onChanged { _ in if !session.pushing { session.setPushing(true) } }
+                    .onEnded { _ in session.setPushing(false) })
+
+            Button(action: { session.setDeafened(!session.deafened) }) {
+                Image(systemName: session.deafened ? "speaker.slash.fill" : "speaker.wave.2.fill")
+            }
+            .buttonStyle(.bordered)
+            .tint(session.deafened ? .red : .gray)
+        }
+        .padding(.horizontal)
+        .padding(.vertical, 8)
     }
 }

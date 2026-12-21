@@ -18,6 +18,14 @@ final class Session: ObservableObject, TsClientListener {
     private let model = ServerModel()
     private let chatLog = Chat()
     private var ownClientId = 0
+    private let voice = VoiceEngine()
+    private var lastHeard = [Int: Date]()
+    private var talkTimer: Timer?
+
+    @Published var micOpen = false      // always sending (voice on)
+    @Published var pushing = false      // push-to-talk held
+    @Published var deafened = false
+    @Published var voiceNote: String?
 
     // MARK: Connecting
 
@@ -59,6 +67,10 @@ final class Session: ObservableObject, TsClientListener {
     }
 
     private func reset() {
+        voice.stop()
+        talkTimer?.invalidate(); talkTimer = nil
+        lastHeard.removeAll()
+        micOpen = false; pushing = false
         client = nil
         model.clear()
         chatLog.clear()
@@ -83,6 +95,52 @@ final class Session: ObservableObject, TsClientListener {
         c.sendCommand(Commands.build("sendtextmessage", ("targetmode", 2), ("target", ownChannelId), ("msg", msg)))
     }
 
+    // MARK: Voice
+
+    private func startVoice() {
+        voice.onFrame = { [weak self] packet in
+            guard let self = self, let c = self.client else { return }
+            c.sendVoice(codec: self.sendCodec, opus: packet)
+        }
+        voice.onStopped = { [weak self] in
+            guard let self = self, let c = self.client else { return }
+            c.sendVoiceStop(codec: self.sendCodec)
+        }
+        voice.requestPermission { [weak self] ok in
+            guard let self = self, self.phase == .connected else { return }
+            guard ok else { self.voiceNote = "Microphone access is off: you can listen but not talk. Turn it on in Settings."; return }
+            do { try self.voice.start() } catch { self.voiceNote = "Audio couldn't start: \(error)" }
+        }
+        talkTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.clearStaleTalking() }
+    }
+
+    /// The codec of the channel we are in (4 voice, 5 music).
+    private var sendCodec: Int { model.ownChannel?.codec ?? 4 }
+
+    private func updateTransmitting() {
+        voice.setTransmitting((micOpen || pushing) && !deafened)
+    }
+
+    func setMicOpen(_ on: Bool) { micOpen = on; updateTransmitting() }
+    func setPushing(_ on: Bool) { pushing = on; updateTransmitting() }
+
+    func setDeafened(_ on: Bool) {
+        deafened = on
+        voice.outputMuted = on
+        updateTransmitting()
+        client?.sendCommand(Commands.build("clientupdate", ("client_output_muted", on)))
+    }
+
+    private func clearStaleTalking() {
+        let now = Date()
+        var changed = false
+        for (id, at) in lastHeard where now.timeIntervalSince(at) > 0.4 {
+            lastHeard.removeValue(forKey: id)
+            if model.setTalking(id, false) { changed = true }
+        }
+        if changed { refresh() }
+    }
+
     // MARK: From the connection (its own queue; the work moves to the main queue in order)
 
     func onConnected(clientId: Int) {
@@ -90,6 +148,7 @@ final class Session: ObservableObject, TsClientListener {
             self.ownClientId = clientId
             self.phase = .connected
             self.status = "Connected"
+            self.startVoice()
             for (i, cmd) in ["servergrouplist", "channelgrouplist", "servergetvariables"].enumerated() {
                 self.client?.sendCommand(Commands.build(cmd, ("return_code", "quiet-\(i)")))
             }
@@ -102,6 +161,19 @@ final class Session: ObservableObject, TsClientListener {
             let result = self.chatLog.handle(cmd, self.model)
             if changed { self.refresh() }
             if !result.changed.isEmpty { self.refreshChat() }
+        }
+    }
+
+    func onVoice(_ v: TsClient.Voice) {
+        voice.play(clientId: v.clientId, packetId: v.packetId, opus: v.data)
+        DispatchQueue.main.async {
+            if v.data.isEmpty {
+                self.lastHeard.removeValue(forKey: v.clientId)
+                if self.model.setTalking(v.clientId, false) { self.refresh() }
+            } else {
+                self.lastHeard[v.clientId] = Date()
+                if self.model.setTalking(v.clientId, true) { self.refresh() }
+            }
         }
     }
 
