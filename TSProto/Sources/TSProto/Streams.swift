@@ -32,7 +32,7 @@ public enum Streams {
     /// Our share: 1 camera, 2 screen; anyone may watch, peer to peer, no viewer limit.
     public static func setup(name: String, kind: Kind, bitrateKbps: Int, audio: Bool, returnCode: String) -> String {
         var n = Rx.replace(lineBreaks, in: name, with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
-        n = String(n.utf16.prefix(64)).isEmpty ? "" : String(decoding: Array(n.utf16.prefix(64)), as: UTF16.self)
+        n = String(decoding: Array(n.utf16.prefix(64)), as: UTF16.self)
         if n.isEmpty { n = "Screen" }
         return Commands.build(
             "setupstream",
