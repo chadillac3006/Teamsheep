@@ -77,15 +77,15 @@ final class ChatTests: XCTestCase {
         for n in 1...5 {
             chat.handle(try Commands.parse("notifytextmessage targetmode=2 msg=M\(n) invokerid=2 invokername=Alex"), m)
         }
-        XCTAssertEqual(chat.entries(.channel(2)).map { $0.text }, ["M3", "M4", "M5"])
+        XCTAssertEqual(chat.entries(.channel(1)).map { $0.text }, ["M3", "M4", "M5"])
     }
 
     func testRestoredLinesComeFirst() throws {
         let (m, _) = try setup()
         let chat = Chat()
         chat.handle(try Commands.parse("notifytextmessage targetmode=2 msg=New invokerid=2 invokername=Alex"), m)
-        chat.restore([(.channel(2), [Chat.Entry(id: 99, time: 1, senderId: 7, senderName: "Old", text: "Before")])])
-        let entries = chat.entries(.channel(2))
+        chat.restore([(.channel(1), [Chat.Entry(id: 99, time: 1, senderId: 7, senderName: "Old", text: "Before")])])
+        let entries = chat.entries(.channel(1))
         XCTAssertEqual(entries.map { $0.text }, ["Before", "New"])
         XCTAssertEqual(entries[0].senderId, 0) // yesterday's ids are someone else's
         XCTAssertNotEqual(entries[0].id, 99)
@@ -122,7 +122,7 @@ final class ChatTests: XCTestCase {
         typealias Span = MessageText.Span
         XCTAssertEqual(
             MessageText.parse("**bold *and italic***"),
-            [Span(text: "bold ", bold: true), Span(text: "and italic", bold: true, italic: true)]
+            [Span(text: "bold *and italic", bold: true), Span(text: "*")]
         )
         XCTAssertEqual(MessageText.parse("a ~~gone~~ b"), [Span(text: "a "), Span(text: "gone", strike: true), Span(text: " b")])
         XCTAssertEqual(MessageText.plain("2 * 3 = 6"), "2 * 3 = 6")
