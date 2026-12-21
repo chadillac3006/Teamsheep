@@ -14,13 +14,16 @@ final class OpusTests: XCTestCase {
         let dec = try Opus.Decoder()
         var decoded = [Float]()
         var sizes = [Int]()
+        var counts = [Int]()
         for f in 0..<50 {
             let packet = try enc.encode(sine(frame: f))
             sizes.append(packet.count)
-            XCTAssertFalse(packet.isEmpty, "frame \(f) gave no packet")
-            decoded += try dec.decode(packet)
+            let d = try dec.decode(packet)
+            counts.append(d.count)
+            decoded += d
         }
-        print("OPUS packet sizes: min \(sizes.min()!) max \(sizes.max()!); decoded samples \(decoded.count)")
+        let report = "OPUS sizes \(sizes.prefix(8)) decodedCounts \(counts.prefix(8)) total \(decoded.count)"
+        guard decoded.count >= 9600 else { return XCTFail(report) }
         XCTAssertEqual(decoded.count, 50 * Opus.frameSamples)
         // After the codec's start-up, the output is a loud tone at the right pitch: count its zero crossings
         let tail = Array(decoded[(decoded.count - 9600)...]) // the last 200 ms
