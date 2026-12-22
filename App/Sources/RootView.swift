@@ -71,6 +71,9 @@ struct ServerView: View {
             ChatPane(message: $message)
                 .frame(height: 200)
         }
+        .fullScreenCover(isPresented: Binding(get: { session.streams.watching != 0 }, set: { if !$0 { session.streams.stopWatching() } })) {
+            WatchView(streams: session.streams)
+        }
         .navigationTitle(session.serverName.isEmpty ? "Server" : session.serverName)
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -110,6 +113,10 @@ struct ChannelRow: View {
                 HStack(spacing: 6) {
                     Image(systemName: c.streaming ? "rectangle.on.rectangle" : "person.fill").foregroundColor(.secondary)
                     Text(c.nickname).foregroundColor(c.talking ? .green : .primary)
+                    if c.streaming && c.id != session.ownId {
+                        Spacer()
+                        Button("Watch") { session.watch(c.id) }.buttonStyle(.bordered)
+                    }
                 }
                 .padding(.leading, 24)
             }
@@ -177,5 +184,33 @@ struct VoiceBar: View {
         }
         .padding(.horizontal)
         .padding(.vertical, 8)
+    }
+}
+
+struct WatchView: View {
+    @ObservedObject var streams: StreamEngine
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            VideoView(track: streams.videoTrack).ignoresSafeArea()
+            if !streams.status.isEmpty {
+                Text(streams.status).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
+            }
+            VStack {
+                HStack {
+                    Button(action: { streams.stopWatching() }) {
+                        Label("Close", systemImage: "xmark.circle.fill").padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
+                    }
+                    Spacer()
+                    Button(action: { streams.setSound(!streams.soundOn) }) {
+                        Image(systemName: streams.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill").padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
+                    }
+                }
+                .foregroundColor(.white)
+                .padding()
+                Spacer()
+            }
+        }
     }
 }

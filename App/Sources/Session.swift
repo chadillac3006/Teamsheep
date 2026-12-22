@@ -17,7 +17,8 @@ final class Session: ObservableObject, TsClientListener {
     private var client: TsClient?
     private let model = ServerModel()
     private let chatLog = Chat()
-    private var ownClientId = 0
+    private(set) var ownId = 0
+    let streams = StreamEngine()
     private let voice = VoiceEngine()
     private var lastHeard = [Int: Date]()
     private var talkTimer: Timer?
@@ -48,6 +49,7 @@ final class Session: ObservableObject, TsClientListener {
                     self.status = "Connecting…"
                     let c = TsClient(listener: self)
                     self.client = c
+                    self.streams.send = { [weak c] cmd in c?.sendCommand(cmd) }
                     c.connect(TsClient.Options(host: found.host, port: found.port, identity: identity, nickname: name, serverPassword: password))
                 }
             } catch {
@@ -66,7 +68,13 @@ final class Session: ObservableObject, TsClientListener {
         reset()
     }
 
+    /// Starts watching someone's share.
+    func watch(_ clientId: Int) {
+        streams.watch(streamerId: clientId, streamId: model.streams[clientId])
+    }
+
     private func reset() {
+        streams.stopWatching()
         voice.stop()
         talkTimer?.invalidate(); talkTimer = nil
         lastHeard.removeAll()
@@ -86,7 +94,7 @@ final class Session: ObservableObject, TsClientListener {
 
     func join(_ channelId: Int) {
         guard let c = client else { return }
-        c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownClientId)))
+        c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId)))
     }
 
     func send(_ text: String) {
@@ -145,7 +153,7 @@ final class Session: ObservableObject, TsClientListener {
 
     func onConnected(clientId: Int) {
         DispatchQueue.main.async {
-            self.ownClientId = clientId
+            self.ownId = clientId
             self.phase = .connected
             self.status = "Connected"
             self.startVoice()
@@ -158,6 +166,7 @@ final class Session: ObservableObject, TsClientListener {
     func onCommand(_ cmd: Command) {
         DispatchQueue.main.async {
             let changed = self.model.apply(cmd)
+            self.streams.onCommand(cmd, ownChannel: self.model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
             let result = self.chatLog.handle(cmd, self.model)
             if changed { self.refresh() }
             if !result.changed.isEmpty { self.refreshChat() }
