@@ -1,4 +1,5 @@
 import SwiftUI
+import ReplayKit
 import TSProto
 
 struct RootView: View {
@@ -67,6 +68,7 @@ struct ServerView: View {
                 Text(note).font(.footnote).foregroundColor(.orange).padding(.horizontal)
             }
             VoiceBar()
+            ShareBar(streams: session.streams)
             Divider()
             ChatPane(message: $message)
                 .frame(height: 200)
@@ -212,5 +214,62 @@ struct WatchView: View {
                 Spacer()
             }
         }
+    }
+}
+
+final class PickerBox {
+    weak var view: RPSystemBroadcastPickerView?
+    /// Opens the system's screen-recording sheet (the picker's own button does it).
+    func open() {
+        view?.subviews.compactMap { $0 as? UIButton }.first?.sendActions(for: .touchUpInside)
+    }
+}
+
+struct BroadcastPicker: UIViewRepresentable {
+    let box: PickerBox
+
+    func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
+        let v = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
+        v.preferredExtension = "dev.teamsheep.app.broadcast"
+        v.showsMicrophoneButton = false
+        box.view = v
+        return v
+    }
+
+    func updateUIView(_ view: RPSystemBroadcastPickerView, context: Context) {}
+}
+
+struct ShareBar: View {
+    @EnvironmentObject var session: Session
+    @ObservedObject var streams: StreamEngine
+    @State private var box = PickerBox()
+
+    var body: some View {
+        VStack(spacing: 4) {
+            HStack {
+                if streams.sharing {
+                    Button(role: .destructive, action: { streams.stopShare(note: "Sharing stopped") }) {
+                        Label("Stop sharing", systemImage: "stop.circle.fill")
+                    }
+                    .buttonStyle(.borderedProminent).tint(.red)
+                    if streams.shareLive { Text("\(streams.viewerCount) watching").font(.footnote).foregroundColor(.secondary) }
+                } else {
+                    Button(action: {
+                        session.prepareShare()
+                        if streams.sharing { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { box.open() } }
+                    }) {
+                        Label("Share my screen", systemImage: "rectangle.on.rectangle.angled")
+                    }
+                    .buttonStyle(.bordered)
+                }
+                Spacer()
+                BroadcastPicker(box: box).frame(width: 1, height: 1).opacity(0.02)
+            }
+            if let note = streams.shareNote {
+                Text(note).font(.footnote).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(.horizontal)
+        .padding(.bottom, 6)
     }
 }

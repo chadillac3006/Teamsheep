@@ -10,6 +10,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     @Published var status = ""
     @Published var videoTrack: RTCVideoTrack?
     @Published var soundOn = false
+    @Published var sharing = false          // a share is being set up or is running
+    @Published var shareLive = false        // the server has our stream going
+    @Published var viewerCount = 0
+    @Published var shareNote: String?
 
     /// Sends a command to the server.
     var send: ((String) -> Void)?
@@ -30,7 +34,27 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         init(streamerId: Int, streamId: String?) { self.streamerId = streamerId; self.streamId = streamId }
     }
 
+    private final class Viewer {
+        let id: Int
+        let pc: RTCPeerConnection
+        var pending = [RTCIceCandidate]()
+        var outgoing = [RTCIceCandidate]()
+        var answered = false
+        var offerSent = false
+        var original = [String: String]()
+        init(id: Int, pc: RTCPeerConnection) { self.id = id; self.pc = pc }
+    }
+
     private var watch: Watch?
+    private var shareId: String?
+    private var sharePending = false
+    private var viewers = [Int: Viewer]()
+    private var shareSource: RTCVideoSource?
+    private var shareCapturer: RTCVideoCapturer?
+    private var shareTrack: RTCVideoTrack?
+    private let receiver = FrameReceiver()
+    private var shareName = "Screen"
+    private let shareBitrateKbps = 4000
     private var counter = 0
     private func rc(_ what: String) -> String { counter += 1; return "stream-\(what)-\(counter)" }
 
@@ -70,13 +94,222 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         }
     }
 
+    // MARK: Sharing the screen
+
+    /// Gets ready to share: listens for the broadcast extension; the stream is announced once its first picture arrives.
+    func prepareShare(name: String) {
+        guard !sharing else { return }
+        shareName = name
+        let source = StreamEngine.factory.videoSource(forScreenCast: true)
+        let capturer = RTCVideoCapturer(delegate: source)
+        shareSource = source
+        shareCapturer = capturer
+        shareTrack = StreamEngine.factory.videoTrack(with: source, trackId: "share")
+        receiver.onConnected = { [weak self] in DispatchQueue.main.async { self?.shareNote = "Starting…" } }
+        receiver.onFrame = { [weak self] buffer in
+            guard let self = self, let source = self.shareSource else { return }
+            let frame = RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: buffer), rotation: ._0,
+                                      timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000))
+            source.capturer(self.shareCapturer!, didCapture: frame)
+            if self.sharePending == false && self.shareId == nil && !self.announced {
+                self.announced = true
+                DispatchQueue.main.async { self.announceShare() }
+            }
+        }
+        receiver.onEnded = { [weak self] in DispatchQueue.main.async { self?.stopShare(note: "Screen sharing stopped") } }
+        do { try receiver.start() } catch {
+            shareNote = "Couldn't get ready to share: \(error)"
+            return
+        }
+        sharing = true
+        shareLive = false
+        announced = false
+        shareNote = "Now choose “Teamsheep Screen” and tap Start Broadcast"
+    }
+
+    private var announced = false
+
+    private func announceShare() {
+        guard sharing, shareId == nil else { return }
+        sharePending = true
+        send?(Streams.setup(name: shareName, kind: .screen, bitrateKbps: shareBitrateKbps, audio: false, returnCode: rc("setup")))
+        shareNote = "Starting…"
+    }
+
+    func stopShare(note: String? = nil) {
+        if let id = shareId { send?(Streams.stop(streamId: id)) }
+        endShare()
+        shareNote = note
+    }
+
+    private func endShare() {
+        receiver.onFrame = nil; receiver.onEnded = nil; receiver.onConnected = nil
+        receiver.stop()
+        viewers.values.forEach { $0.pc.close() }
+        viewers.removeAll()
+        shareId = nil
+        sharePending = false
+        announced = false
+        shareTrack = nil; shareSource = nil; shareCapturer = nil
+        sharing = false
+        shareLive = false
+        viewerCount = 0
+    }
+
+    private func addViewer(_ clid: Int) {
+        guard let id = shareId, viewers[clid] == nil, let track = shareTrack else { return }
+        let config = RTCConfiguration()
+        config.iceServers = Streams.stun.map { RTCIceServer(urlStrings: [$0]) }
+        config.sdpSemantics = .unifiedPlan
+        config.continualGatheringPolicy = .gatherContinually
+        let delegate = ViewerDelegate(self, clid)
+        guard let pc = StreamEngine.factory.peerConnection(with: config, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: delegate) else { return }
+        let v = Viewer(id: clid, pc: pc)
+        viewers[clid] = v
+        delegates[clid] = delegate
+
+        let videoInit = RTCRtpTransceiverInit()
+        videoInit.direction = .sendOnly
+        videoInit.streamIds = ["share"]
+        guard let video = pc.addTransceiver(with: track, init: videoInit) else { dropViewer(clid); return }
+        // H.264 first (what the TeamSpeak app prefers)
+        let order = ["h264", "vp8", "vp9", "av1"]
+        let caps = StreamEngine.factory.rtpSenderCapabilities(forKind: kRTCMediaStreamTrackKindVideo).codecs
+        let sorted = caps.enumerated().sorted { a, b in
+            let x = order.firstIndex(of: a.element.name.lowercased()) ?? order.count
+            let y = order.firstIndex(of: b.element.name.lowercased()) ?? order.count
+            return x != y ? x < y : a.offset < b.offset
+        }.map { $0.element }
+        try? video.setCodecPreferences(sorted)
+        // The sound line: the TeamSpeak app never answers an offer with video only. Ours sends nothing.
+        let audioInit = RTCRtpTransceiverInit()
+        audioInit.direction = .sendOnly
+        let quiet = RTCRtpEncodingParameters()
+        quiet.isActive = false
+        audioInit.sendEncodings = [quiet]
+        _ = pc.addTransceiver(of: .audio, init: audioInit)
+
+        pc.offer(for: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)) { [weak self] sdp, error in
+            DispatchQueue.main.async {
+                guard let self = self, self.viewers[clid] === v else { return }
+                guard let sdp = sdp, error == nil else { return self.dropViewer(clid) }
+                pc.setLocalDescription(sdp) { error in
+                    DispatchQueue.main.async {
+                        guard self.viewers[clid] === v else { return }
+                        if error != nil { return self.dropViewer(clid) }
+                        self.applyLimits(pc)
+                        let local = pc.localDescription?.sdp ?? sdp.sdp
+                        let relabel = Streams.relabelShareOfferH264(Streams.withoutVideoOrientation(Streams.withoutStrayPayloadLines(local)))
+                        v.original = relabel.original
+                        self.send?(Streams.accept(streamId: id, viewerId: clid, offer: relabel.sdp, returnCode: self.rc("accept")))
+                        v.offerSent = true
+                        for c in v.outgoing { self.sendCandidate(id, clid, c) }
+                        v.outgoing.removeAll()
+                        self.viewerCount = self.viewers.count
+                    }
+                }
+            }
+        }
+    }
+
+    private func applyLimits(_ pc: RTCPeerConnection) {
+        for t in pc.transceivers where t.mediaType == .video {
+            let p = t.sender.parameters
+            for e in p.encodings {
+                e.maxBitrateBps = NSNumber(value: shareBitrateKbps * 1000)
+                e.maxFramerate = NSNumber(value: 24)
+            }
+            t.sender.parameters = p
+        }
+    }
+
+    private func sendCandidate(_ id: String, _ clid: Int, _ c: RTCIceCandidate) {
+        send?(Streams.candidate(streamId: id, otherId: clid, candidate: c.sdp, mid: c.sdpMid, mLine: Int(c.sdpMLineIndex), rc: rc("ice")))
+    }
+
+    private var delegates = [Int: ViewerDelegate]()
+
+    private func dropViewer(_ clid: Int) {
+        viewers.removeValue(forKey: clid)?.pc.close()
+        delegates.removeValue(forKey: clid)
+        viewerCount = viewers.count
+    }
+
+    fileprivate func viewerCandidate(_ clid: Int, _ c: RTCIceCandidate) {
+        DispatchQueue.main.async {
+            guard let v = self.viewers[clid], let id = self.shareId else { return }
+            // TeamSpeak refuses a viewer's addresses sent before our offer let them in: they wait until it's gone
+            if v.offerSent { self.sendCandidate(id, clid, c) } else { v.outgoing.append(c) }
+        }
+    }
+
+    fileprivate func viewerState(_ clid: Int, _ state: RTCPeerConnectionState) {
+        DispatchQueue.main.async {
+            guard let v = self.viewers[clid], state == .failed else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
+                if self.viewers[clid] === v, v.pc.connectionState == .failed { self.dropViewer(clid) }
+            }
+        }
+    }
+
+    private func onShareSignal(_ s: Streams.Signal) {
+        guard let v = viewers[s.from], let id = shareId else { return }
+        switch s.cmd {
+        case "answer":
+            guard let sdp = s.sdp else { return }
+            let remote = Streams.withShareSendLevel(Streams.restoreH264(sdp, v.original))
+            v.pc.setRemoteDescription(RTCSessionDescription(type: .answer, sdp: remote)) { error in
+                DispatchQueue.main.async {
+                    guard self.viewers[s.from] === v else { return }
+                    if error != nil { return self.dropViewer(s.from) }
+                    v.answered = true
+                    v.pending.forEach { v.pc.add($0) { _ in } }
+                    v.pending.removeAll()
+                }
+            }
+        case "iceCandidate":
+            guard let line = s.candidate else { return }
+            let c = RTCIceCandidate(sdp: line, sdpMLineIndex: Int32(s.mLine ?? 0), sdpMid: s.mid ?? "0")
+            if v.answered { v.pc.add(c) { _ in } } else { v.pending.append(c) }
+        case "reconnect":
+            v.offerSent = false
+            let options = RTCMediaConstraints(mandatoryConstraints: ["IceRestart": "true"], optionalConstraints: nil)
+            v.pc.offer(for: options) { sdp, error in
+                DispatchQueue.main.async {
+                    guard self.viewers[s.from] === v, let sdp = sdp, error == nil else { return }
+                    v.pc.setLocalDescription(sdp) { error in
+                        DispatchQueue.main.async {
+                            guard self.viewers[s.from] === v, error == nil else { return }
+                            self.applyLimits(v.pc)
+                            let local = v.pc.localDescription?.sdp ?? sdp.sdp
+                            let relabel = Streams.relabelShareOfferH264(Streams.withoutVideoOrientation(Streams.withoutStrayPayloadLines(local)))
+                            v.original = relabel.original
+                            v.answered = false
+                            self.send?(Streams.reconnectOffer(streamId: id, viewerId: s.from, sdp: relabel.sdp, rc: self.rc("reoffer")))
+                            v.offerSent = true
+                            for c in v.outgoing { self.sendCandidate(id, s.from, c) }
+                            v.outgoing.removeAll()
+                        }
+                    }
+                }
+            }
+        default: break
+        }
+    }
+
     // MARK: Server commands (call on the main queue)
 
-    func onCommand(_ cmd: Command, ownChannel: Int, channelOf: (Int) -> Int?) {
+    func onCommand(_ cmd: Command, ownId: Int, ownChannel: Int, channelOf: (Int) -> Int?) {
         let g = cmd.params
         switch cmd.name {
         case "notifystreaminfo", "notifystreamstarted":
             guard let id = g["id"] ?? g["stream_id"], let clid = Int(g["clid"] ?? "") else { return }
+            if cmd.name == "notifystreamstarted", clid == ownId, sharePending {
+                sharePending = false
+                shareId = id
+                shareLive = true
+                shareNote = "You're sharing your screen"
+            }
             if let w = watch, w.streamerId == clid, w.streamId == nil {
                 w.streamId = id
                 send?(Streams.join(streamId: id, streamerId: clid, returnCode: rc("join")))
@@ -84,6 +317,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         case "notifystreamstopped":
             let id = g["id"] ?? g["stream_id"]
             let clid = Int(g["clid"] ?? "") ?? 0
+            if let id = id, id == shareId { endShare(); shareNote = "Your share ended" }
             if let w = watch, (id != nil && id == w.streamId) || clid == w.streamerId { endWatch("The stream ended") }
         case "notifyrespondjoinstreamrequest":
             guard let w = watch else { return }
@@ -94,7 +328,9 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                 endWatch(msg.isEmpty ? "They didn't let you watch" : msg)
             }
         case "notifystreamsignaling":
-            guard let s = Streams.readSignal(cmd), let w = watch else { return }
+            guard let s = Streams.readSignal(cmd) else { return }
+            if let id = shareId, s.streamId == id { return onShareSignal(s) }
+            guard let w = watch else { return }
             let streamId = s.streamId.isEmpty ? (w.streamId ?? "") : s.streamId
             if streamId.isEmpty { return }
             switch s.cmd {
@@ -108,6 +344,11 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                 if let pc = w.pc, pc.remoteDescription != nil { pc.add(c) { _ in } } else { w.pending.append(c) }
             default: break
             }
+        case "notifyjoinstreamrequest":
+            guard let clid = Int(g["clid"] ?? ""), let id = shareId, g["id"] == id else { return }
+            if g["is_remove"] == "1" { dropViewer(clid) } else { addViewer(clid) }
+        case "notifystreamclientleft":
+            if let id = shareId, g["id"] == id, let clid = Int(g["clid"] ?? "") { dropViewer(clid) }
         case "notifyclientmoved", "notifyclientleftview":
             // Like the desktop app: watching ends when you and the streamer are no longer in the same channel
             guard let w = watch else { return }
@@ -115,6 +356,11 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         case "error":
             let code = g["return_code"] ?? ""
             if g["id"] == "0" || !code.hasPrefix("stream-") || code.hasPrefix("stream-leave") { return }
+            if code.hasPrefix("stream-setup") {
+                endShare()
+                shareNote = g["msg"].flatMap { $0.isEmpty ? nil : $0 } ?? "The server didn't let you share"
+                return
+            }
             if watch != nil { endWatch(g["msg"].flatMap { $0.isEmpty ? nil : $0 } ?? "The stream can't be watched") }
         default: break
         }
@@ -238,4 +484,22 @@ struct VideoView: UIViewRepresentable {
 
     func makeCoordinator() -> Coordinator { Coordinator() }
     final class Coordinator { var track: RTCVideoTrack? }
+}
+
+/// Receives one viewer's connection events for a share.
+final class ViewerDelegate: NSObject, RTCPeerConnectionDelegate {
+    private weak var engine: StreamEngine?
+    private let id: Int
+    init(_ engine: StreamEngine, _ id: Int) { self.engine = engine; self.id = id }
+
+    func peerConnection(_ peerConnection: RTCPeerConnection, didGenerate candidate: RTCIceCandidate) { engine?.viewerCandidate(id, candidate) }
+    func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCPeerConnectionState) { engine?.viewerState(id, newState) }
+    func peerConnection(_ peerConnection: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {}
+    func peerConnection(_ peerConnection: RTCPeerConnection, didAdd stream: RTCMediaStream) {}
+    func peerConnection(_ peerConnection: RTCPeerConnection, didRemove stream: RTCMediaStream) {}
+    func peerConnectionShouldNegotiate(_ peerConnection: RTCPeerConnection) {}
+    func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState) {}
+    func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
+    func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
+    func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {}
 }

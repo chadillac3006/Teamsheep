@@ -73,7 +73,11 @@ final class Session: ObservableObject, TsClientListener {
         streams.watch(streamerId: clientId, streamId: model.streams[clientId])
     }
 
+    /// Starts getting ready to share the screen (the person then starts the broadcast from the system's picker).
+    func prepareShare() { streams.prepareShare(name: "\(model.ownClient?.nickname ?? "My") screen") }
+
     private func reset() {
+        streams.stopShare()
         streams.stopWatching()
         voice.stop()
         talkTimer?.invalidate(); talkTimer = nil
@@ -166,7 +170,7 @@ final class Session: ObservableObject, TsClientListener {
     func onCommand(_ cmd: Command) {
         DispatchQueue.main.async {
             let changed = self.model.apply(cmd)
-            self.streams.onCommand(cmd, ownChannel: self.model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
+            self.streams.onCommand(cmd, ownId: self.ownId, ownChannel: self.model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
             let result = self.chatLog.handle(cmd, self.model)
             if changed { self.refresh() }
             if !result.changed.isEmpty { self.refreshChat() }
