@@ -8,7 +8,7 @@ struct RootView: View {
     var body: some View {
         NavigationView {
             Group {
-                if session.phase == .connected { ServerView() } else { ConnectView() }
+                if session.phase == .connected || session.reconnecting > 0 { ServerView() } else { ConnectView() }
             }
         }
         .navigationViewStyle(.stack)
@@ -58,6 +58,17 @@ struct ServerView: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if session.reconnecting > 0 {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(session.waitingForOld ? "Waiting for the server to let go of the old connection… (try \(session.reconnecting))"
+                                               : "Connection lost. Reconnecting… (try \(session.reconnecting))")
+                        .font(.footnote)
+                    Spacer()
+                }
+                .padding(8)
+                .background(Color.orange.opacity(0.25))
+            }
             List {
                 ForEach(flatten(session.tree), id: \.channel.id) { row in
                     ChannelRow(row: row, here: row.channel.id == session.ownChannelId)
