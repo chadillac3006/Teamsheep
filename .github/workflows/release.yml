@@ -1,0 +1,46 @@
+name: release
+
+# Push a tag like v0.1.0 (or run this by hand with a tag name) to build the app and publish it as a GitHub Release.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag, e.g. v0.1.0-test1
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  ipa:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate the Xcode project
+        working-directory: App
+        run: xcodegen generate
+      - name: Build for iPhone (unsigned)
+        working-directory: App
+        run: |
+          xcodebuild -project Teamsheep.xcodeproj -scheme Teamsheep -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package the .ipa
+        working-directory: App
+        run: |
+          rm -rf Payload && mkdir Payload
+          cp -R build/Build/Products/Release-iphoneos/Teamsheep.app Payload/
+          zip -qry Teamsheep.ipa Payload
+          unzip -l Teamsheep.ipa | grep -E 'PlugIns/TeamsheepBroadcast.appex/(Info.plist|TeamsheepBroadcast)$'
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.inputs.tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" App/Teamsheep.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --prerelease --title "Teamsheep $TAG (test build)" \
+            --notes "First test build. Unsigned: install it with AltStore or Sideloadly using your own Apple ID (see the README). Expect bugs; nothing has been run on a real iPhone yet."
