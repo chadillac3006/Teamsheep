@@ -13,18 +13,31 @@ camera sharing, noise suppression, a talk button outside the app.
 
 ## Installing on an iPhone (free Apple ID)
 
-There is no App Store version. The build is an unsigned `.ipa` that a sideloading tool signs with your own Apple ID.
-A free Apple ID's apps stop working after **7 days**, so the install has to be refreshed each week from a computer.
+There is no App Store version. The release is an unsigned `.ipa` that a sideloading tool signs with your own Apple ID.
+A free Apple ID's apps stop working after **7 days**, so the install has to be refreshed from a computer each week.
 
-1. On GitHub open the **Actions** tab, pick the latest green run of **ci**, and download the **Teamsheep-ipa** artifact
-   (a zip with `Teamsheep.ipa` inside). You need to be signed in to GitHub to download it.
-2. On a Windows PC or a Mac install [AltStore](https://altstore.io) (AltServer) or [Sideloadly](https://sideloadly.io),
-   connect the iPhone and install `Teamsheep.ipa` with your Apple ID.
-3. On the iPhone: Settings → General → VPN & Device Management → trust your Apple ID, and turn on Developer Mode if asked.
-4. Open Teamsheep, enter the server address and a nickname, and connect. Allow the microphone.
-5. To share the screen: tap **Share my screen**, choose **Teamsheep Screen**, tap **Start Broadcast**.
+1. **Download.** Open the [latest release](https://github.com/chadillac3006/Teamsheep/releases/latest) (if it shows
+   nothing, open the [releases list](https://github.com/chadillac3006/Teamsheep/releases); test builds are marked
+   pre-release) and download **Teamsheep.ipa** from *Assets*. You can download it straight on the computer you will
+   install from.
+2. **Install a sideloading tool** on a Windows PC or a Mac: [AltStore](https://altstore.io) (AltServer) or
+   [Sideloadly](https://sideloadly.io). Connect the iPhone with a cable and unlock it.
+3. **Install the app.** In Sideloadly, drag `Teamsheep.ipa` in, enter your Apple ID and press Start. In AltStore, hold
+   Option (Mac) or Shift (Windows) while clicking the AltServer icon and choose *Sideload .ipa*.
+4. **Trust it.** On the iPhone open Settings → General → VPN & Device Management, tap your Apple ID and trust it.
+   If asked, turn on Developer Mode (Settings → Privacy & Security → Developer Mode) and restart the phone.
+5. **Connect.** Open Teamsheep, enter the server address and a nickname, tap Connect and allow the microphone.
+6. **Share the screen.** Tap *Share my screen*, choose **Teamsheep Screen**, then tap *Start Broadcast*.
+
+**Every 7 days:** repeat step 3 on the computer (AltStore can refresh by itself when the phone and computer are on the
+same Wi-Fi), or the app will stop opening. Your identity and saved server stay on the phone.
 
 The app has two parts (the app and its screen-sharing extension), so it uses two of a free Apple ID's weekly app IDs.
+
+**Updating:** install the newer `Teamsheep.ipa` over the old one the same way; nothing needs deleting first.
+
+**Making a new release (maintainers):** run the *release* workflow in the Actions tab with a tag such as `v0.1.0-test2`,
+or push a tag starting with `v`. It builds the app and publishes the `.ipa` as a pre-release.
 
 ## Building
 
