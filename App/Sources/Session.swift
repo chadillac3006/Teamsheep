@@ -164,8 +164,16 @@ final class Session: ObservableObject {
         }
         voice.requestPermission { [weak self] ok in
             guard let self = self, self.phase == .connected else { return }
-            guard ok else { self.voiceNote = "Microphone access is off: you can listen but not talk. Turn it on in Settings."; return }
-            do { try self.voice.start() } catch { self.voiceNote = "Audio couldn't start: \(error)" }
+            if !ok { self.voiceNote = "Microphone access is off: you can listen but not talk. Turn it on in Settings → Teamsheep." }
+            do { try self.voice.start(capture: ok) } catch {
+                if ok {
+                    // The microphone itself is the problem: still listen
+                    self.voiceNote = "The microphone couldn't start (\(error)): you can listen but not talk."
+                    do { try self.voice.start(capture: false) } catch { self.voiceNote = "Audio couldn't start: \(error)" }
+                } else {
+                    self.voiceNote = "Audio couldn't start: \(error)"
+                }
+            }
         }
         talkTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.clearStaleTalking() }
     }
@@ -276,6 +284,20 @@ final class Session: ObservableObject {
 
     /// Cuts the connection as if the network had failed (for the tests).
     func debugDropConnection() { client?.networkGone("test: network lost") }
+
+    #if DEBUG
+    /// Fills the screens with made-up server data (for the screenshot tests).
+    func debugLoad(_ lines: [String]) {
+        for l in lines {
+            guard let cmd = try? Commands.parse(l) else { continue }
+            _ = model.apply(cmd)
+            _ = chatLog.handle(cmd, model)
+        }
+        ownId = model.ownClientId
+        phase = .connected
+        refresh()
+    }
+    #endif
 
     private func scheduleRetry(_ seconds: Int) {
         retryWork?.cancel()

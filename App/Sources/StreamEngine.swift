@@ -6,14 +6,17 @@ import WebRTC
 /// Watching someone's screen or camera share (TeamSpeak 6 streams over WebRTC). Sharing our own comes later.
 /// All state changes happen on the main queue; WebRTC's callbacks are moved there.
 final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate {
-    @Published var watching = 0            // client id being watched (0 = none)
+    @Published var watching = 0 { didSet { keepAwake() } }           // client id being watched (0 = none)
     @Published var status = ""
     @Published var videoTrack: RTCVideoTrack?
     @Published var soundOn = false
-    @Published var sharing = false          // a share is being set up or is running
+    @Published var sharing = false { didSet { keepAwake() } }         // a share is being set up or is running
     @Published var shareLive = false        // the server has our stream going
     @Published var viewerCount = 0
     @Published var shareNote: String?
+
+    /// The screen doesn't lock while a stream is on.
+    private func keepAwake() { UIApplication.shared.isIdleTimerDisabled = watching != 0 || sharing }
 
     /// Sends a command to the server.
     var send: ((String) -> Void)?

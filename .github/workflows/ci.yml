@@ -1,5 +1,8 @@
 name: ci
 
+permissions:
+  contents: write
+
 on:
   push:
   pull_request:
@@ -45,11 +48,23 @@ jobs:
 
       - name: App tests in the simulator
         working-directory: App
+        env:
+          TEST_RUNNER_SHOT_DIR: ${{ github.workspace }}/App/screens
         run: |
           set -o pipefail
           xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|LOOPBACK|Executed|\*\* TEST" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" test.log
+
+      - name: Publish screenshots (made-up data only)
+        if: always() && github.event_name != 'pull_request'
+        working-directory: App
+        run: |
+          if ls screens/*.png >/dev/null 2>&1; then
+            cd screens && git init -q && git checkout -q -b ci-screenshots && git add . \
+              && git -c user.name=ci -c user.email=ci@example.invalid commit -qm "screenshots of ${GITHUB_SHA}" \
+              && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-screenshots
+          fi
 
       - name: Test log (on failure)
         if: failure()

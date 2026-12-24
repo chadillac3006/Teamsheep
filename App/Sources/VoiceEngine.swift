@@ -31,6 +31,7 @@ final class VoiceEngine {
     }
     private var speakers = [Int: Speaker]()
     private(set) var running = false
+    private var tapped = false
     var outputMuted = false { didSet { engine.mainMixerNode.outputVolume = outputMuted ? 0 : 1 } }
 
     func setTransmitting(_ on: Bool) {
@@ -43,19 +44,28 @@ final class VoiceEngine {
         AVAudioSession.sharedInstance().requestRecordPermission { ok in DispatchQueue.main.async { done(ok) } }
     }
 
-    func start() throws {
+    /// [capture] false: listening only (no microphone access). The engine still runs, which also keeps the app alive
+    /// in the background while a call is on.
+    func start(capture: Bool = true) throws {
         if running { return }
         let session = AVAudioSession.sharedInstance()
-        // Voice chat mode: the phone cancels echo and noise for us
-        try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
+        if capture {
+            // Voice chat mode: the phone cancels echo and noise for us
+            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
+        } else {
+            try session.setCategory(.playback, mode: .default, options: [])
+        }
         try session.setPreferredSampleRate(48000)
         try session.setActive(true)
 
-        let input = engine.inputNode
-        let inFormat = input.outputFormat(forBus: 0)
-        try configureCapture(inputFormat: inFormat)
-        input.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
-            self?.captured(buffer)
+        if capture {
+            let input = engine.inputNode
+            let inFormat = input.outputFormat(forBus: 0)
+            try configureCapture(inputFormat: inFormat)
+            input.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
+                self?.captured(buffer)
+            }
+            tapped = true
         }
         engine.prepare()
         try engine.start()
@@ -94,7 +104,7 @@ final class VoiceEngine {
 
     func stop() {
         guard running else { return }
-        engine.inputNode.removeTap(onBus: 0)
+        if tapped { engine.inputNode.removeTap(onBus: 0); tapped = false }
         for s in speakers.values { s.node.stop(); engine.detach(s.node) }
         speakers.removeAll()
         engine.stop()
