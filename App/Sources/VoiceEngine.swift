@@ -72,6 +72,26 @@ final class VoiceEngine {
         pending.removeAll()
     }
 
+    /// Runs the engine without any audio hardware, rendering on request (for the tests); see `render`.
+    func startManualRendering() throws {
+        if running { return }
+        try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
+        engine.prepare()
+        try engine.start()
+        running = true
+    }
+
+    /// Pulls [frames] samples of what would be played (manual rendering only).
+    func render(frames: Int) throws -> [Float] {
+        guard let buf = AVAudioPCMBuffer(pcmFormat: engine.manualRenderingFormat, frameCapacity: AVAudioFrameCount(frames)) else { return [] }
+        let status = try engine.renderOffline(AVAudioFrameCount(frames), to: buf)
+        guard status == .success || status == .insufficientDataFromInputNode, let ch = buf.floatChannelData?[0] else { return [] }
+        return Array(UnsafeBufferPointer(start: ch, count: Int(buf.frameLength)))
+    }
+
+    /// Waits until the playback queue has handled everything sent so far (for the tests).
+    func drain() { audioQueue.sync {} }
+
     func stop() {
         guard running else { return }
         engine.inputNode.removeTap(onBus: 0)
