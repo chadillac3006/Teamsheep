@@ -64,3 +64,32 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
+
+  TeamsheepTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Tests
+    dependencies:
+      - target: Teamsheep
+      - package: TSProto
+      - package: WebRTC
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app.tests
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Teamsheep:
+    build:
+      targets:
+        Teamsheep: all
+        TeamsheepTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - TeamsheepTests
+    archive:
+      config: Release

@@ -274,6 +274,9 @@ final class Session: ObservableObject {
         }
     }
 
+    /// Cuts the connection as if the network had failed (for the tests).
+    func debugDropConnection() { client?.networkGone("test: network lost") }
+
     private func scheduleRetry(_ seconds: Int) {
         retryWork?.cancel()
         let work = DispatchWorkItem { [weak self] in

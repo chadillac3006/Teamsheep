@@ -51,19 +51,25 @@ final class VoiceEngine {
         try session.setPreferredSampleRate(48000)
         try session.setActive(true)
 
-        encoder = try Opus.Encoder(bitrate: 32000)
         let input = engine.inputNode
         let inFormat = input.outputFormat(forBus: 0)
-        guard inFormat.sampleRate > 0, let conv = AVAudioConverter(from: inFormat, to: format) else {
-            throw TSProtoError("The microphone isn't available")
-        }
-        converter = conv
+        try configureCapture(inputFormat: inFormat)
         input.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
             self?.captured(buffer)
         }
         engine.prepare()
         try engine.start()
         running = true
+    }
+
+    /// Sets up turning microphone buffers of [inputFormat] into Opus frames (also used by the tests).
+    func configureCapture(inputFormat: AVAudioFormat) throws {
+        encoder = try Opus.Encoder(bitrate: 32000)
+        guard inputFormat.sampleRate > 0, let conv = AVAudioConverter(from: inputFormat, to: format) else {
+            throw TSProtoError("The microphone isn't available")
+        }
+        converter = conv
+        pending.removeAll()
     }
 
     func stop() {
@@ -80,7 +86,7 @@ final class VoiceEngine {
 
     // MARK: Microphone
 
-    private func captured(_ buffer: AVAudioPCMBuffer) {
+    func captured(_ buffer: AVAudioPCMBuffer) {
         lock.lock(); let on = transmitting; lock.unlock()
         if !on {
             if wasTransmitting { wasTransmitting = false; pending.removeAll(); onStopped?() }

@@ -4,44 +4,58 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+    inputs:
+      live:
+        description: "Also run the tests against the real server (needs the TS_TEST_SERVER secret)"
+        type: boolean
+        default: false
 
 jobs:
-  tsproto:
-    # The protocol package: build it and run its tests on a cloud Mac.
+  build:
+    # One job, one cloud Mac: the protocol tests, the app's tests in an iPhone simulator, and the unsigned .ipa.
     runs-on: macos-latest
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Swift version
-        run: swift --version
-      - name: Build
+        run: swift --version && xcodebuild -version
+
+      - name: Protocol package - build
         working-directory: TSProto
         run: swift build
-      - name: Test
+      - name: Protocol package - test
         working-directory: TSProto
-        run: swift test
+        run: swift test 2>&1 | tail -n 60
 
-  live-server:
-    # Connects to a real TeamSpeak server and back out. Only when started by hand, and only with the repository
-    # secret TS_TEST_SERVER ("host:port") set: the address is never written into the code or the log.
-    if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Connect
-        working-directory: TSProto
-        env:
-          TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
-        run: swift test --filter LiveServerTests
-
-  app:
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v4
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate the Xcode project
         working-directory: App
         run: xcodegen generate
+
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available iPhone -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl list devices available | grep "$UDID"
+
+      - name: App tests in the simulator
+        working-directory: App
+        run: |
+          set -o pipefail
+          xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case|error:|LOOPBACK|Executed|\*\* TEST" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" test.log
+
+      - name: Test log (on failure)
+        if: failure()
+        working-directory: App
+        run: grep -E "error:|failed|XCTAssert|LOOPBACK|Terminating|Fatal|crash" test.log | head -60
+
       - name: Build for iPhone (unsigned)
         working-directory: App
         run: |
@@ -60,3 +74,21 @@ jobs:
         with:
           name: Teamsheep-ipa
           path: App/Teamsheep.ipa
+
+      - name: Live - protocol library against the real server
+        if: github.event_name == 'workflow_dispatch' && inputs.live
+        working-directory: TSProto
+        env:
+          TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
+        run: swift test --filter LiveServerTests 2>&1 | tail -n 30
+      - name: Live - the app's session against the real server (connect, drop, reconnect)
+        if: github.event_name == 'workflow_dispatch' && inputs.live
+        working-directory: App
+        env:
+          TEST_RUNNER_TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
+        run: |
+          set -o pipefail
+          xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO -only-testing:TeamsheepTests/LiveSessionTests 2>&1 \
+            | tee live.log | grep -E "Test Case|LIVE |\*\* TEST|Executed" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" live.log

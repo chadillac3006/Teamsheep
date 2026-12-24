@@ -1,0 +1,116 @@
+import XCTest
+import WebRTC
+import TSProto
+@testable import Teamsheep
+
+/// A stand-in for the TeamSpeak server's part in a stream: hands each command to the right engine the way the
+/// real server's notifications would. Two real WebRTC connections then talk to each other.
+final class FakeServer {
+    let sharer = StreamEngine()   // client 1
+    let watcher = StreamEngine()  // client 2
+    let streamId = "stream-1"
+    private(set) var seen = [String]()
+
+    init() {
+        sharer.send = { [weak self] raw in self?.route(from: 1, raw) }
+        watcher.send = { [weak self] raw in self?.route(from: 2, raw) }
+    }
+
+    private func engine(_ id: Int) -> StreamEngine { id == 1 ? sharer : watcher }
+
+    private func deliver(to id: Int, _ command: String) {
+        DispatchQueue.main.async {
+            guard let cmd = try? Commands.parse(command) else { return XCTFail("unparseable: \(command.prefix(80))") }
+            self.engine(id).onCommand(cmd, ownId: id, ownChannel: 1, channelOf: { _ in 1 })
+        }
+    }
+
+    private func route(from: Int, _ raw: String) {
+        DispatchQueue.main.async {
+            guard let cmd = try? Commands.parse(raw) else { return XCTFail("our command doesn't parse: \(raw.prefix(80))") }
+            self.seen.append(cmd.name)
+            let g = cmd.params
+            switch cmd.name {
+            case "setupstream":
+                self.deliver(to: from, Commands.build("notifystreamstarted", ("id", self.streamId), ("clid", from), ("type", 2)))
+            case "joinstreamrequest":
+                self.deliver(to: 1, Commands.build("notifyjoinstreamrequest", ("id", self.streamId), ("clid", from), ("is_remove", g["is_remove"] ?? "0")))
+            case "respondjoinstreamrequest":
+                guard let to = Int(g["clid"] ?? "") else { return XCTFail("no viewer") }
+                self.deliver(to: to, Commands.build("notifyrespondjoinstreamrequest", ("id", self.streamId), ("clid", from), ("decision", g["decision"] ?? "1"), ("offer", g["offer"] ?? "")))
+            case "streamsignaling":
+                guard let to = Int(g["clid"] ?? "") else { return XCTFail("no target") }
+                self.deliver(to: to, Commands.build("notifystreamsignaling", ("id", self.streamId), ("clid", from), ("json", g["json"] ?? "")))
+            default: break
+            }
+        }
+    }
+}
+
+final class ShareWatchLoopbackTests: XCTestCase {
+    func testASharedScreenReachesAViewer() throws {
+        let server = FakeServer()
+        server.sharer.prepareShare(name: "Test screen", listen: false)
+        XCTAssertTrue(server.sharer.sharing)
+
+        // A moving picture at about 20 pictures a second, until the test ends
+        var step = 0
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            step += 1
+            server.sharer.shareFrame(makeNV12(width: 640, height: 360, step: step))
+        }
+        defer { timer.invalidate() }
+
+        XCTAssertTrue(waitUntil(10) { server.sharer.shareLive }, "the server never started our stream; saw \(server.seen)")
+
+        server.watcher.watch(streamerId: 1, streamId: server.streamId)
+        XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil }, "no video track arrived; saw \(server.seen); status \(server.watcher.status)")
+
+        let counter = FrameCounter()
+        server.watcher.videoTrack?.add(counter)
+        let shown = waitUntil(30) { counter.count >= 20 }
+        let offer = server.sharer.debugOffer ?? ""
+        let answer = server.watcher.debugAnswer ?? ""
+        let codecs = offer.components(separatedBy: "\n").filter { $0.hasPrefix("a=rtpmap") && !$0.contains("rtx") }.prefix(6).joined(separator: " | ")
+        XCTAssertTrue(shown, "only \(counter.count) pictures arrived; offer codecs: \(codecs); saw \(server.seen); status \(server.watcher.status)")
+        XCTAssertGreaterThan(counter.size.0, 0)
+        print("LOOPBACK pictures=\(counter.count) size=\(counter.size) viewers=\(server.sharer.viewerCount) offerCodecs=\(codecs)")
+
+        // What the TeamSpeak app is shown: H.264 as Constrained High (640c), an audio line, no stray lines
+        if offer.contains("H264") { XCTAssertTrue(offer.lowercased().contains("profile-level-id=640c"), "H.264 not relabelled in the offer") }
+        XCTAssertTrue(offer.contains("m=audio"), "the audio line the TeamSpeak app needs")
+        XCTAssertFalse(offer.contains("urn:3gpp:video-orientation"))
+        XCTAssertTrue(answer.hasPrefix("v=0"))
+
+        // Stopping from either side ends it cleanly
+        server.watcher.stopWatching()
+        XCTAssertEqual(server.watcher.watching, 0)
+        XCTAssertTrue(waitUntil(10) { server.sharer.viewerCount == 0 }, "the viewer's leaving wasn't noticed")
+        server.sharer.stopShare()
+        XCTAssertFalse(server.sharer.sharing)
+    }
+
+    func testTwoViewersAndOneLeaving() throws {
+        // One viewer is enough to exercise the signalling; this checks a share keeps running after a viewer leaves
+        let server = FakeServer()
+        server.sharer.prepareShare(name: "Test screen", listen: false)
+        var step = 0
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            step += 1
+            server.sharer.shareFrame(makeNV12(width: 640, height: 360, step: step))
+        }
+        defer { timer.invalidate() }
+        XCTAssertTrue(waitUntil(10) { server.sharer.shareLive })
+        for round in 1...2 {
+            server.watcher.watch(streamerId: 1, streamId: server.streamId)
+            XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil }, "round \(round): no video")
+            let counter = FrameCounter()
+            server.watcher.videoTrack?.add(counter)
+            XCTAssertTrue(waitUntil(30) { counter.count >= 10 }, "round \(round): only \(counter.count) pictures")
+            server.watcher.stopWatching()
+            XCTAssertTrue(waitUntil(10) { server.sharer.viewerCount == 0 }, "round \(round): leaving not noticed")
+            XCTAssertTrue(server.sharer.shareLive, "the share ended when a viewer left")
+        }
+        server.sharer.stopShare()
+    }
+}

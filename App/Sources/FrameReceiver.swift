@@ -25,29 +25,45 @@ final class FrameReceiver {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) }
         }
         guard bound == 0, listen(fd, 1) == 0 else { close(fd); throw NSError(domain: "Teamsheep", code: 2) }
-        lock.lock(); listener = fd; running = true; lock.unlock()
-        Thread.detachNewThread { [weak self] in self?.acceptLoop(fd) }
+        let done = DispatchSemaphore(value: 0)
+        lock.lock(); listener = fd; running = true; loopDone = done; lock.unlock()
+        Thread.detachNewThread { [weak self] in
+            guard let self = self else { close(fd); done.signal(); return }
+            self.acceptLoop(fd, done)
+        }
     }
 
     func stop() {
         lock.lock()
         running = false
-        let l = listener, a = active
+        let a = active
         listener = -1; active = -1
+        let wait = loopDone
+        loopDone = nil
         lock.unlock()
         if a >= 0 { shutdown(a, SHUT_RDWR); close(a) }
-        if l >= 0 { shutdown(l, SHUT_RDWR); close(l) }
+        // The accepting thread closes the listening socket itself (within a fraction of a second); waiting for it
+        // means the port is free again when a new share starts straight away
+        _ = wait?.wait(timeout: .now() + 2)
     }
 
-    private func acceptLoop(_ l: Int32) {
+    private var loopDone: DispatchSemaphore?
+
+    private func acceptLoop(_ l: Int32, _ done: DispatchSemaphore) {
+        defer { close(l); done.signal() }
         while true {
-            let c = accept(l, nil, nil)
             lock.lock(); let go = running && listener == l; lock.unlock()
-            if c < 0 || !go { if c >= 0 { close(c) }; return }
+            if !go { return }
+            var p = pollfd(fd: l, events: Int16(POLLIN), revents: 0)
+            if poll(&p, 1, 200) <= 0 { continue }
+            let c = accept(l, nil, nil)
+            if c < 0 { continue }
             lock.lock()
+            let still = running && listener == l
             let old = active
-            active = c
+            if still { active = c }
             lock.unlock()
+            if !still { close(c); return }
             if old >= 0 { shutdown(old, SHUT_RDWR); close(old) }
             onConnected?()
             read(c)

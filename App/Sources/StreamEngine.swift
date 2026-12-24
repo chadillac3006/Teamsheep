@@ -18,8 +18,13 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     /// Sends a command to the server.
     var send: ((String) -> Void)?
 
-    private static let factory: RTCPeerConnectionFactory = {
+    static let factory: RTCPeerConnectionFactory = {
         RTCInitializeSSL()
+        // WebRTC's own audio unit stays off unless asked for: it would fight our microphone and speaker code for the
+        // audio session (and the stream's sound is optional: see setSound)
+        let audio = RTCAudioSession.sharedInstance()
+        audio.useManualAudio = true
+        audio.isAudioEnabled = false
         return RTCPeerConnectionFactory(encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory())
     }()
 
@@ -44,6 +49,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         var original = [String: String]()
         init(id: Int, pc: RTCPeerConnection) { self.id = id; self.pc = pc }
     }
+
+    /// The last session descriptions we sent (for the tests to look at).
+    private(set) var debugOffer: String?
+    private(set) var debugAnswer: String?
 
     private var watch: Watch?
     private var shareId: String?
@@ -73,6 +82,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 
     func setSound(_ on: Bool) {
         soundOn = on
+        RTCAudioSession.sharedInstance().isAudioEnabled = on
         watch?.audio?.isEnabled = on
     }
 
@@ -81,6 +91,8 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         watch = nil
         if sendLeave, let id = w.streamId { send?(Streams.leave(streamId: id, streamerId: w.streamerId, returnCode: rc("leave"))) }
         w.pc?.close()
+        RTCAudioSession.sharedInstance().isAudioEnabled = false
+        soundOn = false
         watching = 0
         status = ""
         videoTrack = nil
@@ -97,7 +109,8 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     // MARK: Sharing the screen
 
     /// Gets ready to share: listens for the broadcast extension; the stream is announced once its first picture arrives.
-    func prepareShare(name: String) {
+    /// [listen] false (tests): no socket; pictures come from `shareFrame`.
+    func prepareShare(name: String, listen: Bool = true) {
         guard !sharing else { return }
         shareName = name
         let source = StreamEngine.factory.videoSource(forScreenCast: true)
@@ -105,27 +118,35 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         shareSource = source
         shareCapturer = capturer
         shareTrack = StreamEngine.factory.videoTrack(with: source, trackId: "share")
-        receiver.onConnected = { [weak self] in DispatchQueue.main.async { self?.shareNote = "Starting…" } }
-        receiver.onFrame = { [weak self] buffer in
-            guard let self = self, let source = self.shareSource else { return }
-            let frame = RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: buffer), rotation: ._0,
-                                      timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000))
-            source.capturer(self.shareCapturer!, didCapture: frame)
-            if self.sharePending == false && self.shareId == nil && !self.announced {
-                self.announced = true
-                DispatchQueue.main.async { self.announceShare() }
+        if listen {
+            receiver.onConnected = { [weak self] in DispatchQueue.main.async { self?.shareNote = "Starting…" } }
+            receiver.onFrame = { [weak self] buffer in self?.shareFrame(buffer) }
+            receiver.onEnded = { [weak self] in DispatchQueue.main.async { self?.stopShare(note: "Screen sharing stopped") } }
+            do { try receiver.start() } catch {
+                shareNote = "Couldn't get ready to share: \(error)"
+                return
             }
-        }
-        receiver.onEnded = { [weak self] in DispatchQueue.main.async { self?.stopShare(note: "Screen sharing stopped") } }
-        do { try receiver.start() } catch {
-            shareNote = "Couldn't get ready to share: \(error)"
-            return
         }
         sharing = true
         shareLive = false
         announced = false
-        shareNote = "Now choose “Teamsheep Screen” and tap Start Broadcast"
+        shareNote = listen ? "Now choose “Teamsheep Screen” and tap Start Broadcast" : nil
     }
+
+    /// One picture of the screen (NV12 or BGRA): into the stream; the first one announces the stream to the server.
+    func shareFrame(_ buffer: CVPixelBuffer) {
+        guard let source = shareSource, let capturer = shareCapturer else { return }
+        let frame = RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: buffer), rotation: ._0,
+                                  timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000))
+        source.capturer(capturer, didCapture: frame)
+        framesShared += 1
+        if !announced {
+            announced = true
+            DispatchQueue.main.async { self.announceShare() }
+        }
+    }
+
+    private(set) var framesShared = 0
 
     private var announced = false
 
@@ -201,6 +222,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                         let local = pc.localDescription?.sdp ?? sdp.sdp
                         let relabel = Streams.relabelShareOfferH264(Streams.withoutVideoOrientation(Streams.withoutStrayPayloadLines(local)))
                         v.original = relabel.original
+                        self.debugOffer = relabel.sdp
                         self.send?(Streams.accept(streamId: id, viewerId: clid, offer: relabel.sdp, returnCode: self.rc("accept")))
                         v.offerSent = true
                         for c in v.outgoing { self.sendCandidate(id, clid, c) }
@@ -396,6 +418,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                                 if error != nil { return self.endWatch("Couldn't open the stream") }
                                 let ours = pc.localDescription?.sdp ?? local.sdp
                                 let sdp = Streams.withOfferSessionVersion(Streams.restoreH264(ours, w.original), offerSdp)
+                                self.debugAnswer = sdp
                                 self.send?(Streams.answer(streamId: streamId, streamerId: w.streamerId, sdp: sdp, rc: self.rc("answer")))
                                 // A new offer on a running stream is the streamer pausing or going on
                                 w.paused = Streams.isPausedOffer(offerSdp)
