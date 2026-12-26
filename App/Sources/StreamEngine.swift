@@ -16,7 +16,8 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     @Published var shareNote: String?
 
     /// The screen doesn't lock while a stream is on.
-    private func keepAwake() { UIApplication.shared.isIdleTimerDisabled = watching != 0 || sharing }
+    var keepAwakeAlways = false { didSet { keepAwake() } }
+    private func keepAwake() { UIApplication.shared.isIdleTimerDisabled = watching != 0 || sharing || keepAwakeAlways }
 
     /// Sends a command to the server.
     var send: ((String) -> Void)?

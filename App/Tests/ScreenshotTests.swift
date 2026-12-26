@@ -47,14 +47,13 @@ final class ScreenshotTests: XCTestCase {
         let s = Session()
         s.debugLoad(demo)
         try shot("2-server", AnyView(RootView().environmentObject(s)))
-        try shot("3-server-dark", AnyView(RootView().environmentObject(s)), dark: true)
 
         s.reconnecting = 3
         try shot("4-reconnecting", AnyView(RootView().environmentObject(s)))
         s.reconnecting = 0
 
         s.voiceNote = "Microphone access is off: you can listen but not talk. Turn it on in Settings → Teamsheep."
-        s.micOpen = true
+        s.inputMuted = true
         s.streams.sharing = true
         s.streams.shareLive = true
         s.streams.viewerCount = 2
@@ -65,5 +64,13 @@ final class ScreenshotTests: XCTestCase {
         w.status = "Waiting for the picture…"
         try shot("6-watching", AnyView(WatchView(streams: w)))
         s.streams.sharing = false
+        s.inputMuted = false
+        s.voiceNote = nil
+
+        try shot("7-chat", AnyView(ZStack { Ts.page.ignoresSafeArea(); ChatPane(message: .constant("")).padding(15) }.preferredColorScheme(.dark).environmentObject(s)))
+        try shot("8-settings", AnyView(SettingsView().environmentObject(s)))
+        func clients(_ nodes: [ServerModel.Node]) -> [ServerModel.Client] { nodes.flatMap { $0.clients + clients($0.children) } }
+        let sam = try XCTUnwrap(clients(s.tree).first { $0.nickname == "Sam" })
+        try shot("9-person", AnyView(PersonSheet(client: sam, openChat: {}).environmentObject(s)))
     }
 }

@@ -1,0 +1,213 @@
+import SwiftUI
+
+/// The bar at the top: the app's name and the buttons (leave, servers, settings).
+struct AppHeader<Right: View>: View {
+    @ViewBuilder var right: () -> Right
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Image("HeaderIcon").resizable().frame(width: 24, height: 24).cornerRadius(5)
+                Text("Teamsheep").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
+                Spacer()
+                right()
+            }
+            .padding(.leading, 16).padding(.trailing, 4)
+            .frame(height: 44)
+            .background(Ts.header)
+            Rectangle().fill(Ts.hairline).frame(height: 1)
+        }
+    }
+}
+
+struct HeaderButton: View {
+    let icon: String
+    let label: String
+    var tint: Color = Ts.text
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 18)).foregroundColor(tint).frame(width: 40, height: 40)
+        }
+        .accessibilityLabel(label)
+    }
+}
+
+/// A round control (microphone, sound, share, talk).
+struct RoundButton: View {
+    let icon: String
+    let label: String
+    var fill: Color = Ts.button
+    var border: Color = Ts.buttonBorder
+    var tint: Color = Ts.text
+    var body: some View {
+        ZStack {
+            Circle().fill(fill)
+            Circle().stroke(border, lineWidth: 1)
+            Image(systemName: icon).font(.system(size: 19)).foregroundColor(tint)
+        }
+        .frame(width: 48, height: 48)
+        .contentShape(Circle())
+        .accessibilityLabel(label)
+    }
+}
+
+/// Hold to talk: down while touched.
+struct TalkButton: View {
+    @EnvironmentObject var session: Session
+    var body: some View {
+        RoundButton(icon: "person.wave.2.fill", label: "Hold to talk",
+                    fill: session.pushing ? Ts.talking.opacity(0.2) : Ts.button,
+                    border: session.pushing ? Ts.talking : Ts.buttonBorder,
+                    tint: session.pushing ? Ts.talking : Ts.text)
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in if !session.pushing { session.setPushing(true) } }
+                .onEnded { _ in session.setPushing(false) })
+    }
+}
+
+struct ControlsBar: View {
+    @EnvironmentObject var session: Session
+    @ObservedObject var streams: StreamEngine
+    @State private var box = PickerBox()
+
+    var body: some View {
+        VStack(spacing: 8) {
+            HStack {
+                Spacer()
+                Button(action: { session.setInputMuted(!session.inputMuted) }) {
+                    RoundButton(icon: session.inputMuted ? "mic.slash.fill" : "mic.fill", label: "Microphone",
+                                fill: session.inputMuted ? Ts.redButton : Ts.button,
+                                border: session.inputMuted ? Ts.redButton : Ts.buttonBorder,
+                                tint: session.inputMuted ? .white : Ts.text)
+                }
+                Spacer()
+                Button(action: { session.setDeafened(!session.deafened) }) {
+                    RoundButton(icon: session.deafened ? "speaker.slash.fill" : "speaker.wave.2.fill", label: "Sound",
+                                fill: session.deafened ? Ts.redButton : Ts.button,
+                                border: session.deafened ? Ts.redButton : Ts.buttonBorder,
+                                tint: session.deafened ? .white : Ts.text)
+                }
+                Spacer()
+                Button(action: share) {
+                    RoundButton(icon: "rectangle.on.rectangle", label: "Share my screen",
+                                fill: streams.sharing ? Ts.share : Ts.button,
+                                border: streams.sharing ? Ts.share : Ts.buttonBorder,
+                                tint: streams.sharing ? .white : Ts.text)
+                }
+                Spacer()
+                TalkButton()
+                Spacer()
+            }
+            .padding(12)
+            .tsCard()
+            .overlay(BroadcastPicker(box: box).frame(width: 1, height: 1).opacity(0.02), alignment: .bottomTrailing)
+            if streams.sharing || streams.shareNote != nil {
+                HStack(spacing: 6) {
+                    Image(systemName: "circle.fill").font(.system(size: 8)).foregroundColor(streams.shareLive ? Ts.green : Ts.amber)
+                    Text(streams.shareNote ?? (streams.shareLive ? "Sharing your screen · \(streams.viewerCount) watching" : "Getting ready…"))
+                        .font(.footnote).foregroundColor(Ts.muted)
+                    Spacer()
+                }
+                .padding(.horizontal, 4)
+            }
+        }
+    }
+
+    private func share() {
+        if streams.sharing {
+            streams.stopShare(note: "Sharing stopped")
+        } else {
+            session.prepareShare()
+            if streams.sharing { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { box.open() } }
+        }
+    }
+}
+
+struct ViewSwitch: View {
+    @Binding var chat: Bool
+    let unread: Bool
+
+    var body: some View {
+        HStack(spacing: 4) {
+            tab("Channels", active: !chat, dot: false) { chat = false }
+            tab("Chat", active: chat, dot: unread && !chat) { chat = true }
+        }
+        .padding(4)
+        .tsCard(radius: 10)
+    }
+
+    private func tab(_ title: String, active: Bool, dot: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundColor(active ? Ts.bright : Ts.tab)
+                if dot { Circle().fill(Ts.red).frame(width: 8, height: 8) }
+            }
+            .frame(maxWidth: .infinity).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 7).fill(active ? Ts.selected : Color.clear))
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+/// A box with a header strip, as WebTS draws it.
+struct Panel<Header: View, Content: View>: View {
+    @ViewBuilder var header: () -> Header
+    @ViewBuilder var content: () -> Content
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack { header() }
+                .padding(.horizontal, 16).padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(Ts.card)
+            Rectangle().fill(Ts.separator).frame(height: 1)
+            content()
+        }
+        .background(Ts.panel)
+        .clipShape(RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(Ts.hairline, lineWidth: 1))
+    }
+}
+
+struct AvatarView: View {
+    var talking = false
+    var size: CGFloat = 24
+    var body: some View {
+        ZStack(alignment: .bottom) {
+            Circle().fill(Ts.avatar)
+            Image(systemName: "person.fill").resizable().scaledToFit()
+                .foregroundColor(Ts.placeholder).frame(width: size * 0.62, height: size * 0.62).padding(.bottom, size * 0.08)
+        }
+        .frame(width: size, height: size)
+        .clipShape(Circle())
+        .overlay(Circle().stroke(Ts.green, lineWidth: talking ? 2.5 : 2))
+    }
+}
+
+struct TagLabel: View {
+    let text: String
+    let color: Color
+    let border: Color
+    var body: some View {
+        Text(text).font(.system(size: 10, weight: .bold)).foregroundColor(color)
+            .padding(.horizontal, 6).padding(.vertical, 1)
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(border, lineWidth: 1))
+    }
+}
+
+/// A server group's icon: TeamSpeak's own are shields by colour (the server's own pictures aren't loaded yet).
+struct GroupBadge: View {
+    let id: Int64
+    var color: Color? {
+        switch id {
+        case 100: return Color(hex: 0x22C55E)
+        case 200: return Color(hex: 0x3B82F6)
+        case 300: return Color(hex: 0xEF4444)
+        case 500: return Color(hex: 0x94A3B8)
+        case 600: return Color(hex: 0xEAB308)
+        default: return nil
+        }
+    }
+    var body: some View {
+        if let c = color { Image(systemName: "shield.fill").font(.system(size: 14)).foregroundColor(c) }
+    }
+}

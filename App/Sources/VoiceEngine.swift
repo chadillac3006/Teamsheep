@@ -18,7 +18,6 @@ final class VoiceEngine {
     private var converter: AVAudioConverter?
     private var pending = [Int16]()
     private let lock = NSLock()
-    private var transmitting = false
     private var wasTransmitting = false
 
     // Playback
@@ -32,11 +31,43 @@ final class VoiceEngine {
     private var speakers = [Int: Speaker]()
     private(set) var running = false
     private var tapped = false
-    var outputMuted = false { didSet { engine.mainMixerNode.outputVolume = outputMuted ? 0 : 1 } }
+    var outputMuted = false { didSet { engine.mainMixerNode.outputVolume = outputMuted ? 0 : voiceVolume } }
 
-    func setTransmitting(_ on: Bool) {
-        lock.lock(); transmitting = on; lock.unlock()
+    /// How talking starts: by the voice itself (with a level and a hang time), by holding the button, or always.
+    enum Activation: String, Codable { case voice, push, always }
+
+    private var allowed = false      // not muted, not deafened
+    private var held = false         // the push-to-talk button is down
+    private var activation = Activation.voice
+    private var threshold: Float = 0.01
+    private var tailSeconds = 0.6
+    private var micGain: Float = 1
+    private var lastLoud = Date.distantPast
+    private(set) var level: Float = 0
+
+    /// Allowed (the microphone isn't muted) and held (the talk button is down).
+    func setGate(allowed: Bool, held: Bool) {
+        lock.lock(); self.allowed = allowed; self.held = held; lock.unlock()
     }
+
+    func configure(activation: Activation, threshold: Float, tailMs: Int, micGain: Float) {
+        lock.lock()
+        self.activation = activation; self.threshold = threshold; tailSeconds = Double(tailMs) / 1000; self.micGain = micGain
+        lock.unlock()
+    }
+
+    private var volumes = [Int: Float]()
+
+    /// How loud one person is (1 = as sent, up to 2).
+    func setVolume(clientId: Int, volume: Float) {
+        lock.lock(); volumes[clientId] = volume; lock.unlock()
+        audioQueue.async { [weak self] in self?.speakers[clientId]?.node.volume = volume }
+    }
+
+    /// Used by the tests: sending on or off, whatever the mode.
+    func setTransmitting(_ on: Bool) { setGate(allowed: on, held: on) }
+
+    var voiceVolume: Float = 1 { didSet { engine.mainMixerNode.outputVolume = outputMuted ? 0 : voiceVolume } }
 
     // MARK: Start and stop
 
@@ -177,7 +208,27 @@ final class VoiceEngine {
     // MARK: Microphone
 
     func captured(_ buffer: AVAudioPCMBuffer) {
-        lock.lock(); let on = transmitting; lock.unlock()
+        // Level of what the microphone hears (also for the settings' meter)
+        var peak: Float = 0
+        if let ch = buffer.floatChannelData?[0] {
+            var sum: Float = 0
+            let n = Int(buffer.frameLength)
+            for i in 0..<n { sum += ch[i] * ch[i] }
+            peak = n > 0 ? (sum / Float(n)).squareRoot() : 0
+        }
+        lock.lock()
+        let level = peak * micGain
+        self.level = level
+        let now = Date()
+        if level >= threshold { lastLoud = now }
+        let on: Bool
+        switch activation {
+        case .always: on = allowed
+        case .push: on = allowed && held
+        case .voice: on = allowed && (held || now.timeIntervalSince(lastLoud) < tailSeconds)
+        }
+        let gain = micGain
+        lock.unlock()
         if !on {
             if wasTransmitting { wasTransmitting = false; pending.removeAll(); onStopped?() }
             return
@@ -197,7 +248,7 @@ final class VoiceEngine {
         }
         guard error == nil, let ch = out.floatChannelData?[0] else { return }
         for i in 0..<Int(out.frameLength) {
-            pending.append(Int16(max(-1, min(1, ch[i])) * 32767))
+            pending.append(Int16(max(-1, min(1, ch[i] * gain)) * 32767))
         }
         while pending.count >= Opus.frameSamples {
             let frame = Array(pending.prefix(Opus.frameSamples))
@@ -223,6 +274,8 @@ final class VoiceEngine {
                 self.engine.attach(s.node)
                 self.engine.connect(s.node, to: self.engine.mainMixerNode, format: self.format)
                 self.speakers[clientId] = s
+                self.lock.lock(); let v = self.volumes[clientId]; self.lock.unlock()
+                if let v = v { s.node.volume = v }
                 speaker = s
             }
             // Packets that come late or twice are dropped (the numbers wrap at 65536)

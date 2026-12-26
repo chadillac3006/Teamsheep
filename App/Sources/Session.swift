@@ -25,7 +25,8 @@ final class Session: ObservableObject {
     private var lastHeard = [Int: Date]()
     private var talkTimer: Timer?
 
-    @Published var micOpen = false      // always sending (voice on)
+    @Published var inputMuted = false   // the microphone button: off, nothing is sent
+    @Published var settings = VoiceSettings.load() { didSet { settings.save(); applyVoiceSettings() } }
     @Published var pushing = false      // push-to-talk held
     @Published var deafened = false
     @Published var voiceNote: String?
@@ -130,10 +131,11 @@ final class Session: ObservableObject {
         wasConnected = false
         streams.stopShare()
         streams.stopWatching()
+        streams.keepAwakeAlways = false
         voice.stop()
         talkTimer?.invalidate(); talkTimer = nil
         lastHeard.removeAll()
-        micOpen = false; pushing = false
+        inputMuted = false; pushing = false
         client = nil
         model.clear()
         chatLog.clear()
@@ -192,6 +194,8 @@ final class Session: ObservableObject {
     // MARK: Voice
 
     private func startVoice() {
+        applyVoiceSettings()
+        updateTransmitting()
         voice.onFrame = { [weak self] packet in
             guard let self = self, let c = self.client else { return }
             c.sendVoice(codec: self.sendCodec, opus: packet)
@@ -220,10 +224,53 @@ final class Session: ObservableObject {
     private var sendCodec: Int { model.ownChannel?.codec ?? 4 }
 
     private func updateTransmitting() {
-        voice.setTransmitting((micOpen || pushing) && !deafened)
+        voice.setGate(allowed: !inputMuted && !deafened, held: pushing)
     }
 
-    func setMicOpen(_ on: Bool) { micOpen = on; updateTransmitting() }
+    var micLevel: Float { voice.level * settings.micVolume }
+
+    @Published var volumes: [String: Float] = (UserDefaults.standard.dictionary(forKey: "personVolumes") as? [String: Float]) ?? [:]
+
+    /// One person's volume (kept by their identity).
+    func setVolume(_ v: Float, for c: ServerModel.Client) {
+        volumes[c.uid] = abs(v - 1) < 0.01 ? nil : v
+        UserDefaults.standard.set(volumes, forKey: "personVolumes")
+        voice.setVolume(clientId: c.id, volume: v)
+    }
+
+    func poke(_ c: ServerModel.Client, _ text: String) {
+        client?.sendCommand(Commands.build("clientpoke", ("clid", c.id), ("msg", String(text.prefix(100)))))
+    }
+
+    func canTalk(_ c: ServerModel.Client) -> Bool { model.canTalk(c) }
+
+    /// The icons beside a person: those of their server groups and their own.
+    func badgeIds(_ c: ServerModel.Client) -> [Int64] {
+        var ids = [Int64]()
+        for g in c.serverGroups { if let icon = model.serverGroups[g]?.iconId, icon > 0 { ids.append(icon) } }
+        if c.iconId > 0 { ids.append(c.iconId) }
+        return ids
+    }
+
+    /// Another server from the star menu.
+    func switchTo(_ r: RecentServer) {
+        let pw = RecentServers.password(for: r.address)
+        disconnect()
+        connect(address: r.address, nickname: r.nickname, password: pw)
+    }
+
+    func applyVoiceSettings() {
+        voice.configure(activation: settings.activation, threshold: settings.threshold, tailMs: settings.tailMs, micGain: settings.micVolume)
+        voice.voiceVolume = settings.voiceGain
+        streams.keepAwakeAlways = settings.keepScreenOn && phase == .connected
+    }
+
+    /// The microphone button: muted, the server shows the crossed microphone beside our name.
+    func setInputMuted(_ on: Bool) {
+        inputMuted = on
+        updateTransmitting()
+        client?.sendCommand(Commands.build("clientupdate", ("client_input_muted", on)))
+    }
     func setPushing(_ on: Bool) { pushing = on; updateTransmitting() }
 
     func setDeafened(_ on: Bool) {
@@ -259,6 +306,7 @@ final class Session: ObservableObject {
             self.error = nil
             self.startVoice()
             if self.deafened { self.client?.sendCommand(Commands.build("clientupdate", ("client_output_muted", true))) }
+            if self.inputMuted { self.client?.sendCommand(Commands.build("clientupdate", ("client_input_muted", true))) }
             for (i, cmd) in ["servergrouplist", "channelgrouplist", "servergetvariables"].enumerated() {
                 self.client?.sendCommand(Commands.build(cmd, ("return_code", "quiet-\(i)")))
             }
@@ -391,6 +439,7 @@ final class Session: ObservableObject {
     }
 
     private func refresh() {
+        for c in model.clients.values { if let v = volumes[c.uid] { voice.setVolume(clientId: c.id, volume: v) } }
         tree = model.tree()
         serverName = model.serverName
         ownChannelId = model.ownClient?.channel ?? 0

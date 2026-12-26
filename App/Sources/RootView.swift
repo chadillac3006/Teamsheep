@@ -6,14 +6,15 @@ struct RootView: View {
     @EnvironmentObject var session: Session
 
     var body: some View {
-        NavigationView {
-            Group {
-                if session.phase == .connected || session.reconnecting > 0 { ServerView() } else { ConnectView() }
-            }
+        ZStack {
+            Ts.page.ignoresSafeArea()
+            if session.phase == .connected || session.reconnecting > 0 { ServerView() } else { ConnectView() }
         }
-        .navigationViewStyle(.stack)
+        .preferredColorScheme(.dark)
     }
 }
+
+// MARK: Connect
 
 struct ConnectView: View {
     @EnvironmentObject var session: Session
@@ -22,108 +23,196 @@ struct ConnectView: View {
     @State private var password = ""
     @State private var remember = true
     @State private var recents = RecentServers.load()
+    @State private var settings = false
 
     var body: some View {
-        Form {
-            Section(header: Text("Server")) {
-                TextField("Address, e.g. ts.example.com:9987", text: $address)
-                    .textInputAutocapitalization(.never)
-                    .disableAutocorrection(true)
-                    .keyboardType(.URL)
-                TextField("Nickname", text: $nickname)
-                    .disableAutocorrection(true)
-                SecureField("Server password (if any)", text: $password)
-            }
-            if !recents.isEmpty {
-                Section(header: Text("Recent")) {
-                    ForEach(recents) { r in
-                        Button(action: { address = r.address; nickname = r.nickname; password = RecentServers.password(for: r.address) }) {
-                            VStack(alignment: .leading) {
-                                Text(r.address)
-                                Text(r.nickname).font(.footnote).foregroundColor(.secondary)
+        VStack(spacing: 0) {
+            AppHeader { HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true } }
+            ScrollView {
+                VStack(spacing: 12) {
+                    VStack(spacing: 10) {
+                        field("Server address, e.g. ts.example.com:9987", text: $address, url: true)
+                        field("Nickname", text: $nickname)
+                        field("Server password (if any)", text: $password, secure: true)
+                        Button(action: { remember.toggle() }) {
+                            HStack(spacing: 10) {
+                                Image(systemName: remember ? "checkmark.square.fill" : "square").foregroundColor(remember ? Ts.accent : Ts.muted)
+                                Text("Remember the password").font(.system(size: 14)).foregroundColor(Ts.text)
+                                Spacer()
                             }
                         }
                         .buttonStyle(.plain)
+                        Button(action: connect) {
+                            HStack {
+                                Text(session.phase == .connecting ? session.status : "Connect").fontWeight(.semibold)
+                                if session.phase == .connecting { ProgressView().tint(.white) }
+                            }
+                            .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.accentFill).opacity(canConnect ? 1 : 0.4))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(!canConnect)
+                        if session.phase == .connecting {
+                            Button("Cancel") { session.disconnect() }.foregroundColor(Ts.muted)
+                        }
                     }
-                    .onDelete { idx in
-                        idx.map { recents[$0].address }.forEach { RecentServers.forget($0) }
-                        recents = RecentServers.load()
+                    .padding(16).tsCard()
+
+                    if let error = session.error {
+                        Text(error).font(.system(size: 14)).foregroundColor(Ts.errorText)
+                            .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.errorBg))
+                    }
+
+                    if !recents.isEmpty {
+                        Panel(header: { Label("Recent servers", systemImage: "star.fill").font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title) }) {
+                            VStack(spacing: 1) {
+                                ForEach(recents) { r in
+                                    HStack {
+                                        Button(action: { pick(r) }) {
+                                            VStack(alignment: .leading, spacing: 2) {
+                                                Text(r.address).font(.system(size: 14, weight: .medium)).foregroundColor(Ts.username)
+                                                Text(r.nickname).font(.system(size: 12)).foregroundColor(Ts.muted)
+                                            }
+                                            .frame(maxWidth: .infinity, alignment: .leading)
+                                        }
+                                        .buttonStyle(.plain)
+                                        Button(action: { RecentServers.forget(r.address); recents = RecentServers.load() }) {
+                                            Image(systemName: "trash").foregroundColor(Ts.muted)
+                                        }
+                                        .accessibilityLabel("Forget \(r.address)")
+                                    }
+                                    .padding(12).background(Ts.row)
+                                }
+                            }
+                            .padding(8)
+                        }
                     }
                 }
-            }
-            Section {
-                Toggle("Remember the password", isOn: $remember)
-                Button(action: connect) {
-                    HStack {
-                        Text(session.phase == .connecting ? session.status : "Connect")
-                        if session.phase == .connecting { Spacer(); ProgressView() }
-                    }
-                }
-                .disabled(session.phase == .connecting || address.trimmingCharacters(in: .whitespaces).isEmpty)
-                if session.phase == .connecting {
-                    Button("Cancel", role: .cancel) { session.disconnect() }
-                }
-            }
-            if let error = session.error {
-                Section { Text(error).foregroundColor(.red) }
+                .padding(15)
             }
         }
-        .navigationTitle("Teamsheep")
+        .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
         .onAppear {
             recents = RecentServers.load()
             if password.isEmpty, !address.isEmpty { password = RecentServers.password(for: address) }
         }
     }
 
+    private var canConnect: Bool { session.phase != .connecting && !address.trimmingCharacters(in: .whitespaces).isEmpty }
+
+    private func pick(_ r: RecentServer) {
+        address = r.address; nickname = r.nickname; password = RecentServers.password(for: r.address)
+    }
+
     private func connect() {
         RecentServers.setPassword(remember ? password : nil, for: address)
         session.connect(address: address, nickname: nickname, password: password)
     }
+
+    @ViewBuilder private func field(_ hint: String, text: Binding<String>, secure: Bool = false, url: Bool = false) -> some View {
+        Group {
+            if secure {
+                SecureField("", text: text)
+            } else {
+                TextField("", text: text)
+                    .textInputAutocapitalization(.never).disableAutocorrection(true)
+                    .keyboardType(url ? .URL : .default)
+            }
+        }
+        .foregroundColor(.white)
+        .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
+        .padding(12)
+        .background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+    }
 }
+
+extension View {
+    func placeholder<P: View>(when show: Bool, @ViewBuilder _ placeholder: () -> P) -> some View {
+        ZStack(alignment: .leading) {
+            if show { placeholder().allowsHitTesting(false) }
+            self
+        }
+    }
+}
+
+// MARK: Server
 
 struct ServerView: View {
     @EnvironmentObject var session: Session
+    @State private var chat = false
     @State private var message = ""
+    @State private var settings = false
+    @State private var person: ServerModel.Client?
 
     var body: some View {
         VStack(spacing: 0) {
-            if session.reconnecting > 0 {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text(session.waitingForOld ? "Waiting for the server to let go of the old connection… (try \(session.reconnecting))"
-                                               : "Connection lost. Reconnecting… (try \(session.reconnecting))")
-                        .font(.footnote)
-                    Spacer()
+            AppHeader {
+                HeaderButton(icon: "rectangle.portrait.and.arrow.right", label: "Disconnect", tint: Ts.red) { session.disconnect() }
+                Menu {
+                    ForEach(RecentServers.load()) { r in
+                        Button(r.address) { session.switchTo(r) }
+                    }
+                } label: {
+                    Image(systemName: "star.fill").font(.system(size: 18)).foregroundColor(Ts.text).frame(width: 40, height: 40)
                 }
-                .padding(8)
-                .background(Color.orange.opacity(0.25))
+                .accessibilityLabel("Servers")
+                HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true }
             }
-            List {
-                ForEach(flatten(session.tree), id: \.channel.id) { row in
-                    ChannelRow(row: row, here: row.channel.id == session.ownChannelId)
-                }
+            banners
+            VStack(spacing: 12) {
+                ControlsBar(streams: session.streams)
+                ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 })
+                if chat { ChatPane(message: $message) } else { channelPanel }
             }
-            .listStyle(.plain)
-            if let notice = session.notice {
-                Text(notice).font(.footnote).foregroundColor(.red).padding(.horizontal)
-            }
-            if let note = session.voiceNote {
-                Text(note).font(.footnote).foregroundColor(.orange).padding(.horizontal)
-            }
-            VoiceBar()
-            ShareBar(streams: session.streams)
-            Divider()
-            ChatPane(message: $message)
-                .frame(height: 200)
+            .padding(15)
         }
         .fullScreenCover(isPresented: Binding(get: { session.streams.watching != 0 }, set: { if !$0 { session.streams.stopWatching() } })) {
             WatchView(streams: session.streams)
         }
-        .navigationTitle(session.serverName.isEmpty ? "Server" : session.serverName)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarTrailing) {
-                Button("Leave") { session.disconnect() }
+        .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
+        .sheet(item: $person) { c in PersonSheet(client: c) { person = nil; chat = true }.environmentObject(session) }
+    }
+
+    @ViewBuilder private var banners: some View {
+        if session.reconnecting > 0 {
+            HStack(spacing: 8) {
+                ProgressView().tint(Ts.text)
+                Text(session.waitingForOld ? "Waiting for the server to let go of the old connection… (try \(session.reconnecting))"
+                                           : "Connection lost. Reconnecting… (try \(session.reconnecting))")
+                    .font(.footnote).foregroundColor(Ts.title)
+                Spacer()
+            }
+            .padding(10).background(Color.orange.opacity(0.3))
+        }
+        if let n = session.notice ?? session.voiceNote {
+            Text(n).font(.footnote).foregroundColor(Ts.errorText)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.errorBg)
+        }
+        if let poke = session.pokeText {
+            HStack {
+                Image(systemName: "hand.point.right.fill")
+                Text(poke).font(.footnote)
+                Spacer()
+                Button("OK") { session.pokeText = nil }
+            }
+            .foregroundColor(Ts.afk).padding(10).background(Color(hex: 0xEAB308, opacity: 0.2))
+        }
+    }
+
+    private var channelPanel: some View {
+        Panel(header: {
+            Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.system(size: 16))
+            Text(session.serverName.isEmpty ? "Server" : session.serverName)
+                .font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
+        }) {
+            ScrollView {
+                LazyVStack(spacing: 8) {
+                    ForEach(flatten(session.tree), id: \.channel.id) { row in
+                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId) { person = $0 }
+                    }
+                }
+                .padding(12)
             }
         }
     }
@@ -139,135 +228,194 @@ struct ServerView: View {
     }
 }
 
-struct ChannelRow: View {
+extension ServerModel.Client: Identifiable {}
+
+struct ChannelBox: View {
     @EnvironmentObject var session: Session
     let row: ServerView.Row
     let here: Bool
+    let onPerson: (ServerModel.Client) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Button(action: { session.join(row.channel.id) }) {
-                HStack {
-                    Image(systemName: here ? "speaker.wave.2.fill" : "number")
-                    Text(Chat.channelLabel(row.channel.name)).fontWeight(here ? .bold : .regular)
-                    Spacer()
-                }
-            }
-            .buttonStyle(.plain)
-            ForEach(row.clients, id: \.id) { c in
-                HStack(spacing: 6) {
-                    Image(systemName: c.streaming ? "rectangle.on.rectangle" : "person.fill").foregroundColor(.secondary)
-                    Text(c.nickname).foregroundColor(c.talking ? .green : .primary)
-                    if c.id != session.ownId {
-                        Spacer()
-                        Button(action: { session.openPrivate(c.id) }) { Image(systemName: "bubble.left") }
-                            .buttonStyle(.plain).foregroundColor(.accentColor)
-                            .accessibilityLabel("Message \(c.nickname)")
-                    }
-                    if c.streaming && c.id != session.ownId {
-                        Button("Watch") { session.watch(c.id) }.buttonStyle(.bordered)
-                    }
-                }
-                .padding(.leading, 24)
-            }
+        VStack(spacing: 0) {
+            title
+            ForEach(row.clients.filter { $0.type != 1 }, id: \.id) { c in PersonRow(client: c) { onPerson(c) } }
         }
-        .padding(.leading, CGFloat(row.depth) * 16)
-        .padding(.vertical, 2)
+        .background(Ts.card)
+        .overlay(alignment: .leading) { if row.depth > 0 { Rectangle().fill(Ts.hairline).frame(width: 2) } }
+        .clipShape(RoundedRectangle(cornerRadius: 8))
+        .overlay(RoundedRectangle(cornerRadius: 8).stroke(here ? Ts.accent.opacity(0.5) : Ts.subtle, lineWidth: 1))
+        .shadow(color: here ? Ts.accent.opacity(0.3) : .clear, radius: 5)
+        .padding(.leading, CGFloat(row.depth) * 15)
+    }
+
+    @ViewBuilder private var title: some View {
+        let ch = row.channel
+        Button(action: { session.join(ch.id) }) {
+            HStack(spacing: 6) {
+                if let sp = ch.spacer {
+                    spacer(sp)
+                } else {
+                    Image(systemName: "music.note").font(.system(size: 15)).foregroundColor(Ts.accent)
+                    Text(ch.displayName).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title).lineLimit(1)
+                    Spacer()
+                    if ch.hasPassword { Image(systemName: "lock.fill").font(.system(size: 12)).foregroundColor(Ts.muted) }
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+
+    @ViewBuilder private func spacer(_ s: ServerModel.Spacer) -> some View {
+        if let line = s.line {
+            GeometryReader { g in
+                Path { p in p.move(to: CGPoint(x: 0, y: g.size.height / 2)); p.addLine(to: CGPoint(x: g.size.width, y: g.size.height / 2)) }
+                    .stroke(Color(hex: 0x94A3B8, opacity: 0.45), style: StrokeStyle(lineWidth: 2, dash: line == .solid ? [] : (line == .dashed ? [8, 6] : [2, 5])))
+            }
+            .frame(height: 14)
+        } else {
+            let text = s.repeats ? String(repeating: s.text, count: max(1, 160 / max(1, s.text.count) + 1)) : s.text
+            Text(text).font(.system(size: 14, weight: .bold)).foregroundColor(s.repeats ? Color(hex: 0x94A3B8) : Ts.username).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: s.align == .left ? .leading : (s.align == .center ? .center : .trailing))
+        }
     }
 }
+
+struct PersonRow: View {
+    @EnvironmentObject var session: Session
+    let client: ServerModel.Client
+    let onTap: () -> Void
+
+    var body: some View {
+        let c = client
+        let me = c.id == session.ownId
+        Button(action: onTap) {
+            HStack(spacing: 8) {
+                Rectangle().fill(c.talking ? Ts.talking : Color.clear).frame(width: 2, height: 34)
+                Spacer().frame(width: 17)
+                AvatarView(talking: c.talking)
+                Text(c.nickname).font(.system(size: 13.5, weight: .medium)).foregroundColor(c.talking ? Ts.talking : Ts.username).lineLimit(1)
+                Spacer(minLength: 4)
+                HStack(spacing: 4) {
+                    if c.outputMuted || !c.outputHardware {
+                        Image(systemName: "speaker.slash.fill").font(.system(size: 12)).foregroundColor(Ts.red)
+                    } else if c.inputMuted || !c.inputHardware {
+                        Image(systemName: "mic.slash.fill").font(.system(size: 12)).foregroundColor(Ts.red)
+                    } else if !session.canTalk(c) {
+                        Image(systemName: "mic.slash").font(.system(size: 12)).foregroundColor(Ts.amber)
+                    }
+                    if c.streaming {
+                        if !me && c.channel == session.ownChannelId {
+                            Text("WATCH").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
+                                .padding(.horizontal, 7).padding(.vertical, 3)
+                                .background(RoundedRectangle(cornerRadius: 5).fill(Ts.watch))
+                                .onTapGesture { session.watch(c.id) }
+                        }
+                        Image(systemName: "video.fill").font(.system(size: 12)).foregroundColor(Ts.green)
+                    }
+                    if c.away { TagLabel(text: "AFK", color: Ts.afk, border: Color(hex: 0xEAB308, opacity: 0.3)) }
+                    if me { TagLabel(text: "YOU", color: Ts.you, border: Ts.youBorder) }
+                    ForEach(session.badgeIds(c), id: \.self) { GroupBadge(id: $0) }
+                }
+                .padding(.trailing, 8)
+            }
+            .background(c.talking ? Ts.talking.opacity(0.1) : Ts.row)
+            .padding(.vertical, 0.5)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+}
+
+// MARK: Chat
 
 struct ChatPane: View {
     @EnvironmentObject var session: Session
     @Binding var message: String
 
     var body: some View {
-        VStack(spacing: 0) {
-            if let poke = session.pokeText {
-                HStack {
-                    Image(systemName: "hand.point.right.fill")
-                    Text(poke).font(.footnote)
-                    Spacer()
-                    Button("OK") { session.pokeText = nil }
-                }
-                .padding(8).background(Color.yellow.opacity(0.3))
-            }
-            if !session.privateTabs.isEmpty {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        tab("Channel", uid: nil, count: 0)
-                        ForEach(session.privateTabs) { t in tab(t.name, uid: t.uid, count: session.unread[t.uid] ?? 0) }
+        Panel(header: { tabs }) {
+            VStack(spacing: 0) {
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVStack(alignment: .leading, spacing: 6) {
+                            if session.chat.isEmpty {
+                                Text("No messages yet").font(.system(size: 13)).foregroundColor(Ts.muted).padding(.top, 20).frame(maxWidth: .infinity)
+                            }
+                            ForEach(session.chat, id: \.id) { e in line(e).id(e.id) }
+                        }
+                        .padding(12)
                     }
-                    .padding(.horizontal, 8).padding(.vertical, 4)
-                }
-            }
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: 4) {
-                    ForEach(session.chat, id: \.id) { e in
-                        (Text(e.senderName.isEmpty ? "" : e.senderName + ": ").bold() + Text(e.text))
-                            .font(.callout)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                    .onChange(of: session.chat.count) { _ in
+                        if let last = session.chat.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
                     }
                 }
-                .padding(8)
+                HStack(spacing: 8) {
+                    TextField("", text: $message, onCommit: send)
+                        .foregroundColor(.white)
+                        .placeholder(when: message.isEmpty) { Text(session.conversation == nil ? "Message the channel" : "Private message").foregroundColor(Ts.placeholder) }
+                        .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+                    Button(action: send) {
+                        Image(systemName: "paperplane.fill").foregroundColor(.white).frame(width: 40, height: 40)
+                            .background(Circle().fill(Ts.accentFill))
+                    }
+                    .disabled(message.trimmingCharacters(in: .whitespaces).isEmpty)
+                    .opacity(message.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
+                }
+                .padding(10).background(Ts.card)
             }
-            HStack {
-                TextField(session.conversation == nil ? "Message the channel" : "Private message", text: $message, onCommit: send)
-                Button("Send", action: send).disabled(message.trimmingCharacters(in: .whitespaces).isEmpty)
+        }
+    }
+
+    @ViewBuilder private func line(_ e: Chat.Entry) -> some View {
+        let time = Text(Self.time(e.time) + " ").font(.system(size: 11)).foregroundColor(Ts.event)
+        if let parts = e.event {
+            parts.reduce(time) { $0 + Text($1.text).font(.system(size: 12.5)).fontWeight($1.bold ? .semibold : .regular).foregroundColor(Ts.event) }
+                .frame(maxWidth: .infinity, alignment: .leading)
+        } else {
+            (time + Text(e.senderName.isEmpty ? "" : e.senderName + ": ").font(.system(size: 14, weight: .bold)).foregroundColor(e.outgoing ? Ts.you : Ts.sender)
+                + Text(e.text).font(.system(size: 14)).foregroundColor(Ts.text))
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    static func time(_ ms: Int64) -> String {
+        let f = DateFormatter(); f.dateFormat = "HH:mm"
+        return f.string(from: Date(timeIntervalSince1970: Double(ms) / 1000))
+    }
+
+    private var tabs: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                tab("# Channel", uid: nil, count: 0)
+                ForEach(session.privateTabs) { t in tab(t.name, uid: t.uid, count: session.unread[t.uid] ?? 0) }
             }
-            .padding(8)
         }
     }
 
     private func tab(_ title: String, uid: String?, count: Int) -> some View {
         let selected = session.conversation == uid
-        return Button(action: { session.selectConversation(uid) }) {
-            HStack(spacing: 4) {
-                Text(title).font(.footnote).fontWeight(selected ? .bold : .regular)
-                if count > 0 { Text("\(count)").font(.caption2).foregroundColor(.white).padding(.horizontal, 5).background(Capsule().fill(Color.red)) }
-                if selected, let u = uid {
-                    Button(action: { session.closePrivate(u) }) { Image(systemName: "xmark.circle.fill").font(.footnote) }.buttonStyle(.plain)
-                }
+        return HStack(spacing: 4) {
+            Button(action: { session.selectConversation(uid) }) {
+                Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(selected ? Ts.bright : Ts.tab)
             }
-            .padding(.horizontal, 10).padding(.vertical, 5)
-            .background(Capsule().fill(selected ? Color.accentColor.opacity(0.25) : Color.gray.opacity(0.15)))
+            .buttonStyle(.plain)
+            if count > 0 { Circle().fill(Ts.red).frame(width: 8, height: 8) }
+            if selected, let u = uid {
+                Button(action: { session.closePrivate(u) }) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundColor(Ts.muted) }
+                    .buttonStyle(.plain)
+            }
         }
-        .buttonStyle(.plain)
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .background(RoundedRectangle(cornerRadius: 7).fill(selected ? Ts.selected : Color.clear))
     }
 
     private func send() {
         session.send(message)
         message = ""
-    }
-}
-
-struct VoiceBar: View {
-    @EnvironmentObject var session: Session
-
-    var body: some View {
-        HStack(spacing: 12) {
-            Button(action: { session.setMicOpen(!session.micOpen) }) {
-                Label(session.micOpen ? "Mic on" : "Mic off", systemImage: session.micOpen ? "mic.fill" : "mic.slash")
-            }
-            .buttonStyle(.bordered)
-            .tint(session.micOpen ? .green : .gray)
-
-            Text(session.pushing ? "Talking…" : "Hold to talk")
-                .frame(maxWidth: .infinity, minHeight: 44)
-                .background(session.pushing ? Color.green : Color.blue.opacity(0.85))
-                .foregroundColor(.white)
-                .cornerRadius(10)
-                .gesture(DragGesture(minimumDistance: 0)
-                    .onChanged { _ in if !session.pushing { session.setPushing(true) } }
-                    .onEnded { _ in session.setPushing(false) })
-
-            Button(action: { session.setDeafened(!session.deafened) }) {
-                Image(systemName: session.deafened ? "speaker.slash.fill" : "speaker.wave.2.fill")
-            }
-            .buttonStyle(.bordered)
-            .tint(session.deafened ? .red : .gray)
-        }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
     }
 }
 
@@ -321,37 +469,3 @@ struct BroadcastPicker: UIViewRepresentable {
     func updateUIView(_ view: RPSystemBroadcastPickerView, context: Context) {}
 }
 
-struct ShareBar: View {
-    @EnvironmentObject var session: Session
-    @ObservedObject var streams: StreamEngine
-    @State private var box = PickerBox()
-
-    var body: some View {
-        VStack(spacing: 4) {
-            HStack {
-                if streams.sharing {
-                    Button(role: .destructive, action: { streams.stopShare(note: "Sharing stopped") }) {
-                        Label("Stop sharing", systemImage: "stop.circle.fill")
-                    }
-                    .buttonStyle(.borderedProminent).tint(.red)
-                    if streams.shareLive { Text("\(streams.viewerCount) watching").font(.footnote).foregroundColor(.secondary) }
-                } else {
-                    Button(action: {
-                        session.prepareShare()
-                        if streams.sharing { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { box.open() } }
-                    }) {
-                        Label("Share my screen", systemImage: "rectangle.on.rectangle.angled")
-                    }
-                    .buttonStyle(.bordered)
-                }
-                Spacer()
-                BroadcastPicker(box: box).frame(width: 1, height: 1).opacity(0.02)
-            }
-            if let note = streams.shareNote {
-                Text(note).font(.footnote).foregroundColor(.secondary).frame(maxWidth: .infinity, alignment: .leading)
-            }
-        }
-        .padding(.horizontal)
-        .padding(.bottom, 6)
-    }
-}
