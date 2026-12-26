@@ -85,6 +85,7 @@ jobs:
           zip -qry Teamsheep.ipa Payload
           ls -la Teamsheep.ipa
           unzip -l Teamsheep.ipa | grep -E 'PlugIns/TeamsheepBroadcast.appex/(Info.plist|TeamsheepBroadcast)$'
+          unzip -l Teamsheep.ipa | grep -E 'Payload/Teamsheep.app/Assets.car'
       - uses: actions/upload-artifact@v4
         with:
           name: Teamsheep-ipa

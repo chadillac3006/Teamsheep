@@ -106,13 +106,26 @@ final class VoiceEngine {
     func recover() {
         guard running else { return }
         try? AVAudioSession.sharedInstance().setActive(true)
+        // A new microphone (headphones, Bluetooth) can have another sample rate; a tap made for the old one would crash
+        if tapped {
+            engine.inputNode.removeTap(onBus: 0)
+            let inFormat = engine.inputNode.outputFormat(forBus: 0)
+            lock.lock(); pending.removeAll(); lock.unlock()
+            if (try? configureCapture(inputFormat: inFormat)) != nil {
+                engine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
+                    self?.captured(buffer)
+                }
+            } else {
+                tapped = false
+            }
+        }
         audioQueue.async { [weak self] in
             guard let self = self, self.running else { return }
             if !self.engine.isRunning {
                 self.engine.prepare()
                 try? self.engine.start()
             }
-            for s in self.speakers.values { s.queued = 0; if s.node.isPlaying == false { s.lastPacket = -1 } }
+            for s in self.speakers.values { s.queued = 0; s.lastPacket = -1 }
         }
     }
 
