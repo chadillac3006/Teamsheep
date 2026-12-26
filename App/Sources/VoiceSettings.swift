@@ -8,6 +8,22 @@ struct VoiceSettings: Codable, Equatable {
     var voiceVolumeDb = 0            // everyone's voice, -20 to +12 dB
     var micVolume: Float = 1         // the microphone, 0 - 3
     var keepScreenOn = false         // the screen stays on while connected (always while sharing or watching)
+    var adminTools = false           // the person sheet offers move, kick and ban (the server decides who may)
+
+    init() {}
+
+    // Settings saved by an older version keep their values; new ones start at their defaults
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = VoiceSettings()
+        activation = try c.decodeIfPresent(VoiceEngine.Activation.self, forKey: .activation) ?? d.activation
+        threshold = try c.decodeIfPresent(Float.self, forKey: .threshold) ?? d.threshold
+        tailMs = try c.decodeIfPresent(Int.self, forKey: .tailMs) ?? d.tailMs
+        voiceVolumeDb = try c.decodeIfPresent(Int.self, forKey: .voiceVolumeDb) ?? d.voiceVolumeDb
+        micVolume = try c.decodeIfPresent(Float.self, forKey: .micVolume) ?? d.micVolume
+        keepScreenOn = try c.decodeIfPresent(Bool.self, forKey: .keepScreenOn) ?? d.keepScreenOn
+        adminTools = try c.decodeIfPresent(Bool.self, forKey: .adminTools) ?? d.adminTools
+    }
 
     private static let key = "voiceSettings"
 

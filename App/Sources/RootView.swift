@@ -144,6 +144,7 @@ struct ServerView: View {
     @State private var message = ""
     @State private var settings = false
     @State private var person: ServerModel.Client?
+    @State private var askPassword: ServerModel.Channel?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -171,6 +172,12 @@ struct ServerView: View {
             WatchView(streams: session.streams)
         }
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
+        .sheet(item: $askPassword) { ch in ChannelPasswordSheet(channel: ch).environmentObject(session) }
+        .onChange(of: session.retryPassword) { id in
+            guard id != 0 else { return }
+            session.retryPassword = 0
+            if let ch = session.channel(id) { askPassword = ch }
+        }
         .sheet(item: $person) { c in PersonSheet(client: c) { person = nil; chat = true }.environmentObject(session) }
     }
 
@@ -188,6 +195,11 @@ struct ServerView: View {
         if let n = session.notice ?? session.voiceNote {
             Text(n).font(.footnote).foregroundColor(Ts.errorText)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.errorBg)
+        }
+        if !session.whisperedBy.isEmpty {
+            Text("\(session.whisperedBy.joined(separator: ", ")) whispers to you")
+                .font(.footnote.weight(.semibold)).foregroundColor(Ts.whisper)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.whisper.opacity(0.12))
         }
         if let poke = session.pokeText {
             HStack {
@@ -209,7 +221,7 @@ struct ServerView: View {
             ScrollView {
                 LazyVStack(spacing: 8) {
                     ForEach(flatten(session.tree), id: \.channel.id) { row in
-                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId) { person = $0 }
+                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 })
                     }
                 }
                 .padding(12)
@@ -229,12 +241,14 @@ struct ServerView: View {
 }
 
 extension ServerModel.Client: Identifiable {}
+extension ServerModel.Channel: Identifiable {}
 
 struct ChannelBox: View {
     @EnvironmentObject var session: Session
     let row: ServerView.Row
     let here: Bool
     let onPerson: (ServerModel.Client) -> Void
+    let onPassword: (ServerModel.Channel) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -251,7 +265,7 @@ struct ChannelBox: View {
 
     @ViewBuilder private var title: some View {
         let ch = row.channel
-        Button(action: { session.join(ch.id) }) {
+        Button(action: { if session.tapChannel(ch) { onPassword(ch) } }) {
             HStack(spacing: 6) {
                 if let sp = ch.spacer {
                     spacer(sp)

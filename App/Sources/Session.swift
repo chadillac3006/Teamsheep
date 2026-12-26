@@ -36,6 +36,15 @@ final class Session: ObservableObject {
     @Published var privateTabs: [PrivateTab] = []
     @Published var unread = [String: Int]()
     @Published var pokeText: String?
+    @Published var whisperList: [Int] = []      // client ids my whisper goes to
+    @Published var whispering = false           // the whisper button is held
+    @Published var whisperedBy: [String] = []   // who whispers to me now
+    @Published var away = false
+    @Published var retryPassword = 0            // a channel whose password was refused (asked again)
+    private var lastJoin = 0
+    private var whisperFrom = [Int: Date]()
+    private final class WhisperState { let lock = NSLock(); var on = false; var clients = [Int](); var lastWasWhisper = false }
+    private let whisperState = WhisperState()
     @Published var notice: String?   // the server refused something we asked (no permission, wrong channel password...)
 
     struct PrivateTab: Identifiable, Equatable { let uid: String; let name: String; var id: String { uid } }
@@ -140,6 +149,7 @@ final class Session: ObservableObject {
         model.clear()
         chatLog.clear()
         conversation = nil; privateTabs = []; unread = [:]; pokeText = nil; notice = nil
+        whisperList = []; whispering = false; whisperedBy = []; whisperFrom = [:]; syncWhisper(); retryPassword = 0; lastJoin = 0
         tree = []
         chat = []
         serverName = ""
@@ -150,9 +160,31 @@ final class Session: ObservableObject {
 
     // MARK: Actions
 
-    func join(_ channelId: Int) {
+    func join(_ channelId: Int, password: String? = nil) {
         guard let c = client else { return }
-        c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId)))
+        lastJoin = channelId
+        if let pw = password, !pw.isEmpty {
+            c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId), ("cpw", pw)))
+        } else {
+            c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId)))
+        }
+    }
+
+    private func passwordKey(_ channelId: Int) -> String { "\(target?.address ?? "")#channel\(channelId)" }
+    func savedChannelPassword(_ channelId: Int) -> String { RecentServers.password(for: passwordKey(channelId)) }
+    func saveChannelPassword(_ pw: String?, _ channelId: Int) { RecentServers.setPassword(pw, for: passwordKey(channelId)) }
+
+    /// Tapping a channel: a protected one asks for its password (once saved, it is sent by itself).
+    func tapChannel(_ ch: ServerModel.Channel) -> Bool {
+        if ch.id == ownChannelId { return false }
+        if ch.hasPassword {
+            let saved = savedChannelPassword(ch.id)
+            if saved.isEmpty { return true }
+            join(ch.id, password: saved)
+            return false
+        }
+        join(ch.id)
+        return false
     }
 
     func send(_ text: String) {
@@ -198,11 +230,17 @@ final class Session: ObservableObject {
         updateTransmitting()
         voice.onFrame = { [weak self] packet in
             guard let self = self, let c = self.client else { return }
-            c.sendVoice(codec: self.sendCodec, opus: packet)
+            let w = self.whisperState
+            w.lock.lock(); let on = w.on, targets = w.clients; w.lastWasWhisper = on; w.lock.unlock()
+            if on { c.sendWhisper(codec: self.sendCodec, opus: packet, channels: [], clients: targets) }
+            else { c.sendVoice(codec: self.sendCodec, opus: packet) }
         }
         voice.onStopped = { [weak self] in
             guard let self = self, let c = self.client else { return }
-            c.sendVoiceStop(codec: self.sendCodec)
+            let w = self.whisperState
+            w.lock.lock(); let was = w.lastWasWhisper, targets = w.clients; w.lastWasWhisper = false; w.lock.unlock()
+            if was { c.sendWhisper(codec: self.sendCodec, opus: [], channels: [], clients: targets) }
+            else { c.sendVoiceStop(codec: self.sendCodec) }
         }
         voice.requestPermission { [weak self] ok in
             guard let self = self, self.phase == .connected else { return }
@@ -224,7 +262,7 @@ final class Session: ObservableObject {
     private var sendCodec: Int { model.ownChannel?.codec ?? 4 }
 
     private func updateTransmitting() {
-        voice.setGate(allowed: !inputMuted && !deafened, held: pushing)
+        voice.setGate(allowed: !inputMuted && !deafened, held: pushing || whispering)
     }
 
     var micLevel: Float { voice.level * settings.micVolume }
@@ -238,9 +276,48 @@ final class Session: ObservableObject {
         voice.setVolume(clientId: c.id, volume: v)
     }
 
+    func setAway(_ on: Bool) {
+        away = on
+        client?.sendCommand(Commands.build("clientupdate", ("client_away", on), ("client_away_message", "")))
+    }
+
+    // MARK: Whisper
+
+    func toggleWhisperTarget(_ c: ServerModel.Client) {
+        if let i = whisperList.firstIndex(of: c.id) { whisperList.remove(at: i) } else { whisperList.append(c.id) }
+        syncWhisper()
+    }
+
+    func clearWhisperList() { whisperList = []; setWhispering(false); syncWhisper() }
+
+    func setWhispering(_ on: Bool) {
+        whispering = on && !whisperList.isEmpty
+        syncWhisper()
+        updateTransmitting()
+    }
+
+    private func syncWhisper() {
+        whisperState.lock.lock(); whisperState.on = whispering; whisperState.clients = whisperList; whisperState.lock.unlock()
+    }
+
+    // MARK: Admin (the server decides who may)
+
+    func moveHere(_ c: ServerModel.Client) {
+        client?.sendCommand(Commands.build("clientmove", ("clid", c.id), ("cid", ownChannelId)))
+    }
+    func kick(_ c: ServerModel.Client, fromServer: Bool, reason: String) {
+        client?.sendCommand(Commands.build("clientkick", ("clid", c.id), ("reasonid", fromServer ? 5 : 4), ("reasonmsg", String(reason.prefix(80)))))
+    }
+    func ban(_ c: ServerModel.Client, seconds: Int, reason: String) {
+        client?.sendCommand(Commands.build("banclient", ("clid", c.id), ("time", seconds), ("banreason", String(reason.prefix(80)))))
+    }
+
     func poke(_ c: ServerModel.Client, _ text: String) {
         client?.sendCommand(Commands.build("clientpoke", ("clid", c.id), ("msg", String(text.prefix(100)))))
     }
+
+    func channel(_ id: Int) -> ServerModel.Channel? { model.channels[id] }
+    var whisperNames: [String] { whisperList.compactMap { model.clients[$0]?.nickname } }
 
     func canTalk(_ c: ServerModel.Client) -> Bool { model.canTalk(c) }
 
@@ -281,6 +358,7 @@ final class Session: ObservableObject {
     }
 
     private func clearStaleTalking() {
+        if !whisperFrom.isEmpty { updateWhisperedBy() }
         let now = Date()
         var changed = false
         for (id, at) in lastHeard where now.timeIntervalSince(at) > 0.4 {
@@ -321,6 +399,11 @@ final class Session: ObservableObject {
     }
 
     private func process(_ cmd: Command) {
+        if cmd.name == "error", cmd["id"] == "781", lastJoin != 0 {
+            saveChannelPassword(nil, lastJoin)
+            retryPassword = lastJoin
+            return
+        }
         if cmd.name == "error", let id = Int(cmd["id"] ?? ""), id != 0, !(cmd["return_code"] ?? "").hasPrefix("quiet") {
             let said = cmd["msg"] ?? ""
             notice = said.isEmpty ? "The server refused that (error \(id))." : "The server refused that: \(said)."
@@ -348,9 +431,18 @@ final class Session: ObservableObject {
                 if self.model.setTalking(v.clientId, false) { self.refresh() }
             } else {
                 self.lastHeard[v.clientId] = Date()
+                if v.whisper { self.whisperFrom[v.clientId] = Date() }
                 if self.model.setTalking(v.clientId, true) { self.refresh() }
             }
+            self.updateWhisperedBy()
         }
+    }
+
+    private func updateWhisperedBy() {
+        let now = Date()
+        whisperFrom = whisperFrom.filter { now.timeIntervalSince($0.value) < 1.0 }
+        let names = whisperFrom.keys.compactMap { model.clients[$0]?.nickname }.sorted()
+        if names != whisperedBy { whisperedBy = names }
     }
 
     fileprivate func ended(_ id: Int, _ reason: String?) {

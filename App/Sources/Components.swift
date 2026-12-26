@@ -65,6 +65,19 @@ struct TalkButton: View {
     }
 }
 
+/// Hold to whisper: only the whisper list hears it.
+struct WhisperButton: View {
+    @EnvironmentObject var session: Session
+    var body: some View {
+        RoundButton(icon: "ear.fill", label: "Hold to whisper",
+                    fill: session.whispering ? Ts.whisper.opacity(0.25) : Ts.button,
+                    border: session.whispering ? Ts.whisper : Ts.whisper.opacity(0.5), tint: Ts.whisper)
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { _ in if !session.whispering { session.setWhispering(true) } }
+                .onEnded { _ in session.setWhispering(false) })
+    }
+}
+
 struct ControlsBar: View {
     @EnvironmentObject var session: Session
     @ObservedObject var streams: StreamEngine
@@ -95,12 +108,23 @@ struct ControlsBar: View {
                                 tint: streams.sharing ? .white : Ts.text)
                 }
                 Spacer()
+                if !session.whisperList.isEmpty { WhisperButton(); Spacer() }
                 TalkButton()
                 Spacer()
             }
             .padding(12)
             .tsCard()
             .overlay(BroadcastPicker(box: box).frame(width: 1, height: 1).opacity(0.02), alignment: .bottomTrailing)
+            if !session.whisperList.isEmpty {
+                HStack(spacing: 8) {
+                    Image(systemName: "ear.fill").foregroundColor(Ts.whisper)
+                    Text("Whisper: " + session.whisperNames.joined(separator: ", ")).font(.system(size: 13, weight: .semibold)).foregroundColor(Ts.whisper).lineLimit(1)
+                    Spacer()
+                    Button(action: { session.clearWhisperList() }) { Image(systemName: "xmark.circle.fill").foregroundColor(Ts.whisper) }
+                }
+                .padding(10).background(RoundedRectangle(cornerRadius: 12).fill(Ts.whisper.opacity(0.1)))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Ts.whisper.opacity(0.35), lineWidth: 1))
+            }
             if streams.sharing || streams.shareNote != nil {
                 HStack(spacing: 6) {
                     Image(systemName: "circle.fill").font(.system(size: 8)).foregroundColor(streams.shareLive ? Ts.green : Ts.amber)
