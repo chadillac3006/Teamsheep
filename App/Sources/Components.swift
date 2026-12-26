@@ -109,6 +109,19 @@ struct ControlsBar: View {
                                 tint: streams.sharing ? .white : Ts.text)
                 }
                 Spacer()
+                Button(action: camera) {
+                    RoundButton(icon: "video.fill", label: "Camera",
+                                fill: streams.cameraOn ? Ts.share : Ts.button,
+                                border: streams.cameraOn ? Ts.share : Ts.buttonBorder,
+                                tint: streams.cameraOn ? .white : Ts.text)
+                }
+                if streams.cameraOn {
+                    Spacer()
+                    Button(action: { streams.flipCamera() }) {
+                        RoundButton(icon: "arrow.triangle.2.circlepath.camera", label: "Flip", fill: Ts.button, border: Ts.buttonBorder, tint: Ts.text)
+                    }
+                }
+                Spacer()
                 if !session.whisperList.isEmpty { WhisperButton(); Spacer() }
                 TalkButton()
                 Spacer()
@@ -129,12 +142,20 @@ struct ControlsBar: View {
             if streams.sharing || streams.shareNote != nil {
                 HStack(spacing: 6) {
                     Image(systemName: "circle.fill").font(.system(size: 8)).foregroundColor(streams.shareLive ? Ts.green : Ts.amber)
-                    Text(streams.shareNote ?? (streams.shareLive ? "Sharing your screen · \(streams.viewerCount) watching" : "Getting ready…"))
+                    Text(streams.shareNote ?? (streams.shareLive ? "Sharing your \(streams.cameraOn ? "camera" : "screen") · \(streams.viewerCount) watching" : "Getting ready…"))
                         .font(.footnote).foregroundColor(Ts.muted)
                     Spacer()
                 }
                 .padding(.horizontal, 4)
             }
+        }
+    }
+
+    private func camera() {
+        if streams.sharing {
+            streams.stopShare(note: "Sharing stopped")
+        } else {
+            session.prepareCamera()
         }
     }
 

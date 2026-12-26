@@ -2,6 +2,7 @@ import Foundation
 import SwiftUI
 import TSProto
 import WebRTC
+import AVFoundation
 
 /// Watching someone's screen or camera share (TeamSpeak 6 streams over WebRTC). Sharing our own comes later.
 /// All state changes happen on the main queue; WebRTC's callbacks are moved there.
@@ -67,6 +68,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     private var shareTrack: RTCVideoTrack?
     private let receiver = FrameReceiver()
     private var shareName = "Screen"
+    private var shareKind: Streams.Kind = .screen
+    private var cameraCapturer: RTCCameraVideoCapturer?
+    @Published var cameraOn = false
+    @Published var cameraFront = true
     private let shareBitrateKbps = 4000
     private var counter = 0
     private func rc(_ what: String) -> String { counter += 1; return "stream-\(what)-\(counter)" }
@@ -117,6 +122,8 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     func prepareShare(name: String, listen: Bool = true) {
         guard !sharing else { return }
         shareName = name
+        shareKind = .screen
+        cameraOn = false
         let source = StreamEngine.factory.videoSource(forScreenCast: true)
         let capturer = RTCVideoCapturer(delegate: source)
         shareSource = source
@@ -152,12 +159,82 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 
     private(set) var framesShared = 0
 
+    // MARK: Sharing the camera
+
+    /// Shares the phone's camera (front or back). Pictures are sent upright: the TeamSpeak app doesn't rotate them.
+    func prepareCamera(name: String, front: Bool = true) {
+        guard !sharing else { return }
+        AVCaptureDevice.requestAccess(for: .video) { ok in
+            DispatchQueue.main.async {
+                guard ok else { self.shareNote = "Allow the camera in Settings to share it"; return }
+                self.startCamera(name: name, front: front)
+            }
+        }
+    }
+
+    private func startCamera(name: String, front: Bool) {
+        guard !sharing else { return }
+        shareName = name
+        shareKind = .camera
+        let source = StreamEngine.factory.videoSource()
+        shareSource = source
+        shareTrack = StreamEngine.factory.videoTrack(with: source, trackId: "share")
+        let cap = RTCCameraVideoCapturer(delegate: source)
+        shareCapturer = cap
+        cameraCapturer = cap
+        sharing = true
+        shareLive = false
+        announced = false
+        cameraOn = true
+        cameraFront = front
+        shareNote = "Starting the camera…"
+        beginCapture(front: front)
+    }
+
+    private func beginCapture(front: Bool) {
+        guard let cap = cameraCapturer else { return }
+        let position: AVCaptureDevice.Position = front ? .front : .back
+        let devices = RTCCameraVideoCapturer.captureDevices()
+        guard let device = devices.first(where: { $0.position == position }) ?? devices.first else {
+            stopShare(note: "No camera found")
+            return
+        }
+        // about 720p at up to 30 fps
+        let formats = RTCCameraVideoCapturer.supportedFormats(for: device)
+        let best = formats.min { a, b in
+            let da = CMVideoFormatDescriptionGetDimensions(a.formatDescription)
+            let db = CMVideoFormatDescriptionGetDimensions(b.formatDescription)
+            return abs(Int(da.width) - 1280) < abs(Int(db.width) - 1280)
+        }
+        guard let format = best else { stopShare(note: "The camera can't be used"); return }
+        let fps = min(30, Int(format.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 30))
+        cap.startCapture(with: device, format: format, fps: fps) { [weak self] error in
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                if let error = error { self.stopShare(note: "Camera failed: \(error.localizedDescription)"); return }
+                self.framesShared += 1
+                if !self.announced { self.announced = true; self.announceShare() }
+            }
+        }
+    }
+
+    func flipCamera() {
+        guard cameraOn, let cap = cameraCapturer else { return }
+        cap.stopCapture { [weak self] in
+            DispatchQueue.main.async {
+                guard let self = self, self.cameraOn else { return }
+                self.cameraFront.toggle()
+                self.beginCapture(front: self.cameraFront)
+            }
+        }
+    }
+
     private var announced = false
 
     private func announceShare() {
         guard sharing, shareId == nil else { return }
         sharePending = true
-        send?(Streams.setup(name: shareName, kind: .screen, bitrateKbps: shareBitrateKbps, audio: false, returnCode: rc("setup")))
+        send?(Streams.setup(name: shareName, kind: shareKind, bitrateKbps: shareBitrateKbps, audio: false, returnCode: rc("setup")))
         shareNote = "Starting…"
     }
 
@@ -175,6 +252,9 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         shareId = nil
         sharePending = false
         announced = false
+        cameraCapturer?.stopCapture()
+        cameraCapturer = nil
+        cameraOn = false
         shareTrack = nil; shareSource = nil; shareCapturer = nil
         sharing = false
         shareLive = false

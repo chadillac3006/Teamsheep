@@ -136,6 +136,8 @@ final class Session: ObservableObject {
     /// Starts getting ready to share the screen (the person then starts the broadcast from the system's picker).
     func prepareShare() { streams.prepareShare(name: "\(model.ownClient?.nickname ?? "My") screen") }
 
+    func prepareCamera() { streams.prepareCamera(name: "\(model.ownClient?.nickname ?? "My") camera") }
+
     private func reset() {
         retryWork?.cancel(); retryWork = nil
         monitor?.cancel(); monitor = nil; lastPath = nil
