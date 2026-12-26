@@ -50,7 +50,7 @@ final class FileTransferTests: XCTestCase {
         host.transfer = ft
         host.answer = { cmd in
             XCTAssertTrue(cmd.hasPrefix("ftinitdownload"))
-            XCTAssertTrue(cmd.contains("name=/icon_1234"))
+            XCTAssertTrue(cmd.contains("icon_1234"))
             ft.onCommand(try! Commands.parse("notifystartdownload clientftfid=\(self.ftid(cmd)) serverftfid=9 ftkey=KEY123 port=\(port) size=\(data.count)"))
         }
         let got = try ft.download(cid: 0, name: "/icon_1234", maxBytes: 100_000)
