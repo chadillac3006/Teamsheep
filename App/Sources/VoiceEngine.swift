@@ -70,6 +70,50 @@ final class VoiceEngine {
         engine.prepare()
         try engine.start()
         running = true
+        watchAudioChanges()
+    }
+
+    // MARK: Phone calls, headphones, Siri
+
+    private var observers = [NSObjectProtocol]()
+
+    private func watchAudioChanges() {
+        let nc = NotificationCenter.default
+        observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            guard let self = self, self.running,
+                  let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+            self.recover()   // the call (or Siri, or an alarm) is over: take the audio back
+        })
+        // Headphones plugged or pulled, Bluetooth on or off: the engine stops itself and needs a restart
+        observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
+            guard let self = self, self.running else { return }
+            self.recover()
+        })
+        observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
+            guard let self = self, self.running else { return }
+            self.recover()
+        })
+    }
+
+    private func unwatchAudioChanges() {
+        observers.forEach { NotificationCenter.default.removeObserver($0) }
+        observers.removeAll()
+    }
+
+    /// Brings the audio back after something interrupted it. The speakers' players stop with the engine, so they
+    /// start again on the next packet.
+    func recover() {
+        guard running else { return }
+        try? AVAudioSession.sharedInstance().setActive(true)
+        audioQueue.async { [weak self] in
+            guard let self = self, self.running else { return }
+            if !self.engine.isRunning {
+                self.engine.prepare()
+                try? self.engine.start()
+            }
+            for s in self.speakers.values { s.queued = 0; if s.node.isPlaying == false { s.lastPacket = -1 } }
+        }
     }
 
     /// Sets up turning microphone buffers of [inputFormat] into Opus frames (also used by the tests).
@@ -106,6 +150,7 @@ final class VoiceEngine {
 
     func stop() {
         guard running else { return }
+        unwatchAudioChanges()
         if tapped { engine.inputNode.removeTap(onBus: 0); tapped = false }
         for s in speakers.values { s.node.stop(); engine.detach(s.node) }
         speakers.removeAll()
@@ -179,7 +224,7 @@ final class VoiceEngine {
             samples.withUnsafeBufferPointer { src in buf.floatChannelData![0].update(from: src.baseAddress!, count: samples.count) }
             speaker.queued += 1
             speaker.node.scheduleBuffer(buf) { [weak self, weak speaker] in
-                self?.audioQueue.async { speaker?.queued -= 1 }
+                self?.audioQueue.async { if let sp = speaker { sp.queued = max(0, sp.queued - 1) } }
             }
             // A short head start (two frames = 40 ms) smooths out the network's uneven arrival
             if !speaker.node.isPlaying && speaker.queued >= 2 { speaker.node.play() }

@@ -126,8 +126,13 @@ struct ChannelRow: View {
                 HStack(spacing: 6) {
                     Image(systemName: c.streaming ? "rectangle.on.rectangle" : "person.fill").foregroundColor(.secondary)
                     Text(c.nickname).foregroundColor(c.talking ? .green : .primary)
-                    if c.streaming && c.id != session.ownId {
+                    if c.id != session.ownId {
                         Spacer()
+                        Button(action: { session.openPrivate(c.id) }) { Image(systemName: "bubble.left") }
+                            .buttonStyle(.plain).foregroundColor(.accentColor)
+                            .accessibilityLabel("Message \(c.nickname)")
+                    }
+                    if c.streaming && c.id != session.ownId {
                         Button("Watch") { session.watch(c.id) }.buttonStyle(.bordered)
                     }
                 }
@@ -145,6 +150,24 @@ struct ChatPane: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            if let poke = session.pokeText {
+                HStack {
+                    Image(systemName: "hand.point.right.fill")
+                    Text(poke).font(.footnote)
+                    Spacer()
+                    Button("OK") { session.pokeText = nil }
+                }
+                .padding(8).background(Color.yellow.opacity(0.3))
+            }
+            if !session.privateTabs.isEmpty {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 8) {
+                        tab("Channel", uid: nil, count: 0)
+                        ForEach(session.privateTabs) { t in tab(t.name, uid: t.uid, count: session.unread[t.uid] ?? 0) }
+                    }
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                }
+            }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 4) {
                     ForEach(session.chat, id: \.id) { e in
@@ -156,11 +179,27 @@ struct ChatPane: View {
                 .padding(8)
             }
             HStack {
-                TextField("Message the channel", text: $message, onCommit: send)
+                TextField(session.conversation == nil ? "Message the channel" : "Private message", text: $message, onCommit: send)
                 Button("Send", action: send).disabled(message.trimmingCharacters(in: .whitespaces).isEmpty)
             }
             .padding(8)
         }
+    }
+
+    private func tab(_ title: String, uid: String?, count: Int) -> some View {
+        let selected = session.conversation == uid
+        return Button(action: { session.selectConversation(uid) }) {
+            HStack(spacing: 4) {
+                Text(title).font(.footnote).fontWeight(selected ? .bold : .regular)
+                if count > 0 { Text("\(count)").font(.caption2).foregroundColor(.white).padding(.horizontal, 5).background(Capsule().fill(Color.red)) }
+                if selected, let u = uid {
+                    Button(action: { session.closePrivate(u) }) { Image(systemName: "xmark.circle.fill").font(.footnote) }.buttonStyle(.plain)
+                }
+            }
+            .padding(.horizontal, 10).padding(.vertical, 5)
+            .background(Capsule().fill(selected ? Color.accentColor.opacity(0.25) : Color.gray.opacity(0.15)))
+        }
+        .buttonStyle(.plain)
     }
 
     private func send() {

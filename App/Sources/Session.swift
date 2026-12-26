@@ -31,6 +31,12 @@ final class Session: ObservableObject {
     @Published var voiceNote: String?
     @Published var reconnecting = 0     // > 0: the connection dropped and we are trying again (the try's number)
     @Published var waitingForOld = false // ... because the server still has our old connection
+    @Published var conversation: String?  // nil: the channel's chat; else the other person's identity (private chat)
+    @Published var privateTabs: [PrivateTab] = []
+    @Published var unread = [String: Int]()
+    @Published var pokeText: String?
+
+    struct PrivateTab: Identifiable, Equatable { let uid: String; let name: String; var id: String { uid } }
 
     private struct Target { var address: String; var nickname: String; var password: String }
     private var target: Target?
@@ -130,6 +136,7 @@ final class Session: ObservableObject {
         client = nil
         model.clear()
         chatLog.clear()
+        conversation = nil; privateTabs = []; unread = [:]; pokeText = nil
         tree = []
         chat = []
         serverName = ""
@@ -147,8 +154,38 @@ final class Session: ObservableObject {
 
     func send(_ text: String) {
         let msg = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1024))
-        guard !msg.isEmpty, let c = client, ownChannelId != 0 else { return }
-        c.sendCommand(Commands.build("sendtextmessage", ("targetmode", 2), ("target", ownChannelId), ("msg", msg)))
+        guard !msg.isEmpty, let c = client else { return }
+        if let uid = conversation {
+            guard let who = model.clients.values.first(where: { $0.uid == uid }) else {
+                voiceNote = "That person is offline, so the message wasn't sent."
+                return
+            }
+            chatLog.sendingPrivate(who.id, uid)
+            c.sendCommand(Commands.build("sendtextmessage", ("targetmode", 1), ("target", who.id), ("msg", msg)))
+        } else {
+            guard ownChannelId != 0 else { return }
+            c.sendCommand(Commands.build("sendtextmessage", ("targetmode", 2), ("target", ownChannelId), ("msg", msg)))
+        }
+    }
+
+    /// Opens a private chat with a person on the server.
+    func openPrivate(_ clientId: Int) {
+        guard let who = model.clients[clientId], !who.uid.isEmpty, clientId != ownId else { return }
+        chatLog.open(who.uid, who.nickname)
+        selectConversation(who.uid)
+    }
+
+    func closePrivate(_ uid: String) {
+        chatLog.close(uid)
+        unread[uid] = nil
+        if conversation == uid { conversation = nil }
+        refreshChat()
+    }
+
+    func selectConversation(_ uid: String?) {
+        conversation = uid
+        if let u = uid { unread[u] = nil }
+        refreshChat()
     }
 
     // MARK: Voice
@@ -229,12 +266,20 @@ final class Session: ObservableObject {
     fileprivate func handle(_ id: Int, _ cmd: Command) {
         DispatchQueue.main.async {
             guard id == self.attempt else { return }
-            let changed = self.model.apply(cmd)
-            self.streams.onCommand(cmd, ownId: self.ownId, ownChannel: self.model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
-            let result = self.chatLog.handle(cmd, self.model)
-            if changed { self.refresh() }
-            if !result.changed.isEmpty { self.refreshChat() }
+            self.process(cmd)
         }
+    }
+
+    private func process(_ cmd: Command) {
+        let changed = model.apply(cmd)
+        streams.onCommand(cmd, ownId: ownId, ownChannel: model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
+        let result = chatLog.handle(cmd, model)
+        if changed { refresh() }
+        if let m = result.message, case .privateChat(let uid) = m.key, !m.entry.outgoing, conversation != uid {
+            unread[uid, default: 0] += 1
+        }
+        if let poke = result.poke { pokeText = poke.text.isEmpty ? "\(poke.fromName) poked you" : "\(poke.fromName) poked you: \(poke.text)" }
+        if !result.changed.isEmpty { refreshChat() }
     }
 
     fileprivate func heard(_ id: Int, _ v: TsClient.Voice) {
@@ -290,8 +335,8 @@ final class Session: ObservableObject {
     func debugLoad(_ lines: [String]) {
         for l in lines {
             guard let cmd = try? Commands.parse(l) else { continue }
-            _ = model.apply(cmd)
-            _ = chatLog.handle(cmd, model)
+            if cmd.name == "initserver" { _ = model.apply(cmd); ownId = model.ownClientId; continue }
+            process(cmd)
         }
         ownId = model.ownClientId
         phase = .connected
@@ -345,6 +390,11 @@ final class Session: ObservableObject {
     }
 
     private func refreshChat() {
-        chat = ownChannelId == 0 ? [] : chatLog.entries(.channel(ownChannelId))
+        privateTabs = chatLog.privateNames.keys.map { PrivateTab(uid: $0, name: chatLog.privateNames[$0] ?? "Private chat") }
+        if let uid = conversation {
+            chat = chatLog.entries(.privateChat(uid))
+        } else {
+            chat = ownChannelId == 0 ? [] : chatLog.entries(.channel(ownChannelId))
+        }
     }
 }
