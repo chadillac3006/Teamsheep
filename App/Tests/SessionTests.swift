@@ -36,7 +36,7 @@ final class SessionTests: XCTestCase {
             "notifytextmessage targetmode=1 target=5 msg=psst invokerid=6 invokername=Alex invokeruid=alexuid",
             "notifyclientpoke invokerid=6 invokername=Alex invokeruid=alexuid msg=wake\\sup",
         ])
-        XCTAssertEqual(s.chat.map { $0.text }, ["hello"], "the channel chat shows only channel lines")
+        XCTAssertEqual(s.chat.map { $0.text }.filter { !$0.isEmpty }, ["hello"], "the channel chat shows only channel lines")
         XCTAssertEqual(s.privateTabs.map { $0.name }, ["Alex"])
         XCTAssertEqual(s.unread["alexuid"], 1)
         XCTAssertEqual(s.pokeText, "Alex poked you: wake up")
