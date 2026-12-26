@@ -98,7 +98,9 @@ jobs:
         working-directory: TSProto
         env:
           TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
-        run: swift test --filter LiveServerTests 2>&1 | tail -n 30
+        run: |
+          set -o pipefail
+          swift test --filter LiveServerTests 2>&1 | tail -n 30
       - name: Live - the app's session against the real server (connect, drop, reconnect)
         if: github.event_name == 'workflow_dispatch' && inputs.live
         working-directory: App
