@@ -86,6 +86,8 @@ final class VoiceEngine {
     func startManualRendering() throws {
         if running { return }
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
+        // The mixer must be wired to the output before the engine starts, or players attached later have no chain to run in
+        engine.connect(engine.mainMixerNode, to: engine.outputNode, format: format)
         engine.prepare()
         try engine.start()
         running = true
