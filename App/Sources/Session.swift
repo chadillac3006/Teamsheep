@@ -168,7 +168,7 @@ final class Session: ObservableObject {
         lastJoin = channelId
         guard let c = client else { return }
         if let pw = password, !pw.isEmpty {
-            c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId), ("cpw", pw)))
+            c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId), ("cpw", Crypto.hashPassword(pw))))
         } else {
             c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId)))
         }
@@ -315,6 +315,13 @@ final class Session: ObservableObject {
     func ban(_ c: ServerModel.Client, seconds: Int, reason: String) {
         client?.sendCommand(Commands.build("banclient", ("clid", c.id), ("time", seconds), ("banreason", String(reason.prefix(80)))))
     }
+
+    // MARK: Channels (the server decides who may)
+
+    func createChannel(_ s: ChannelEdits.Settings) { client?.sendCommand(ChannelEdits.create(s).line) }
+    func editChannel(_ ch: ServerModel.Channel, _ s: ChannelEdits.Settings) { for e in ChannelEdits.edits(ch, s) { client?.sendCommand(e.line) } }
+    func deleteChannel(_ ch: ServerModel.Channel) { client?.sendCommand(ChannelEdits.delete(ch).line) }
+    func requestDescription(_ id: Int) { client?.sendCommand(ChannelEdits.description(id).line) }
 
     func poke(_ c: ServerModel.Client, _ text: String) {
         client?.sendCommand(Commands.build("clientpoke", ("clid", c.id), ("msg", String(text.prefix(100)))))

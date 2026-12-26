@@ -145,6 +145,7 @@ struct ServerView: View {
     @State private var settings = false
     @State private var person: ServerModel.Client?
     @State private var askPassword: ServerModel.Channel?
+    @State private var editing: EditTarget?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -172,6 +173,7 @@ struct ServerView: View {
             WatchView(streams: session.streams)
         }
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
+        .sheet(item: $editing) { t in ChannelEditSheet(target: t).environmentObject(session) }
         .sheet(item: $askPassword) { ch in ChannelPasswordSheet(channel: ch).environmentObject(session) }
         .onChange(of: session.retryPassword) { id in
             guard id != 0 else { return }
@@ -217,11 +219,18 @@ struct ServerView: View {
             Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.system(size: 16))
             Text(session.serverName.isEmpty ? "Server" : session.serverName)
                 .font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
+            Spacer()
+            if session.settings.adminTools {
+                Button(action: { editing = EditTarget(channel: nil, parent: 0) }) {
+                    Image(systemName: "plus.circle.fill").font(.system(size: 20)).foregroundColor(Ts.accent)
+                }
+                .accessibilityLabel("New channel")
+            }
         }) {
             ScrollView {
                 LazyVStack(spacing: 8) {
                     ForEach(flatten(session.tree), id: \.channel.id) { row in
-                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 })
+                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) })
                     }
                 }
                 .padding(12)
@@ -249,6 +258,7 @@ struct ChannelBox: View {
     let here: Bool
     let onPerson: (ServerModel.Client) -> Void
     let onPassword: (ServerModel.Channel) -> Void
+    let onEdit: (ServerModel.Channel) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
@@ -285,6 +295,7 @@ struct ChannelBox: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in if session.settings.adminTools { onEdit(ch) } })
     }
 
     @ViewBuilder private func spacer(_ s: ServerModel.Spacer) -> some View {
