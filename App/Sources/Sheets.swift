@@ -8,74 +8,85 @@ struct PersonSheet: View {
     let client: ServerModel.Client
     let openChat: () -> Void
     @State private var pokeText = ""
+    @State private var poking = false
     @State private var volume: Double = 1
     @State private var poked = false
 
     var body: some View {
         let me = client.id == session.ownId
         ZStack {
-            Ts.page.ignoresSafeArea()
+            LinearGradient(colors: [Color(hex: 0x31333A), Color(hex: 0x24252A)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             ScrollView {
-                VStack(spacing: 12) {
-                    HStack(spacing: 12) {
-                        AvatarView(talking: client.talking, size: 48)
+                VStack(spacing: 14) {
+                    HStack(spacing: 16) {
+                        AvatarView(talking: client.talking, size: 64)
+                            .overlay(Circle().stroke(Ts.accent.opacity(0.9), lineWidth: 3).frame(width: 66, height: 66))
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(client.nickname).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+                            Text(client.nickname).font(.system(size: 24, weight: .bold)).foregroundColor(Ts.bright).lineLimit(2)
                             if !client.platform.isEmpty { Text(client.platform + (client.version.isEmpty ? "" : " · " + client.version)).font(.system(size: 12)).foregroundColor(Ts.muted) }
                             if client.away { Text("Away" + (client.awayMessage.isEmpty ? "" : ": " + client.awayMessage)).font(.system(size: 12)).foregroundColor(Ts.afk) }
                         }
                         Spacer()
                     }
-                    .padding(16).tsCard()
+                    .padding(.top, 8)
 
                     if !me {
-                        VStack(spacing: 10) {
-                            action("Send a private message", icon: "bubble.left.fill") { session.openPrivate(client.id); presentation.wrappedValue.dismiss(); openChat() }
+                        // Only their voice: the phone's own volume and a stream's sound are not touched
+                        VStack(alignment: .leading, spacing: 8) {
+                            HStack {
+                                Text("Volume for you").font(.system(size: 20, weight: .bold)).foregroundColor(Ts.bright)
+                                Spacer()
+                                Text("\(Int(volume * 100))%").font(.system(size: 15, weight: .bold)).foregroundColor(Ts.sender)
+                                    .padding(.horizontal, 12).padding(.vertical, 8)
+                                    .background(RoundedRectangle(cornerRadius: 8).fill(Color(hex: 0x3B82F6, opacity: 0.18)))
+                            }
+                            HStack(spacing: 10) {
+                                Image(systemName: "speaker.fill").foregroundColor(Ts.muted)
+                                Slider(value: $volume, in: 0...2, step: 0.05) { _ in }
+                                    .onChange(of: volume) { session.setVolume(Float($0), for: client) }
+                                    .tint(Ts.accent)
+                                Image(systemName: "speaker.wave.3.fill").foregroundColor(Ts.muted)
+                            }
+                            Text("Changes only this person's voice. The stream's sound and the phone's volume stay as they are.")
+                                .font(.system(size: 12)).foregroundColor(Ts.muted)
+                        }
+                        .padding(16).tsCard(Color.white.opacity(0.04), radius: 16, border: Color.white.opacity(0.1))
+
+                        HStack(spacing: 12) {
+                            tile("Poke", icon: "bell.fill", tint: Ts.accent) { poking.toggle() }
+                            tile("Chat", icon: "text.bubble.fill", tint: Ts.accent) { session.openPrivate(client.id); presentation.wrappedValue.dismiss(); openChat() }
                             if client.streaming && client.channel == session.ownChannelId {
-                                action("Watch their stream", icon: "video.fill") { presentation.wrappedValue.dismiss(); session.watch(client.id) }
+                                tile("Watch", icon: "video.fill", tint: Ts.green) { presentation.wrappedValue.dismiss(); session.watch(client.id) }
                             }
                         }
-                        .padding(12).tsCard()
-
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Their volume: \(Int(volume * 100)) %").font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title)
-                            Slider(value: $volume, in: 0...2, step: 0.05) { _ in }
-                                .onChange(of: volume) { session.setVolume(Float($0), for: client) }
-                                .tint(Ts.accent)
-                            Button("Reset to 100 %") { volume = 1 }.font(.footnote).foregroundColor(Ts.accent)
-                        }
-                        .padding(16).tsCard()
-
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text("Poke").font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title)
+                        if poking {
                             HStack {
                                 TextField("", text: $pokeText)
                                     .foregroundColor(.white)
                                     .placeholder(when: pokeText.isEmpty) { Text("Message (optional)").foregroundColor(Ts.placeholder) }
                                     .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
-                                Button(poked ? "Poked" : "Poke") { session.poke(client, pokeText); poked = true; pokeText = "" }
+                                Button(poked ? "Poked" : "Send") { session.poke(client, pokeText); poked = true; pokeText = "" }
                                     .foregroundColor(.white).padding(.horizontal, 14).padding(.vertical, 10)
                                     .background(RoundedRectangle(cornerRadius: 8).fill(Ts.accentFill))
                             }
                         }
-                        .padding(16).tsCard()
                     }
                 }
-                .padding(15)
+                .padding(20)
             }
         }
         .preferredColorScheme(.dark)
         .onAppear { volume = Double(session.volumes[client.uid] ?? 1) }
     }
 
-    private func action(_ title: String, icon: String, _ run: @escaping () -> Void) -> some View {
+    private func tile(_ title: String, icon: String, tint: Color, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            HStack {
-                Image(systemName: icon).foregroundColor(Ts.accent).frame(width: 24)
-                Text(title).foregroundColor(Ts.text).font(.system(size: 15))
-                Spacer()
+            VStack(spacing: 10) {
+                Image(systemName: icon).font(.system(size: 26)).foregroundColor(tint)
+                Text(title).font(.system(size: 20, weight: .bold)).foregroundColor(Ts.bright)
             }
-            .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.row))
+            .frame(maxWidth: .infinity).padding(.vertical, 20)
+            .tsCard(Color.white.opacity(0.06), radius: 16, border: Color.white.opacity(0.1))
         }
         .buttonStyle(.plain)
     }
