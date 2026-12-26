@@ -25,7 +25,7 @@ struct ChannelEditSheet: View {
                     Spacer()
                     Text(target.channel == nil ? "New channel" : "Channel").font(.system(size: 17, weight: .bold)).foregroundColor(Ts.bright)
                     Spacer()
-                    Button("Save") { save() }.fontWeight(.semibold).foregroundColor(Ts.accent)
+                    Button("Save") { save() }.font(.body.weight(.semibold)).foregroundColor(Ts.accent)
                         .disabled(s.name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .padding(16)
