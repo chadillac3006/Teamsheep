@@ -1,4 +1,5 @@
 import SwiftUI
+import AVFoundation
 import TSProto
 
 /// A person tapped in the channel list: message, poke, volume, watch.
@@ -132,73 +133,156 @@ struct SettingsView: View {
     @EnvironmentObject var session: Session
     @Environment(\.presentationMode) private var presentation
     @State private var level: Float = 0
+    @State private var tab = Tab.general
+    @State private var forgot = false
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
+
+    enum Tab: String, CaseIterable { case general = "General", playback = "Playback", capture = "Capture", ui = "UI", advanced = "Advanced" }
 
     var body: some View {
         ZStack {
             Ts.page.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text("Settings").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+                    Text("Settings").font(.system(size: 20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
-                    Button("Done") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
+                    Button(action: { presentation.wrappedValue.dismiss() }) {
+                        Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).foregroundColor(Ts.muted)
+                    }
+                    .accessibilityLabel("Close")
                 }
                 .padding(16).background(Ts.header)
-                ScrollView {
-                    VStack(spacing: 12) {
-                        card("Talking") {
-                            Picker("", selection: $session.settings.activation) {
-                                Text("Voice").tag(VoiceEngine.Activation.voice)
-                                Text("Push to talk").tag(VoiceEngine.Activation.push)
-                                Text("Always on").tag(VoiceEngine.Activation.always)
-                            }
-                            .pickerStyle(.segmented)
-                            Text(blurb).font(.system(size: 12)).foregroundColor(Ts.muted).frame(maxWidth: .infinity, alignment: .leading)
-                            if session.settings.activation == .voice {
-                                label("Voice activation level")
-                                ZStack(alignment: .leading) {
-                                    GeometryReader { g in
-                                        ZStack(alignment: .leading) {
-                                            Capsule().fill(Ts.separator)
-                                            Capsule().fill(level >= session.settings.threshold ? Ts.green : Color(hex: 0x64748B))
-                                                .frame(width: g.size.width * CGFloat(min(1, level / 0.1)))
-                                        }
-                                    }
-                                    .frame(height: 6)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 22) {
+                        ForEach(Tab.allCases, id: \.self) { t in
+                            Button(action: { tab = t }) {
+                                VStack(spacing: 8) {
+                                    Text(t.rawValue).font(.system(size: 16, weight: .bold)).foregroundColor(tab == t ? Ts.bright : Ts.tab)
+                                    Rectangle().fill(tab == t ? Ts.accent : Color.clear).frame(height: 2)
                                 }
-                                .frame(height: 6)
-                                Slider(value: Binding(get: { Double(session.settings.threshold) }, set: { session.settings.threshold = Float($0) }), in: 0.001...0.1).tint(Ts.accent)
-                                label("Stays open for \(session.settings.tailMs) ms after you stop")
-                                Slider(value: Binding(get: { Double(session.settings.tailMs) }, set: { session.settings.tailMs = Int($0) }), in: 100...2000, step: 50).tint(Ts.accent)
                             }
-                        }
-                        card("Volume") {
-                            label("Microphone: \(Int(session.settings.micVolume * 100)) %")
-                            Slider(value: Binding(get: { Double(session.settings.micVolume) }, set: { session.settings.micVolume = Float($0) }), in: 0...3, step: 0.05).tint(Ts.accent)
-                            label("Everyone's voice: \(session.settings.voiceVolumeDb > 0 ? "+" : "")\(session.settings.voiceVolumeDb) dB")
-                            Slider(value: Binding(get: { Double(session.settings.voiceVolumeDb) }, set: { session.settings.voiceVolumeDb = Int($0) }), in: -20...12, step: 1).tint(Ts.accent)
-                        }
-                        card("Status") {
-                            Toggle("Away", isOn: Binding(get: { session.away }, set: { session.setAway($0) })).tint(Ts.accent).foregroundColor(Ts.text)
-                            Toggle("Show admin functions (move, kick, ban)", isOn: $session.settings.adminTools).tint(Ts.accent).foregroundColor(Ts.text)
-                        }
-                        card("Screen") {
-                            Toggle("Keep the screen on while connected", isOn: $session.settings.keepScreenOn).tint(Ts.accent).foregroundColor(Ts.text)
-                            Text("It always stays on while you share or watch.").font(.system(size: 12)).foregroundColor(Ts.muted).frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        card("About") {
-                            Text("Teamsheep \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
-                                .font(.system(size: 14)).foregroundColor(Ts.text).frame(maxWidth: .infinity, alignment: .leading)
-                            Text("A TeamSpeak 6 client for iPhone, based on PocketTS by KorppuJauho. Free software, GPL-3.0.")
-                                .font(.system(size: 12)).foregroundColor(Ts.muted).frame(maxWidth: .infinity, alignment: .leading)
+                            .buttonStyle(.plain)
                         }
                     }
-                    .padding(15)
+                    .padding(.horizontal, 20).padding(.top, 14)
                 }
+                .background(Ts.panel)
+                Rectangle().fill(Ts.separator).frame(height: 1)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 16) {
+                        switch tab {
+                        case .general: general
+                        case .playback: playback
+                        case .capture: capture
+                        case .ui: ui
+                        case .advanced: advanced
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(20)
+                }
+                .background(Ts.panel)
             }
         }
         .preferredColorScheme(.dark)
         .onReceive(timer) { _ in level = session.micLevel }
+    }
+
+    // MARK: Tabs
+
+    private var general: some View {
+        Group {
+            check("Away", Binding(get: { session.away }, set: { session.setAway($0) }), "Shows you as away to the others.")
+            check("Keep the screen on", $session.settings.keepScreenOn, "Keeps the screen from locking while you are connected. It always stays on while you share or watch.")
+            about
+        }
+    }
+
+    private var playback: some View {
+        Group {
+            heading("Audio in use")
+            VStack(alignment: .leading, spacing: 10) {
+                row("Playback", routeNames(outputs: true))
+                row("Microphone", routeNames(outputs: false))
+            }
+            .padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+            Text("Voices play as media: they follow the phone's volume buttons, and the stream's sound is a separate path. Each person's own volume is in their menu.")
+                .font(.system(size: 13)).foregroundColor(Ts.muted)
+            HStack {
+                heading("Voice volume")
+                pill("\(session.settings.voiceVolumeDb) dB")
+            }
+            Slider(value: Binding(get: { Double(session.settings.voiceVolumeDb) }, set: { session.settings.voiceVolumeDb = Int($0) }), in: -20...12, step: 1).tint(Ts.accent)
+            HStack { Text("Quiet"); Spacer(); Text("Loud") }.font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.muted)
+        }
+    }
+
+    private var capture: some View {
+        Group {
+            HStack {
+                heading("Microphone volume")
+                pill("\(Int(session.settings.micVolume * 100))%")
+            }
+            Slider(value: Binding(get: { Double(session.settings.micVolume) }, set: { session.settings.micVolume = Float($0) }), in: 0...3, step: 0.05).tint(Ts.accent)
+            heading("Activation")
+            radio("Voice activation", .voice)
+            radio("Push-to-talk", .push)
+            radio("Continuous transmission", .always)
+            Text(blurb).font(.system(size: 13)).foregroundColor(Ts.muted)
+            heading("Level")
+            GeometryReader { g in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(Ts.input)
+                    Capsule().fill(level >= session.settings.threshold && session.settings.activation == .voice ? Ts.green : Color(hex: 0x3B82F6))
+                        .frame(width: g.size.width * CGFloat(min(1, level / 0.1)))
+                }
+            }
+            .frame(height: 10)
+            Text("The bar shows your microphone while these settings are open, even when it's muted. Talking goes on as usual.")
+                .font(.system(size: 13)).foregroundColor(Ts.muted)
+            if session.settings.activation == .voice {
+                heading("Voice activation level")
+                Slider(value: Binding(get: { Double(session.settings.threshold) }, set: { session.settings.threshold = Float($0) }), in: 0.001...0.1).tint(Ts.accent)
+                heading("Stays open \(session.settings.tailMs) ms after you stop")
+                Slider(value: Binding(get: { Double(session.settings.tailMs) }, set: { session.settings.tailMs = Int($0) }), in: 100...2000, step: 50).tint(Ts.accent)
+            }
+        }
+    }
+
+    private var ui: some View {
+        Group {
+            check("Show admin functions", $session.settings.adminTools,
+                  "A person's menu also offers moving them to another channel, kicking them from the channel or the server, and banning them. The server decides whether you're allowed: without the permission it says no.")
+        }
+    }
+
+    private var advanced: some View {
+        Group {
+            heading("Channel passwords")
+            Text("Passwords you chose to remember join their channels with one tap. They're kept on this phone, in the Keychain.")
+                .font(.system(size: 13)).foregroundColor(Ts.muted)
+            Button(action: { session.forgetSavedPasswords(); forgot = true }) {
+                Text(forgot ? "Forgotten" : "Forget saved passwords").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+            }
+            .buttonStyle(.plain)
+            about
+        }
+    }
+
+    // MARK: Pieces
+
+    private var about: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            heading("About")
+            Text("Teamsheep \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
+                .font(.system(size: 14)).foregroundColor(Ts.text)
+            Text("A TeamSpeak 6 client for iPhone, based on PocketTS by KorppuJauho. Free software, GPL-3.0.")
+                .font(.system(size: 13)).foregroundColor(Ts.muted)
+        }
+        .padding(.top, 8)
     }
 
     private var blurb: String {
@@ -209,16 +293,55 @@ struct SettingsView: View {
         }
     }
 
-    private func label(_ t: String) -> some View {
-        Text(t).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title).frame(maxWidth: .infinity, alignment: .leading)
+    private func routeNames(outputs: Bool) -> String {
+        let r = AVAudioSession.sharedInstance().currentRoute
+        let names = (outputs ? r.outputs : r.inputs).map { $0.portName }
+        return names.isEmpty ? "Phone" : names.joined(separator: ", ")
     }
 
-    private func card<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(title.uppercased()).font(.system(size: 11, weight: .bold)).foregroundColor(Ts.muted)
-            content()
+    private func heading(_ t: String) -> some View {
+        Text(t).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+    }
+
+    private func pill(_ t: String) -> some View {
+        Text(t).font(.system(size: 14, weight: .bold)).foregroundColor(Ts.title)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x1E3A5F)))
+    }
+
+    private func row(_ k: String, _ v: String) -> some View {
+        HStack(alignment: .top) {
+            Text(k).font(.system(size: 15)).foregroundColor(Ts.muted).frame(width: 110, alignment: .leading)
+            Text(v).font(.system(size: 15, weight: .semibold)).foregroundColor(Ts.title)
+            Spacer()
         }
-        .padding(16).tsCard()
+    }
+
+    private func check(_ title: String, _ on: Binding<Bool>, _ note: String) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button(action: { on.wrappedValue.toggle() }) {
+                HStack(spacing: 14) {
+                    Image(systemName: on.wrappedValue ? "checkmark.square.fill" : "square")
+                        .font(.system(size: 26)).foregroundColor(on.wrappedValue ? Ts.accent : Ts.muted)
+                    Text(title).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+                    Spacer()
+                }
+            }
+            .buttonStyle(.plain)
+            Text(note).font(.system(size: 13)).foregroundColor(Ts.muted)
+        }
+    }
+
+    private func radio(_ title: String, _ value: VoiceEngine.Activation) -> some View {
+        Button(action: { session.settings.activation = value }) {
+            HStack(spacing: 14) {
+                Image(systemName: session.settings.activation == value ? "largecircle.fill.circle" : "circle")
+                    .font(.system(size: 26)).foregroundColor(session.settings.activation == value ? Ts.accent : Ts.muted)
+                Text(title).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+                Spacer()
+            }
+        }
+        .buttonStyle(.plain)
     }
 }
 

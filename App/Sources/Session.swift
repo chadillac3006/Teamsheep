@@ -178,6 +178,7 @@ final class Session: ObservableObject {
 
     private func passwordKey(_ channelId: Int) -> String { "\(target?.address ?? "")#channel\(channelId)" }
     func savedChannelPassword(_ channelId: Int) -> String { RecentServers.password(for: passwordKey(channelId)) }
+    func forgetSavedPasswords() { RecentServers.forgetAllPasswords() }
     func saveChannelPassword(_ pw: String?, _ channelId: Int) { RecentServers.setPassword(pw, for: passwordKey(channelId)) }
 
     /// Tapping a channel: a protected one asks for its password (once saved, it is sent by itself).

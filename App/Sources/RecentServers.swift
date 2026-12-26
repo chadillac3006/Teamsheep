@@ -30,6 +30,11 @@ enum RecentServers {
         setPassword(nil, for: address)
     }
 
+    /// Every saved password (servers and channels).
+    static func forgetAllPasswords() {
+        SecItemDelete([kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service] as CFDictionary)
+    }
+
     private static func query(_ address: String) -> [String: Any] {
         [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service, kSecAttrAccount as String: address.lowercased()]
     }

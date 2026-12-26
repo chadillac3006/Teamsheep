@@ -24,69 +24,58 @@ struct ConnectView: View {
     @State private var remember = true
     @State private var recents = RecentServers.load()
     @State private var settings = false
+    @State private var favouritesOpen = true
+    @State private var editing = false
 
     var body: some View {
         VStack(spacing: 0) {
             AppHeader { HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true } }
             ScrollView {
-                VStack(spacing: 12) {
-                    VStack(spacing: 10) {
-                        field("Server address, e.g. ts.example.com:9987", text: $address, url: true)
-                        field("Nickname", text: $nickname)
-                        field("Server password (if any)", text: $password, secure: true)
-                        Button(action: { remember.toggle() }) {
-                            HStack(spacing: 10) {
-                                Image(systemName: remember ? "checkmark.square.fill" : "square").foregroundColor(remember ? Ts.accent : Ts.muted)
-                                Text("Remember the password").font(.system(size: 14)).foregroundColor(Ts.text)
-                                Spacer()
+                VStack(spacing: 14) {
+                    if !recents.isEmpty { favourites }
+                    VStack(spacing: 0) {
+                        HStack {
+                            Text("Connect").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
+                                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                                .background(RoundedRectangle(cornerRadius: 8).fill(Ts.selected))
+                        }
+                        .padding(5).background(Ts.header)
+                        VStack(spacing: 16) {
+                            field("Nickname", text: $nickname)
+                            field("Server address or nickname", text: $address, url: true)
+                            field("Server password", text: $password, secure: true)
+                            Button(action: { remember.toggle() }) {
+                                HStack(spacing: 14) {
+                                    Image(systemName: remember ? "checkmark.square.fill" : "square")
+                                        .font(.system(size: 26)).foregroundColor(remember ? Ts.accent : Ts.muted)
+                                    Text("Remember the password").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.text)
+                                    Spacer()
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Button(action: connect) {
+                                HStack {
+                                    Text(session.phase == .connecting ? session.status : "Connect").font(.system(size: 18, weight: .bold))
+                                    if session.phase == .connecting { ProgressView().tint(.white) }
+                                }
+                                .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 16)
+                                .background(RoundedRectangle(cornerRadius: 12).fill(Ts.accentFill).opacity(canConnect ? 1 : 0.4))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(!canConnect)
+                            if session.phase == .connecting {
+                                Button("Cancel") { session.disconnect() }.foregroundColor(Ts.muted)
                             }
                         }
-                        .buttonStyle(.plain)
-                        Button(action: connect) {
-                            HStack {
-                                Text(session.phase == .connecting ? session.status : "Connect").fontWeight(.semibold)
-                                if session.phase == .connecting { ProgressView().tint(.white) }
-                            }
-                            .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 12)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.accentFill).opacity(canConnect ? 1 : 0.4))
-                        }
-                        .buttonStyle(.plain)
-                        .disabled(!canConnect)
-                        if session.phase == .connecting {
-                            Button("Cancel") { session.disconnect() }.foregroundColor(Ts.muted)
-                        }
+                        .padding(16).background(Ts.panel)
                     }
-                    .padding(16).tsCard()
+                    .clipShape(RoundedRectangle(cornerRadius: 16))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(Ts.buttonBorder, lineWidth: 1))
 
                     if let error = session.error {
                         Text(error).font(.system(size: 14)).foregroundColor(Ts.errorText)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.errorBg))
-                    }
-
-                    if !recents.isEmpty {
-                        Panel(header: { Label("Recent servers", systemImage: "star.fill").font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title) }) {
-                            VStack(spacing: 1) {
-                                ForEach(recents) { r in
-                                    HStack {
-                                        Button(action: { pick(r) }) {
-                                            VStack(alignment: .leading, spacing: 2) {
-                                                Text(r.address).font(.system(size: 14, weight: .medium)).foregroundColor(Ts.username)
-                                                Text(r.nickname).font(.system(size: 12)).foregroundColor(Ts.muted)
-                                            }
-                                            .frame(maxWidth: .infinity, alignment: .leading)
-                                        }
-                                        .buttonStyle(.plain)
-                                        Button(action: { RecentServers.forget(r.address); recents = RecentServers.load() }) {
-                                            Image(systemName: "trash").foregroundColor(Ts.muted)
-                                        }
-                                        .accessibilityLabel("Forget \(r.address)")
-                                    }
-                                    .padding(12).background(Ts.row)
-                                }
-                            }
-                            .padding(8)
-                        }
                     }
                 }
                 .padding(15)
@@ -97,6 +86,52 @@ struct ConnectView: View {
             recents = RecentServers.load()
             if password.isEmpty, !address.isEmpty { password = RecentServers.password(for: address) }
         }
+    }
+
+    private var favourites: some View {
+        VStack(spacing: 0) {
+            Button(action: { withAnimation { favouritesOpen.toggle() } }) {
+                HStack {
+                    Text("Favourites").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.bright)
+                    Spacer()
+                    Image(systemName: favouritesOpen ? "chevron.up" : "chevron.down").foregroundColor(Ts.muted)
+                }
+                .padding(16).background(Ts.header)
+            }
+            .buttonStyle(.plain)
+            if favouritesOpen {
+                VStack(spacing: 10) {
+                    ForEach(recents) { r in
+                        HStack(spacing: 10) {
+                            Button(action: { pick(r) }) {
+                                Text(r.address).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.bright)
+                                    .frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                                    .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                            }
+                            .buttonStyle(.plain)
+                            if editing {
+                                Button(action: { RecentServers.forget(r.address); recents = RecentServers.load(); if recents.isEmpty { editing = false } }) {
+                                    Image(systemName: "trash").foregroundColor(Ts.red).frame(width: 48, height: 48)
+                                        .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                                }
+                                .accessibilityLabel("Forget \(r.address)")
+                            }
+                        }
+                    }
+                    HStack {
+                        Spacer()
+                        Button(action: { editing.toggle() }) {
+                            Image(systemName: editing ? "checkmark" : "pencil").foregroundColor(Ts.muted).frame(width: 48, height: 40)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                        }
+                        .accessibilityLabel("Edit favourites")
+                    }
+                }
+                .padding(16).background(Ts.panel)
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(Ts.buttonBorder, lineWidth: 1))
     }
 
     private var canConnect: Bool { session.phase != .connecting && !address.trimmingCharacters(in: .whitespaces).isEmpty }
@@ -110,7 +145,7 @@ struct ConnectView: View {
         session.connect(address: address, nickname: nickname, password: password)
     }
 
-    @ViewBuilder private func field(_ hint: String, text: Binding<String>, secure: Bool = false, url: Bool = false) -> some View {
+    @ViewBuilder private func field(_ label: String, text: Binding<String>, secure: Bool = false, url: Bool = false) -> some View {
         Group {
             if secure {
                 SecureField("", text: text)
@@ -120,10 +155,16 @@ struct ConnectView: View {
                     .keyboardType(url ? .URL : .default)
             }
         }
+        .font(.system(size: 20, weight: .bold))
         .foregroundColor(.white)
-        .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
-        .padding(12)
-        .background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+        .padding(.horizontal, 16).padding(.vertical, 20)
+        .background(RoundedRectangle(cornerRadius: 14).fill(Ts.header))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Ts.buttonBorder, lineWidth: 1))
+        .overlay(
+            Text(label).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.muted)
+                .padding(.horizontal, 6).background(Ts.header)
+                .offset(x: 12, y: -10),
+            alignment: .topLeading)
     }
 }
 
