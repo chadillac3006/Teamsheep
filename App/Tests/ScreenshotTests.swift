@@ -17,17 +17,23 @@ final class ScreenshotTests: XCTestCase {
 
     private func shot(_ name: String, _ view: AnyView, dark: Bool = false) throws {
         let size = CGSize(width: 393, height: 852)
-        let window = UIWindow(frame: CGRect(origin: .zero, size: size))
+        // A window that belongs to the running app's scene, or nothing is drawn
+        let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
+        let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: .zero)
+        window.frame = CGRect(origin: .zero, size: size)
         let host = UIHostingController(rootView: view)
         host.overrideUserInterfaceStyle = dark ? .dark : .light
         window.rootViewController = host
         window.makeKeyAndVisible()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.6))
+        host.view.frame = window.bounds
+        host.view.layoutIfNeeded()
+        RunLoop.main.run(until: Date().addingTimeInterval(1.0))
         let image = UIGraphicsImageRenderer(bounds: CGRect(origin: .zero, size: size)).image { _ in
-            window.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+            host.view.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
         }
+        window.isHidden = true
         let png = try XCTUnwrap(image.pngData())
-        XCTAssertGreaterThan(png.count, 5000, "\(name) looks blank")
+        XCTAssertGreaterThan(png.count, 40000, "\(name) looks blank")
         if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
             try FileManager.default.createDirectory(atPath: dir, withIntermediateDirectories: true)
             try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
