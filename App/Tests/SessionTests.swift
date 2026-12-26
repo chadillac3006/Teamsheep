@@ -76,4 +76,32 @@ final class SessionTests: XCTestCase {
         RecentServers.setPassword(nil, for: host)
         XCTAssertEqual(RecentServers.password(for: host), "")
     }
+
+    func testChannelPasswordWhisperAndAway() {
+        let s = Session()
+        s.debugLoad([
+            "initserver virtualserver_name=Demo aclid=5",
+            "channellist cid=1 cpid=0 channel_order=0 channel_name=Lobby|cid=2 cpid=0 channel_order=1 channel_name=Vault channel_flag_password=1",
+            "notifycliententerview ctid=1 clid=5 client_nickname=Me client_type=0 client_unique_identifier=me|clid=6 client_nickname=Alex client_type=0 client_unique_identifier=alexuid",
+        ])
+        let vault = s.channel(2)!, lobby = s.channel(1)!
+        XCTAssertTrue(vault.hasPassword)
+        XCTAssertTrue(s.tapChannel(vault), "a protected channel asks for its password")
+        XCTAssertFalse(s.tapChannel(lobby), "the channel we are in does nothing")
+        s.join(2, password: "wrong")
+        s.debugLoad(["error id=781 msg=invalid\\schannel\\spassword"])
+        XCTAssertEqual(s.retryPassword, 2, "a refused password asks again")
+        XCTAssertNil(s.notice)
+
+        let alex = s.tree[0].clients.first { $0.nickname == "Alex" }!
+        s.toggleWhisperTarget(alex)
+        XCTAssertEqual(s.whisperNames, ["Alex"])
+        s.setWhispering(true)
+        XCTAssertTrue(s.whispering)
+        s.toggleWhisperTarget(alex)
+        s.setWhispering(true)
+        XCTAssertFalse(s.whispering, "no list, no whisper")
+        s.setAway(true)
+        XCTAssertTrue(s.away)
+    }
 }

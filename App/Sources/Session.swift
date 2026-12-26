@@ -161,8 +161,8 @@ final class Session: ObservableObject {
     // MARK: Actions
 
     func join(_ channelId: Int, password: String? = nil) {
-        guard let c = client else { return }
         lastJoin = channelId
+        guard let c = client else { return }
         if let pw = password, !pw.isEmpty {
             c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId), ("cpw", pw)))
         } else {
