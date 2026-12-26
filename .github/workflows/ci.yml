@@ -29,8 +29,8 @@ jobs:
       - name: Protocol package - test
         working-directory: TSProto
         run: |
-          set -o pipefail
-          swift test 2>&1 | tail -n 60
+          swift test > ../protocol-test.log 2>&1 || { grep -E "error:|failed" ../protocol-test.log | head -30; exit 1; }
+          tail -n 30 ../protocol-test.log
 
       - name: Install XcodeGen
         run: brew install xcodegen
