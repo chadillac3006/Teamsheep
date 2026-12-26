@@ -16,9 +16,11 @@ enum IdentityStore {
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne
         var out: CFTypeRef?
-        guard SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data,
-              let text = String(data: data, encoding: .utf8) else { return nil }
-        return try? Identity.import(text)
+        if SecItemCopyMatching(q as CFDictionary, &out) == errSecSuccess, let data = out as? Data,
+           let text = String(data: data, encoding: .utf8), let id = try? Identity.import(text) { return id }
+        // Where the Keychain refuses (some unsigned or re-signed installs) the identity was kept beside the settings
+        if let text = UserDefaults.standard.string(forKey: fallbackKey) { return try? Identity.import(text) }
+        return nil
     }
 
     static func save(_ identity: Identity) {
@@ -27,8 +29,14 @@ enum IdentityStore {
         var q = query()
         q[kSecValueData as String] = data
         q[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlock
-        SecItemAdd(q as CFDictionary, nil)
+        if SecItemAdd(q as CFDictionary, nil) == errSecSuccess {
+            UserDefaults.standard.removeObject(forKey: fallbackKey)
+        } else {
+            UserDefaults.standard.set(identity.export(), forKey: fallbackKey)
+        }
     }
+
+    private static let fallbackKey = "identityFallback"
 
     /// The saved identity, or a new one (saved).
     static func loadOrCreate() throws -> Identity {
