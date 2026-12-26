@@ -20,6 +20,8 @@ struct ConnectView: View {
     @AppStorage("address") private var address = ""
     @AppStorage("nickname") private var nickname = ""
     @State private var password = ""
+    @State private var remember = true
+    @State private var recents = RecentServers.load()
 
     var body: some View {
         Form {
@@ -32,8 +34,26 @@ struct ConnectView: View {
                     .disableAutocorrection(true)
                 SecureField("Server password (if any)", text: $password)
             }
+            if !recents.isEmpty {
+                Section(header: Text("Recent")) {
+                    ForEach(recents) { r in
+                        Button(action: { address = r.address; nickname = r.nickname; password = RecentServers.password(for: r.address) }) {
+                            VStack(alignment: .leading) {
+                                Text(r.address)
+                                Text(r.nickname).font(.footnote).foregroundColor(.secondary)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                    .onDelete { idx in
+                        idx.map { recents[$0].address }.forEach { RecentServers.forget($0) }
+                        recents = RecentServers.load()
+                    }
+                }
+            }
             Section {
-                Button(action: { session.connect(address: address, nickname: nickname, password: password) }) {
+                Toggle("Remember the password", isOn: $remember)
+                Button(action: connect) {
                     HStack {
                         Text(session.phase == .connecting ? session.status : "Connect")
                         if session.phase == .connecting { Spacer(); ProgressView() }
@@ -49,6 +69,15 @@ struct ConnectView: View {
             }
         }
         .navigationTitle("Teamsheep")
+        .onAppear {
+            recents = RecentServers.load()
+            if password.isEmpty, !address.isEmpty { password = RecentServers.password(for: address) }
+        }
+    }
+
+    private func connect() {
+        RecentServers.setPassword(remember ? password : nil, for: address)
+        session.connect(address: address, nickname: nickname, password: password)
     }
 }
 
@@ -75,6 +104,9 @@ struct ServerView: View {
                 }
             }
             .listStyle(.plain)
+            if let notice = session.notice {
+                Text(notice).font(.footnote).foregroundColor(.red).padding(.horizontal)
+            }
             if let note = session.voiceNote {
                 Text(note).font(.footnote).foregroundColor(.orange).padding(.horizontal)
             }

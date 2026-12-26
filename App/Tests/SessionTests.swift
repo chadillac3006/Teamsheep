@@ -50,4 +50,28 @@ final class SessionTests: XCTestCase {
         XCTAssertNil(s.conversation)
         XCTAssertTrue(s.privateTabs.isEmpty)
     }
+
+    func testARefusedCommandIsShownButQuietOnesAreNot() {
+        let s = Session()
+        s.debugLoad(["initserver virtualserver_name=Demo aclid=5"])
+        s.debugLoad(["error id=0 msg=ok"])
+        XCTAssertNil(s.notice)
+        s.debugLoad(["error id=2568 msg=insufficient\\sclient\\spermissions return_code=quiet-1"])
+        XCTAssertNil(s.notice)
+        s.debugLoad(["error id=2568 msg=insufficient\\sclient\\spermissions"])
+        XCTAssertEqual(s.notice, "The server refused that: insufficient client permissions.")
+    }
+
+    func testRecentServersKeepOrderAndPasswords() {
+        let d = UserDefaults(suiteName: "teamsheep-test-\(UUID().uuidString)")!
+        RecentServers.remember(RecentServer(address: "a.example:9987", nickname: "x"), in: d)
+        RecentServers.remember(RecentServer(address: "b.example", nickname: "y"), in: d)
+        RecentServers.remember(RecentServer(address: "A.example:9987", nickname: "z"), in: d)
+        XCTAssertEqual(RecentServers.load(d).map { $0.address }, ["A.example:9987", "b.example"])
+        let host = "pw-test-\(UUID().uuidString)"
+        RecentServers.setPassword("secret", for: host)
+        XCTAssertEqual(RecentServers.password(for: host), "secret")
+        RecentServers.setPassword(nil, for: host)
+        XCTAssertEqual(RecentServers.password(for: host), "")
+    }
 }

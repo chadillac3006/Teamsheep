@@ -35,6 +35,7 @@ final class Session: ObservableObject {
     @Published var privateTabs: [PrivateTab] = []
     @Published var unread = [String: Int]()
     @Published var pokeText: String?
+    @Published var notice: String?   // the server refused something we asked (no permission, wrong channel password...)
 
     struct PrivateTab: Identifiable, Equatable { let uid: String; let name: String; var id: String { uid } }
 
@@ -136,7 +137,7 @@ final class Session: ObservableObject {
         client = nil
         model.clear()
         chatLog.clear()
-        conversation = nil; privateTabs = []; unread = [:]; pokeText = nil
+        conversation = nil; privateTabs = []; unread = [:]; pokeText = nil; notice = nil
         tree = []
         chat = []
         serverName = ""
@@ -251,6 +252,7 @@ final class Session: ObservableObject {
             self.phase = .connected
             self.status = "Connected"
             self.wasConnected = true
+            if let t = self.target { RecentServers.remember(RecentServer(address: t.address, nickname: t.nickname)) }
             self.reconnect.connected()
             self.reconnecting = 0
             self.waitingForOld = false
@@ -271,6 +273,12 @@ final class Session: ObservableObject {
     }
 
     private func process(_ cmd: Command) {
+        if cmd.name == "error", let id = Int(cmd["id"] ?? ""), id != 0, !(cmd["return_code"] ?? "").hasPrefix("quiet") {
+            let said = cmd["msg"] ?? ""
+            notice = said.isEmpty ? "The server refused that (error \(id))." : "The server refused that: \(said)."
+            let shown = notice
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.notice == shown { self?.notice = nil } }
+        }
         let changed = model.apply(cmd)
         streams.onCommand(cmd, ownId: ownId, ownChannel: model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
         let result = chatLog.handle(cmd, model)
