@@ -1,4 +1,5 @@
 import SwiftUI
+import TSProto
 
 /// The bar at the top: the app's name and the buttons (leave, servers, settings).
 struct AppHeader<Right: View>: View {
@@ -195,11 +196,13 @@ struct Panel<Header: View, Content: View>: View {
 struct AvatarView: View {
     var talking = false
     var size: CGFloat = 24
+    var client: ServerModel.Client?
     var body: some View {
         ZStack(alignment: .bottom) {
             Circle().fill(Ts.avatar)
             Image(systemName: "person.fill").resizable().scaledToFit()
                 .foregroundColor(Ts.placeholder).frame(width: size * 0.62, height: size * 0.62).padding(.bottom, size * 0.08)
+            if let c = client, let f = ServerFile.avatar(c) { ServerImage(file: f).frame(width: size, height: size) }
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
@@ -221,6 +224,7 @@ struct TagLabel: View {
 /// A server group's icon: TeamSpeak's own are shields by colour (the server's own pictures aren't loaded yet).
 struct GroupBadge: View {
     let id: Int64
+    var size: CGFloat = 14
     var color: Color? {
         switch id {
         case 100: return Color(hex: 0x22C55E)
@@ -232,6 +236,7 @@ struct GroupBadge: View {
         }
     }
     var body: some View {
-        if let c = color { Image(systemName: "shield.fill").font(.system(size: 14)).foregroundColor(c) }
+        if let c = color { Image(systemName: "shield.fill").font(.system(size: size)).foregroundColor(c) }
+        else if id > Pictures.builtinIconMax, let f = ServerFile.icon(id) { ServerImage(file: f).frame(width: size, height: size) }
     }
 }

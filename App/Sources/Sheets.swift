@@ -19,7 +19,7 @@ struct PersonSheet: View {
             ScrollView {
                 VStack(spacing: 14) {
                     HStack(spacing: 16) {
-                        AvatarView(talking: client.talking, size: 64)
+                        AvatarView(talking: client.talking, size: 64, client: client)
                             .overlay(Circle().stroke(Ts.accent.opacity(0.9), lineWidth: 3).frame(width: 66, height: 66))
                         VStack(alignment: .leading, spacing: 2) {
                             Text(client.nickname).font(.system(size: 24, weight: .bold)).foregroundColor(Ts.bright).lineLimit(2)

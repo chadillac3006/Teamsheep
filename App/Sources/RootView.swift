@@ -270,7 +270,11 @@ struct ChannelBox: View {
                 if let sp = ch.spacer {
                     spacer(sp)
                 } else {
-                    Image(systemName: "music.note").font(.system(size: 15)).foregroundColor(Ts.accent)
+                    if ch.iconId > Pictures.builtinIconMax, let f = ServerFile.icon(ch.iconId) {
+                        ServerImage(file: f).frame(width: 18, height: 18)
+                    } else {
+                        Image(systemName: "music.note").font(.system(size: 15)).foregroundColor(Ts.accent)
+                    }
                     Text(ch.displayName).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title).lineLimit(1)
                     Spacer()
                     if ch.hasPassword { Image(systemName: "lock.fill").font(.system(size: 12)).foregroundColor(Ts.muted) }
@@ -310,7 +314,7 @@ struct PersonRow: View {
             HStack(spacing: 8) {
                 Rectangle().fill(c.talking ? Ts.talking : Color.clear).frame(width: 2, height: 34)
                 Spacer().frame(width: 17)
-                AvatarView(talking: c.talking)
+                AvatarView(talking: c.talking, client: c)
                 Text(c.nickname).font(.system(size: 13.5, weight: .medium)).foregroundColor(c.talking ? Ts.talking : Ts.username).lineLimit(1)
                 Spacer(minLength: 4)
                 HStack(spacing: 4) {

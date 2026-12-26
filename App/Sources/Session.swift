@@ -17,6 +17,7 @@ final class Session: ObservableObject {
 
     private var client: TsClient?
     private var link: Link? // the client holds its listener weakly
+    private var files: FileTransfer?
     private let model = ServerModel()
     private let chatLog = Chat()
     private(set) var ownId = 0
@@ -94,6 +95,9 @@ final class Session: ObservableObject {
                     let c = TsClient(listener: l)
                     self.client = c
                     self.streams.send = { [weak c] cmd in c?.sendCommand(cmd) }
+                    let ft = FileTransfer(host: c)
+                    self.files = ft
+                    ServerImages.shared.use(ft, server: t.address)
                     c.connect(TsClient.Options(host: found.host, port: found.port, identity: identity, nickname: t.nickname, serverPassword: t.password))
                 }
             } catch {
@@ -108,9 +112,9 @@ final class Session: ObservableObject {
         private let id: Int
         init(_ session: Session, _ id: Int) { self.session = session; self.id = id }
         func onConnected(clientId: Int) { session?.connected(id, clientId) }
-        func onCommand(_ cmd: Command) { session?.handle(id, cmd) }
+        func onCommand(_ cmd: Command) { session?.files?.onCommand(cmd); session?.handle(id, cmd) }
         func onVoice(_ voice: TsClient.Voice) { session?.heard(id, voice) }
-        func onDisconnected(reason: String?) { session?.ended(id, reason) }
+        func onDisconnected(reason: String?) { session?.files?.onDisconnected(); session?.ended(id, reason) }
     }
 
     func disconnect() {
