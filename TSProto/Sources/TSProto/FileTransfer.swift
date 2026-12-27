@@ -180,3 +180,82 @@ public final class FileTransfer {
         }
     }
 }
+
+// MARK: The file browser
+
+/// A file or folder in a channel's files; [time] in milliseconds (0 when the server gave none).
+public struct FileEntry: Equatable {
+    public let name: String
+    public let folder: Bool
+    public let size: Int64
+    public let time: Int64
+    public init(name: String, folder: Bool, size: Int64, time: Int64) { self.name = name; self.folder = folder; self.size = size; self.time = time }
+}
+
+extension FileTransfer {
+    public static let fileExists = 2050
+    private static let emptyResult = 1281 // "database empty result set": an empty folder
+
+    static func entry(_ g: [String: String]) -> FileEntry? {
+        guard let name = g["name"], !name.isEmpty else { return nil }
+        // TeamSpeak 6 gives milliseconds, TeamSpeak 3 seconds
+        var time = Int64(g["datetime"] ?? "") ?? 0
+        if time > 0 && time <= 100_000_000_000 { time *= 1000 }
+        return FileEntry(name: name, folder: g["type"] == "0", size: Int64(g["size"] ?? "") ?? 0, time: time)
+    }
+
+    private final class ListBox { var items = [FileEntry](); var ours = false }
+
+    /// What's in a folder of channel [cid]'s files ([path] "/" for the top). An empty folder is an empty list;
+    /// a missing one, a wrong password or no permission is an error with the server's code. [cpw] is the channel's
+    /// password hashed, as when joining.
+    public func list(cid: Int, path: String, cpw: String = "") throws -> [FileEntry] {
+        let rc = "ft-\(nextId())"
+        let box = ListBox()
+        let cmd = Commands.build("ftgetfilelist", ("cid", cid), ("cpw", cpw), ("path", path), ("return_code", rc))
+        let _: Bool = try request(cmd) { c -> Bool? in
+            switch c.name {
+            case "notifyfilelist":
+                if let first = c.groups.first, first["cid"] != nil { box.ours = first["cid"] == "\(cid)" && first["path"] == path }
+                if box.ours { for g in c.groups { if let e = FileTransfer.entry(g) { box.items.append(e) } } }
+                return nil
+            case "notifyfilelistfinished":
+                return c["cid"] == "\(cid)" && c["path"] == path ? true : nil
+            case "error" where c["return_code"] == rc:
+                let id = Int(c["id"] ?? "") ?? 0
+                if id == 0 { return nil }
+                if id == FileTransfer.emptyResult { return true }
+                throw FileTransferError((c["msg"] ?? "").isEmpty ? "refused" : c["msg"]!, code: id)
+            default:
+                return nil
+            }
+        }
+        return box.items
+    }
+
+    private func simple(_ command: String, _ params: [(String, Any?)], allowing ok: Int? = nil) throws {
+        let rc = "ft-\(nextId())"
+        let cmd = Commands.build(command, params + [("return_code", rc as Any?)])
+        let _: Bool = try request(cmd) { c -> Bool? in
+            guard c.name == "error", c["return_code"] == rc else { return nil }
+            let id = Int(c["id"] ?? "") ?? 0
+            if id != 0 && id != ok { throw FileTransferError((c["msg"] ?? "").isEmpty ? "refused" : c["msg"]!, code: id) }
+            return true
+        }
+    }
+
+    /// A folder in a channel's files ("/Teamsheep"); one that already exists is fine.
+    public func createDirectory(cid: Int, dirname: String, cpw: String = "") throws {
+        try simple("ftcreatedir", [("cid", cid), ("cpw", cpw), ("dirname", dirname)], allowing: FileTransfer.fileExists)
+    }
+
+    /// Deletes [name] (a full path); a folder goes with everything in it.
+    public func delete(cid: Int, name: String, cpw: String = "") throws {
+        try simple("ftdeletefile", [("cid", cid), ("cpw", cpw), ("name", name)])
+    }
+
+    /// Renames (or moves) [from] to [to], both full paths. The server replaces a file already called [to] without a word.
+    public func rename(cid: Int, from: String, to: String, cpw: String = "") throws {
+        try simple("ftrenamefile", [("cid", cid), ("cpw", cpw), ("tcid", cid), ("tcpw", cpw), ("oldname", from), ("newname", to)])
+    }
+}

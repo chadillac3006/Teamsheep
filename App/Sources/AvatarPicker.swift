@@ -52,3 +52,51 @@ struct AvatarPicker: UIViewControllerRepresentable {
         }
     }
 }
+
+
+/// Photos for the chat: up to five, each shrunk to 1600 px on the long side as a JPEG.
+struct PhotoPicker: UIViewControllerRepresentable {
+    let picked: ([Data]) -> Void
+    @Environment(\.presentationMode) private var presentation
+
+    func makeUIViewController(context: Context) -> PHPickerViewController {
+        var config = PHPickerConfiguration()
+        config.filter = .images
+        config.selectionLimit = 5
+        let vc = PHPickerViewController(configuration: config)
+        vc.delegate = context.coordinator
+        return vc
+    }
+
+    func updateUIViewController(_ vc: PHPickerViewController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    static func chatJPEG(_ image: UIImage, longSide: CGFloat = 1600) -> Data? {
+        let big = max(image.size.width, image.size.height)
+        guard big > 0 else { return nil }
+        let scale = min(1, longSide / big)
+        let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
+            .jpegData(compressionQuality: 0.8)
+    }
+
+    final class Coordinator: NSObject, PHPickerViewControllerDelegate {
+        let parent: PhotoPicker
+        init(_ p: PhotoPicker) { parent = p }
+        func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
+            parent.presentation.wrappedValue.dismiss()
+            let group = DispatchGroup()
+            var out = [Int: Data]()
+            let lock = NSLock()
+            for (i, r) in results.enumerated() where r.itemProvider.canLoadObject(ofClass: UIImage.self) {
+                group.enter()
+                r.itemProvider.loadObject(ofClass: UIImage.self) { image, _ in
+                    if let image = image as? UIImage, let data = PhotoPicker.chatJPEG(image) { lock.lock(); out[i] = data; lock.unlock() }
+                    group.leave()
+                }
+            }
+            group.notify(queue: .main) { self.parent.picked(out.keys.sorted().compactMap { out[$0] }) }
+        }
+    }
+}

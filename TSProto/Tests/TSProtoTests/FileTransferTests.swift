@@ -146,4 +146,55 @@ final class FileTransferTests: XCTestCase {
         XCTAssertEqual(Pictures.kind(Array("<svg xmlns=''/>".utf8)), nil)
         XCTAssertEqual(Pictures.kind(Array("<svg xmlns=''/>".utf8), extra: true), .svg)
     }
+
+    func testAFolderListGathersEveryBatch() throws {
+        let host = FakeHost()
+        let ft = FileTransfer(host: host)
+        host.answer = { cmd in
+            let rc = self.rc(cmd)
+            ft.onCommand(try! Commands.parse("notifyfilelist cid=5 path=\\/ name=pics type=0 size=0 datetime=1700000000000|name=a.txt type=1 size=12 datetime=1700000001"))
+            ft.onCommand(try! Commands.parse("notifyfilelist name=b.png type=1 size=99 datetime=1700000002000"))
+            ft.onCommand(try! Commands.parse("notifyfilelistfinished cid=5 path=\\/"))
+            ft.onCommand(try! Commands.parse("error id=0 msg=ok return_code=\(rc)"))
+        }
+        let list = try ft.list(cid: 5, path: "/")
+        XCTAssertEqual(list.map { $0.name }, ["pics", "a.txt", "b.png"])
+        XCTAssertEqual(list[0].folder, true)
+        XCTAssertEqual(list[1].time, 1_700_000_001_000) // TeamSpeak 3 seconds become milliseconds
+        XCTAssertEqual(list[2].size, 99)
+    }
+
+    func testAnEmptyFolderIsAnEmptyList() throws {
+        let host = FakeHost()
+        let ft = FileTransfer(host: host)
+        host.answer = { cmd in ft.onCommand(try! Commands.parse("error id=1281 msg=database\\sempty\\sresult\\sset return_code=\(self.rc(cmd))")) }
+        XCTAssertEqual(try ft.list(cid: 5, path: "/x"), [])
+    }
+
+    func testFolderOperations() throws {
+        let host = FakeHost()
+        let ft = FileTransfer(host: host)
+        var seen = [String]()
+        host.answer = { cmd in
+            seen.append(String(cmd.prefix(while: { $0 != " " })))
+            let id = cmd.hasPrefix("ftcreatedir") ? 2050 : 0
+            ft.onCommand(try! Commands.parse("error id=\(id) msg=x return_code=\(self.rc(cmd))"))
+        }
+        try ft.createDirectory(cid: 1, dirname: "/Teamsheep") // already there: fine
+        try ft.delete(cid: 1, name: "/Teamsheep/a.jpg")
+        try ft.rename(cid: 1, from: "/a", to: "/b")
+        XCTAssertEqual(seen, ["ftcreatedir", "ftdeletefile", "ftrenamefile"])
+    }
+
+    func testPicturesInChatMessages() {
+        let msg = Pictures.pictureMessage(name: "2026-10-12_18-35-01_a7k3f9.jpg", cid: 7) + "\nlook at this"
+        let (pics, text) = Pictures.channelPictures(msg)
+        XCTAssertEqual(pics, [Pictures.ChannelPicture(cid: 7, folder: "/Teamsheep", name: "2026-10-12_18-35-01_a7k3f9.jpg")])
+        XCTAssertEqual(pics.first?.path, "/Teamsheep/2026-10-12_18-35-01_a7k3f9.jpg")
+        XCTAssertEqual(text, "look at this")
+        // a name that climbs out of the folder is not a picture
+        XCTAssertTrue(Pictures.channelPictures("[img]ts3image://..?channel=7&path=/x[/img]").pictures.isEmpty)
+        XCTAssertTrue(Pictures.channelPictures("[img]ts3image://a.jpg?channel=7&path=/../x[/img]").pictures.isEmpty)
+        XCTAssertEqual(Pictures.channelPictures("[img]ts3image://a%20b.jpg?channel=7&path=/[/img]").pictures.first?.name, "a b.jpg")
+    }
 }

@@ -209,6 +209,7 @@ struct SettingsView: View {
             }
             if !session.avatarStatus.isEmpty { Text(session.avatarStatus).font(.system(size: 13)).foregroundColor(Ts.muted) }
             check("Away", Binding(get: { session.away }, set: { session.setAway($0) }), "Shows you as away to the others.")
+            check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone is muted while a phone call has the audio, and back on when it ends.")
             check("Keep the screen on", $session.settings.keepScreenOn, "Keeps the screen from locking while you are connected. It always stays on while you share or watch.")
             about
         }
@@ -231,6 +232,49 @@ struct SettingsView: View {
             }
             Slider(value: Binding(get: { Double(session.settings.voiceVolumeDb) }, set: { session.settings.voiceVolumeDb = Int($0) }), in: -20...12, step: 1).tint(Ts.accent)
             HStack { Text("Quiet"); Spacer(); Text("Loud") }.font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.muted)
+            Rectangle().fill(Ts.separator).frame(height: 1)
+            check("Sound notifications", $session.settings.soundsOn, "Short tones for people coming and going, messages, pokes and your own buttons.")
+            if session.settings.soundsOn {
+                HStack {
+                    heading("Sound volume")
+                    pill("\(Int(session.settings.soundVolume * 100))%")
+                }
+                Slider(value: Binding(get: { Double(session.settings.soundVolume) }, set: { session.settings.soundVolume = Float($0) }), in: 0...1, step: 0.05).tint(Ts.accent)
+                Button(action: { SoundPlayer.shared.play(.message, volume: session.settings.soundVolume) }) {
+                    Text("Play a sound").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
+                        .padding(.horizontal, 20).padding(.vertical, 12)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                }
+                .buttonStyle(.plain)
+                ForEach(SoundEvent.Category.allCases, id: \.self) { cat in
+                    VStack(alignment: .leading, spacing: 8) {
+                        let events = SoundEvent.allCases.filter { $0.category == cat }
+                        let on = !session.settings.soundsOff.contains(cat.rawValue)
+                        Button(action: {
+                            if on { session.settings.soundsOff.append(cat.rawValue) } else { session.settings.soundsOff.removeAll { $0 == cat.rawValue } }
+                        }) {
+                            HStack(spacing: 14) {
+                                Image(systemName: on ? "checkmark.square.fill" : "square").font(.system(size: 24)).foregroundColor(on ? Ts.accent : Ts.muted)
+                                Text(cat.rawValue).font(.system(size: 17, weight: .bold)).foregroundColor(Ts.title)
+                                Spacer()
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        HStack(spacing: 8) {
+                            ForEach(events, id: \.self) { e in
+                                Button(action: { SoundPlayer.shared.play(e, volume: session.settings.soundVolume) }) {
+                                    Text(e.title).font(.system(size: 12, weight: .semibold)).foregroundColor(Ts.muted)
+                                        .padding(.horizontal, 8).padding(.vertical, 5)
+                                        .background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(12).background(RoundedRectangle(cornerRadius: 10).fill(Ts.header))
+                }
+            }
         }
     }
 
@@ -268,6 +312,8 @@ struct SettingsView: View {
 
     private var ui: some View {
         Group {
+            check("Buttons at the bottom", $session.settings.buttonsAtBottom,
+                  "The microphone, sound, share and camera buttons and the Channels/Chat switch sit at the bottom of the screen, within reach of your thumb.")
             check("Show admin functions", $session.settings.adminTools,
                   "A person's menu also offers moving them to another channel, kicking them from the channel or the server, and banning them. The server decides whether you're allowed: without the permission it says no.")
         }

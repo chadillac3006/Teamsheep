@@ -62,3 +62,65 @@ extension Pictures {
     /// Where a profile picture is uploaded to (the server's own files).
     public static let avatarUploadName = "/avatar"
 }
+
+// MARK: Pictures in a channel's files, shown in the chat
+
+extension Pictures {
+    public static let pictureMaxBytes: Int64 = 16 * 1024 * 1024
+    public static let pictureUploadMaxBytes: Int64 = 15 * 1024 * 1024
+    public static let pictureFolder = "/Teamsheep" // where pictures sent from the app go in a channel's files
+
+    /// A picture in a channel's files.
+    public struct ChannelPicture: Equatable {
+        public let cid: Int
+        public let folder: String
+        public let name: String
+        public var path: String { (folder.hasSuffix("/") ? String(folder.dropLast()) : folder) + "/" + name }
+    }
+
+    private static let img = Rx.make(#"\[img\]\s*ts3image://([^\[\]?]+)\?([^\[\]]*)\s*\[/img\]"#, [.caseInsensitive])
+
+    private static func decode(_ s: String) -> String { s.removingPercentEncoding ?? s }
+
+    private static func validName(_ n: String) -> Bool {
+        !n.isEmpty && n.count <= 150 && !n.contains("/") && !n.contains("\\") && n != "." && n != ".."
+            && !n.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7f }
+    }
+
+    private static func validFolder(_ f: String) -> Bool {
+        f.count <= 200 && f.hasPrefix("/") && !f.contains("\\") && !f.split(separator: "/").contains { $0 == "." || $0 == ".." }
+            && !f.unicodeScalars.contains { $0.value < 0x20 || $0.value == 0x7f }
+    }
+
+    /// The channel pictures in a message, and the message's text without them.
+    public static func channelPictures(_ msg: String) -> (pictures: [ChannelPicture], text: String) {
+        var found = [ChannelPicture]()
+        let rest = Rx.replace(img, in: msg) { whole, g in
+            let name = decode(g[1].trimmingCharacters(in: .whitespaces))
+            var q = [String: String]()
+            for kv in g[2].split(separator: "&") {
+                let p = kv.split(separator: "=", maxSplits: 1, omittingEmptySubsequences: false)
+                if p.count == 2 { q[String(p[0])] = decode(String(p[1])) }
+            }
+            let folder = (q["path"] ?? "").isEmpty ? "/" : q["path"]!
+            if let cid = Int(q["channel"] ?? ""), cid > 0, validName(name), validFolder(folder) {
+                found.append(ChannelPicture(cid: cid, folder: folder, name: name))
+                return ""
+            }
+            return whole
+        }
+        return (found, rest.trimmingCharacters(in: .whitespacesAndNewlines))
+    }
+
+    /// The chat line the TeamSpeak app shows as the picture.
+    public static func pictureMessage(name: String, cid: Int, folder: String = pictureFolder) -> String {
+        "[img]ts3image://\(name)?channel=\(cid)&path=\(folder)[/img]"
+    }
+
+    /// A new picture's file name: the local time and a random part, e.g. 2026-10-12_18-35-01_a7k3f9.jpg.
+    public static func pictureName(ext: String, random: String, now: Date = Date()) -> String {
+        let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd_HH-mm-ss"
+        let r = random.filter { $0.isLetter || $0.isNumber }.lowercased()
+        return "\(f.string(from: now))_\(r).\(ext)"
+    }
+}

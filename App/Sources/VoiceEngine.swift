@@ -8,6 +8,8 @@ final class VoiceEngine {
     var onFrame: (([UInt8]) -> Void)?
     /// Called once when talking stops.
     var onStopped: (() -> Void)?
+    /// A phone call (or Siri, an alarm) took the audio (true), or gave it back (false).
+    var onInterruption: ((Bool) -> Void)?
 
     private let engine = AVAudioEngine()
     private let audioQueue = DispatchQueue(label: "voice-audio")
@@ -111,9 +113,11 @@ final class VoiceEngine {
     private func watchAudioChanges() {
         let nc = NotificationCenter.default
         observers.append(nc.addObserver(forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
-            guard let self = self, self.running,
+            guard let self = self,
                   let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
-                  AVAudioSession.InterruptionType(rawValue: raw) == .ended else { return }
+                  let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            self.onInterruption?(type == .began)
+            guard self.running, type == .ended else { return }
             self.recover()   // the call (or Siri, or an alarm) is over: take the audio back
         })
         // Headphones plugged or pulled, Bluetooth on or off: the engine stops itself and needs a restart

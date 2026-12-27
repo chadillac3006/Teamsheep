@@ -6,8 +6,13 @@ struct ServerFile: Hashable {
     let paths: [String]
     let maxBytes: Int64
     var version = ""
+    var cid = 0 // 0: the server's own files
 
-    var key: String { "\(paths.first ?? "")|\(version)" }
+    var key: String { "\(cid)|\(paths.first ?? "")|\(version)" }
+
+    static func picture(_ p: Pictures.ChannelPicture) -> ServerFile {
+        ServerFile(paths: [p.path], maxBytes: Pictures.pictureMaxBytes, version: "", cid: p.cid)
+    }
 
     static func icon(_ id: Int64) -> ServerFile? {
         Pictures.iconFileName(id).map { ServerFile(paths: [$0], maxBytes: Pictures.iconMaxBytes) }
@@ -61,7 +66,7 @@ final class ServerImages {
                 image = UIImage(data: data); found = true
             } else if let transfer = transfer {
                 for path in file.paths {
-                    guard let bytes = try? transfer.download(cid: 0, name: path, maxBytes: file.maxBytes),
+                    guard let bytes = try? transfer.download(cid: file.cid, name: path, maxBytes: file.maxBytes),
                           Pictures.kind(bytes, extra: true) != nil else { continue }
                     let data = Data(bytes)
                     try? data.write(to: disk)
@@ -82,11 +87,12 @@ final class ServerImages {
 /// A server picture (nothing until it arrives, and nothing when there isn't one).
 struct ServerImage: View {
     let file: ServerFile?
+    var fit = false
     @State private var image: UIImage?
 
     var body: some View {
         Group {
-            if let image = image { Image(uiImage: image).resizable().scaledToFill() } else { Color.clear }
+            if let image = image { Image(uiImage: image).resizable().aspectRatio(contentMode: fit ? .fit : .fill) } else { Color.clear }
         }
         .onAppear(perform: fetch)
         .onChange(of: file) { _ in image = nil; fetch() }

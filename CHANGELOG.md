@@ -4,6 +4,16 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test13
+- New: sound notifications (Settings, Playback): short tones for connect/disconnect, people joining or leaving your channel, channel and private messages, pokes, your own mute buttons and streams starting or stopping. Volume, and each group can be switched off.
+- New: mute during phone calls (Settings, General): your microphone is muted while a call has the audio and back on afterwards.
+- New: buttons at the bottom (Settings, UI): moves the controls and the Channels/Chat switch under the list, within thumb reach.
+- New: file browser (folder button in the header): your channel's files or the server's own; open folders, download (pictures preview, other files go to the share sheet), upload photos or any file, new folder, rename, delete (press and hold a row).
+- New: pictures in chat. The photo button next to the message box uploads up to five photos to the channel's /Teamsheep folder and posts them; pictures others post (from this app or the PocketTS app) are shown in the chat, tap to open full screen.
+- Needs on the server: permission to upload to the channel's files for sending pictures; a server may refuse, and the app says so.
+- Device-only: sounds over a real audio session and the call muting; the photo and file pickers; real servers' answers to file commands (tested only against fake ones).
+- Still missing from PocketTS: SVG icons, dual camera, sending files in private chats, a talk button over other apps (iOS can't).
+
 ## v0.2.0-test12
 - New: profile picture. Settings, General, Change: pick a photo, it is cropped square (320 px JPEG; smaller versions are tried if the server says too big), uploaded as the server's /avatar and announced with its MD5. Remove clears it.
 - New: file upload in the protocol library (ftinitupload), tested against a fake server.

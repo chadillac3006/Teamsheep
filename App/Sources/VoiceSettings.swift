@@ -8,6 +8,11 @@ struct VoiceSettings: Codable, Equatable {
     var voiceVolumeDb = 0            // everyone's voice, -20 to +12 dB
     var micVolume: Float = 1         // the microphone, 0 - 3
     var keepScreenOn = false         // the screen stays on while connected (always while sharing or watching)
+    var muteInCalls = true           // the microphone is muted while a phone call has the audio
+    var buttonsAtBottom = false      // the controls and the Channels/Chat switch sit at the bottom of the screen
+    var soundsOn = true              // sound notifications
+    var soundVolume: Float = 0.6
+    var soundsOff: [String] = []     // the SoundEvent.Category raw values switched off
     var adminTools = false           // the person sheet offers move, kick and ban (the server decides who may)
 
     init() {}
@@ -23,6 +28,11 @@ struct VoiceSettings: Codable, Equatable {
         micVolume = try c.decodeIfPresent(Float.self, forKey: .micVolume) ?? d.micVolume
         keepScreenOn = try c.decodeIfPresent(Bool.self, forKey: .keepScreenOn) ?? d.keepScreenOn
         adminTools = try c.decodeIfPresent(Bool.self, forKey: .adminTools) ?? d.adminTools
+        muteInCalls = try c.decodeIfPresent(Bool.self, forKey: .muteInCalls) ?? d.muteInCalls
+        buttonsAtBottom = try c.decodeIfPresent(Bool.self, forKey: .buttonsAtBottom) ?? d.buttonsAtBottom
+        soundsOn = try c.decodeIfPresent(Bool.self, forKey: .soundsOn) ?? d.soundsOn
+        soundVolume = try c.decodeIfPresent(Float.self, forKey: .soundVolume) ?? d.soundVolume
+        soundsOff = try c.decodeIfPresent([String].self, forKey: .soundsOff) ?? d.soundsOff
     }
 
     private static let key = "voiceSettings"
@@ -35,6 +45,8 @@ struct VoiceSettings: Codable, Equatable {
     func save(_ defaults: UserDefaults = .standard) {
         if let d = try? JSONEncoder().encode(self) { defaults.set(d, forKey: Self.key) }
     }
+
+    func wants(_ e: SoundEvent) -> Bool { soundsOn && !soundsOff.contains(e.category.rawValue) }
 
     var voiceGain: Float { Float(pow(10.0, Double(voiceVolumeDb) / 20.0)) }
 }

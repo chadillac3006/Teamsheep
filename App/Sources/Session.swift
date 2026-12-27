@@ -179,6 +179,48 @@ final class Session: ObservableObject {
 
     private func passwordKey(_ channelId: Int) -> String { "\(target?.address ?? "")#channel\(channelId)" }
     func savedChannelPassword(_ channelId: Int) -> String { RecentServers.password(for: passwordKey(channelId)) }
+    var fileTransfer: FileTransfer? { files }
+
+    /// A channel's saved password, hashed for the file commands ("" when there is none).
+    func channelFilePassword(_ cid: Int) -> String {
+        let p = savedChannelPassword(cid)
+        return p.isEmpty ? "" : Crypto.hashPassword(p)
+    }
+
+    @Published var sendingPicture = false
+
+    private func showNotice(_ text: String) {
+        notice = text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.notice == text { self?.notice = nil } }
+    }
+
+    /// Pictures into the channel's chat: each is uploaded to the channel's files, then a message points at it.
+    func sendPictures(_ images: [Data], text: String = "") {
+        guard let c = client, let ft = files, !images.isEmpty, ownChannelId > 0 else { return }
+        let cid = ownChannelId
+        let cpw = channelFilePassword(cid)
+        sendingPicture = true
+        DispatchQueue.global().async {
+            var failure: String?
+            do {
+                try ft.createDirectory(cid: cid, dirname: Pictures.pictureFolder, cpw: cpw)
+                for (i, data) in images.enumerated() {
+                    let name = Pictures.pictureName(ext: "jpg", random: String(UUID().uuidString.prefix(6)))
+                    try ft.upload(cid: cid, name: "\(Pictures.pictureFolder)/\(name)", data: [UInt8](data), cpw: cpw)
+                    let picture = Pictures.pictureMessage(name: name, cid: cid)
+                    let words = i == 0 ? String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(max(0, 1000 - picture.count))) : ""
+                    c.sendCommand(Commands.build("sendtextmessage", ("targetmode", 2), ("target", cid), ("msg", words.isEmpty ? picture : picture + "\n" + words)))
+                }
+            } catch let e as FileTransferError {
+                failure = e.code == 2568 ? "You don't have permission to put pictures in this channel's files" : "Picture not sent: \(e.message)"
+            } catch { failure = "Picture not sent: \(error)" }
+            DispatchQueue.main.async {
+                self.sendingPicture = false
+                if let f = failure { self.showNotice(f) }
+            }
+        }
+    }
+
     @Published var avatarStatus = ""
     var ownClient: ServerModel.Client? { model.ownClient }
 
@@ -265,7 +307,19 @@ final class Session: ObservableObject {
 
     // MARK: Voice
 
+    private var mutedByCall = false
+
     private func startVoice() {
+        voice.onInterruption = { [weak self] began in
+            guard let self = self, self.phase == .connected else { return }
+            if began, self.settings.muteInCalls, !self.inputMuted {
+                self.mutedByCall = true
+                self.setInputMuted(true)
+            } else if !began, self.mutedByCall {
+                self.mutedByCall = false
+                self.setInputMuted(false)
+            }
+        }
         applyVoiceSettings()
         updateTransmitting()
         voice.onFrame = { [weak self] packet in
@@ -364,6 +418,11 @@ final class Session: ObservableObject {
     }
 
     func channel(_ id: Int) -> ServerModel.Channel? { model.channels[id] }
+
+    /// Every channel that can have files (spacers can't), by name.
+    func allChannels() -> [ServerModel.Channel] {
+        model.channels.values.filter { $0.spacer == nil }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
+    }
     var whisperNames: [String] { whisperList.compactMap { model.clients[$0]?.nickname } }
 
     func canTalk(_ c: ServerModel.Client) -> Bool { model.canTalk(c) }
@@ -390,7 +449,12 @@ final class Session: ObservableObject {
     }
 
     /// The microphone button: muted, the server shows the crossed microphone beside our name.
+    func sound(_ e: SoundEvent) {
+        if settings.wants(e), !deafened || e == .soundMuted { SoundPlayer.shared.play(e, volume: settings.soundVolume) }
+    }
+
     func setInputMuted(_ on: Bool) {
+        sound(on ? .micMuted : .micUnmuted)
         inputMuted = on
         updateTransmitting()
         client?.sendCommand(Commands.build("clientupdate", ("client_input_muted", on)))
@@ -398,6 +462,8 @@ final class Session: ObservableObject {
     func setPushing(_ on: Bool) { pushing = on; updateTransmitting() }
 
     func setDeafened(_ on: Bool) {
+        if !on { deafened = false }
+        sound(on ? .soundMuted : .soundUnmuted)
         deafened = on
         voice.outputMuted = on
         updateTransmitting()
@@ -422,6 +488,7 @@ final class Session: ObservableObject {
             guard id == self.attempt else { return }
             self.ownId = clientId
             self.phase = .connected
+            self.sound(.connected)
             self.status = "Connected"
             self.wasConnected = true
             if let t = self.target { RecentServers.remember(RecentServer(address: t.address, nickname: t.nickname)) }
@@ -457,15 +524,43 @@ final class Session: ObservableObject {
             let shown = notice
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.notice == shown { self?.notice = nil } }
         }
+        let before = watched()
         let changed = model.apply(cmd)
+        announce(before, watched())
         streams.onCommand(cmd, ownId: ownId, ownChannel: model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
         let result = chatLog.handle(cmd, model)
         if changed { refresh() }
         if let m = result.message, case .privateChat(let uid) = m.key, !m.entry.outgoing, conversation != uid {
             unread[uid, default: 0] += 1
         }
+        if let m = result.message, !m.entry.outgoing, !m.entry.text.isEmpty {
+            if case .privateChat = m.key { sound(.privateMessage) } else { sound(.message) }
+        }
+        if result.poke != nil { sound(.poke) }
         if let poke = result.poke { pokeText = poke.text.isEmpty ? "\(poke.fromName) poked you" : "\(poke.fromName) poked you: \(poke.text)" }
         if !result.changed.isEmpty { refreshChat() }
+    }
+
+    /// Who is in our channel, and who of them streams (to tell what changed).
+    private struct Watched { var channel = 0; var people = Set<Int>(); var streaming = Set<Int>() }
+
+    private func watched() -> Watched {
+        let me = model.ownClient?.channel ?? 0
+        var w = Watched(channel: me)
+        guard me > 0 else { return w }
+        for c in model.clients.values where c.channel == me && c.type == 0 && c.id != ownId {
+            w.people.insert(c.id)
+            if c.streaming { w.streaming.insert(c.id) }
+        }
+        return w
+    }
+
+    private func announce(_ a: Watched, _ b: Watched) {
+        guard phase == .connected, a.channel == b.channel, a.channel > 0 else { return }
+        if !b.people.subtracting(a.people).isEmpty { sound(.joined) }
+        if !a.people.subtracting(b.people).isEmpty { sound(.left) }
+        if !b.streaming.subtracting(a.streaming).isEmpty { sound(.streamStarted) }
+        if !a.streaming.subtracting(b.streaming).isEmpty, a.people.isSuperset(of: a.streaming.subtracting(b.streaming)), b.people.isSuperset(of: a.streaming.subtracting(b.streaming)) { sound(.streamStopped) }
     }
 
     fileprivate func heard(_ id: Int, _ v: TsClient.Voice) {
@@ -506,6 +601,7 @@ final class Session: ObservableObject {
             }
             // The connection went away (Wi-Fi to mobile data, a tunnel...): everything of it is let go, then tried again
             self.attempt += 1
+            if self.wasConnected { self.sound(.disconnected) }
             self.client = nil
             self.streams.stopShare()
             self.streams.stopWatching()

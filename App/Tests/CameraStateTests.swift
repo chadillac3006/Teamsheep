@@ -1,4 +1,5 @@
 import XCTest
+import AVFoundation
 import TSProto
 @testable import Teamsheep
 
@@ -54,5 +55,36 @@ final class AvatarPrepTests: XCTestCase {
         let first = UIImage(data: v[0])!
         XCTAssertEqual(first.size.width * first.scale, 320, accuracy: 1)
         XCTAssertEqual(first.size.height * first.scale, 320, accuracy: 1)
+    }
+}
+
+final class SoundTests: XCTestCase {
+    func testEveryEventMakesAValidWav() {
+        for e in SoundEvent.allCases {
+            let d = SoundPlayer.wav(e.notes)
+            XCTAssertEqual(String(decoding: d.prefix(4), as: UTF8.self), "RIFF")
+            XCTAssertEqual(String(decoding: d[8..<12], as: UTF8.self), "WAVE")
+            XCTAssertGreaterThan(d.count, 1000, e.title)
+            XCTAssertNotNil(try? AVAudioPlayer(data: d), e.title)
+        }
+    }
+
+    func testCategoriesSwitchEventsOff() {
+        var s = VoiceSettings()
+        XCTAssertTrue(s.wants(.poke))
+        s.soundsOff = [SoundEvent.Category.chat.rawValue]
+        XCTAssertFalse(s.wants(.poke))
+        XCTAssertFalse(s.wants(.message))
+        XCTAssertTrue(s.wants(.joined))
+        s.soundsOn = false
+        XCTAssertFalse(s.wants(.joined))
+    }
+
+    func testOldSettingsStillLoad() throws {
+        let old = #"{"threshold":0.02,"tailMs":500}"#.data(using: .utf8)!
+        let s = try JSONDecoder().decode(VoiceSettings.self, from: old)
+        XCTAssertEqual(s.tailMs, 500)
+        XCTAssertTrue(s.soundsOn)
+        XCTAssertEqual(s.soundVolume, 0.6, accuracy: 0.001)
     }
 }

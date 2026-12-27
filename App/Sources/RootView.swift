@@ -187,11 +187,13 @@ struct ServerView: View {
     @State private var person: ServerModel.Client?
     @State private var askPassword: ServerModel.Channel?
     @State private var editing: EditTarget?
+    @State private var files = false
 
     var body: some View {
         VStack(spacing: 0) {
             AppHeader {
                 HeaderButton(icon: "rectangle.portrait.and.arrow.right", label: "Disconnect", tint: Ts.red) { session.disconnect() }
+                HeaderButton(icon: "folder.fill", label: "Files") { files = true }
                 Menu {
                     ForEach(RecentServers.load()) { r in
                         Button(r.address) { session.switchTo(r) }
@@ -204,9 +206,15 @@ struct ServerView: View {
             }
             banners
             VStack(spacing: 12) {
-                ControlsBar(streams: session.streams)
-                ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 })
-                if chat { ChatPane(message: $message) } else { channelPanel }
+                if session.settings.buttonsAtBottom {
+                    if chat { ChatPane(message: $message) } else { channelPanel }
+                    ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 })
+                    ControlsBar(streams: session.streams)
+                } else {
+                    ControlsBar(streams: session.streams)
+                    ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 })
+                    if chat { ChatPane(message: $message) } else { channelPanel }
+                }
             }
             .padding(15)
         }
@@ -214,6 +222,7 @@ struct ServerView: View {
             WatchView(streams: session.streams)
         }
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
+        .sheet(isPresented: $files) { FileBrowserView().environmentObject(session) }
         .sheet(item: $editing) { t in ChannelEditSheet(target: t).environmentObject(session) }
         .sheet(item: $askPassword) { ch in ChannelPasswordSheet(channel: ch).environmentObject(session) }
         .onChange(of: session.retryPassword) { id in
@@ -402,11 +411,30 @@ struct PersonRow: View {
 
 // MARK: Chat
 
+extension Pictures.ChannelPicture: Identifiable { public var id: String { "\(cid)|\(path)" } }
+
 struct ChatPane: View {
     @EnvironmentObject var session: Session
     @Binding var message: String
+    @State private var photos = false
+    @State private var viewing: Pictures.ChannelPicture?
 
     var body: some View {
+        content
+            .sheet(isPresented: $photos) { PhotoPicker { session.sendPictures($0, text: message); if !$0.isEmpty { message = "" } } }
+            .fullScreenCover(item: $viewing) { p in
+                ZStack(alignment: .topTrailing) {
+                    Color.black.ignoresSafeArea()
+                    ServerImage(file: .picture(p), fit: true).ignoresSafeArea()
+                    Button(action: { viewing = nil }) {
+                        Image(systemName: "xmark.circle.fill").font(.system(size: 30)).foregroundColor(.white.opacity(0.85)).padding(16)
+                    }
+                    .accessibilityLabel("Close")
+                }
+            }
+    }
+
+    private var content: some View {
         Panel(header: { tabs }) {
             VStack(spacing: 0) {
                 ScrollViewReader { proxy in
@@ -424,6 +452,16 @@ struct ChatPane: View {
                     }
                 }
                 HStack(spacing: 8) {
+                    if session.conversation == nil {
+                        Button(action: { photos = true }) {
+                            Group {
+                                if session.sendingPicture { ProgressView().tint(Ts.text) } else { Image(systemName: "photo").foregroundColor(Ts.text) }
+                            }
+                            .frame(width: 40, height: 40).background(Circle().fill(Ts.button))
+                        }
+                        .disabled(session.sendingPicture)
+                        .accessibilityLabel("Send a picture")
+                    }
                     TextField("", text: $message, onCommit: send)
                         .foregroundColor(.white)
                         .placeholder(when: message.isEmpty) { Text(session.conversation == nil ? "Message the channel" : "Private message").foregroundColor(Ts.placeholder) }
@@ -446,9 +484,21 @@ struct ChatPane: View {
             parts.reduce(time) { $0 + Text($1.text).font(.system(size: 12.5)).fontWeight($1.bold ? .semibold : .regular).foregroundColor(Ts.event) }
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
-            (time + Text(e.senderName.isEmpty ? "" : e.senderName + ": ").font(.system(size: 14, weight: .bold)).foregroundColor(e.outgoing ? Ts.you : Ts.sender)
-                + Text(e.text).font(.system(size: 14)).foregroundColor(Ts.text))
-                .frame(maxWidth: .infinity, alignment: .leading)
+            let found = Pictures.channelPictures(e.text)
+            VStack(alignment: .leading, spacing: 6) {
+                (time + Text(e.senderName.isEmpty ? "" : e.senderName + ": ").font(.system(size: 14, weight: .bold)).foregroundColor(e.outgoing ? Ts.you : Ts.sender)
+                    + Text(found.text).font(.system(size: 14)).foregroundColor(Ts.text))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                ForEach(found.pictures.indices, id: \.self) { i in
+                    Button(action: { viewing = found.pictures[i] }) {
+                        ServerImage(file: .picture(found.pictures[i]), fit: true)
+                            .frame(maxWidth: 260, maxHeight: 220, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 8).fill(Ts.input).frame(width: 120, height: 60), alignment: .leading)
+                            .clipShape(RoundedRectangle(cornerRadius: 8))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
         }
     }
 
