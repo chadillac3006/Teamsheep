@@ -112,6 +112,18 @@ final class PlaybackModeTests: XCTestCase {
 }
 
 final class PhoneSoundTests: XCTestCase {
+    /// [count] samples of a sine at 44.1 kHz.
+    static func sine(hz: Double, amplitude: Double, count: Int) -> [Int16] {
+        var out = [Int16]()
+        out.reserveCapacity(count)
+        let step: Double = 2.0 * Double.pi * hz / 44100.0
+        for i in 0..<count {
+            let v: Double = sin(Double(i) * step) * amplitude
+            out.append(Int16(v))
+        }
+        return out
+    }
+
     func testAudioPacketRoundTrip() {
         let samples: [Int16] = [0, 1000, -1000, 32767, -32768, 5]
         let bytes = AppAudioPacket.packet(samples, sampleRate: 44100)
@@ -138,7 +150,7 @@ final class PhoneSoundTests: XCTestCase {
     func testFeedResamples441To48() {
         let feed = AudioFeed()
         // One second of a 440 Hz tone at 44.1 kHz
-        let tone = (0..<44100).map { Int16(sin(Double($0) * 2 * .pi * 440 / 44100) * 10000) }
+        let tone = PhoneSoundTests.sine(hz: 440, amplitude: 10000, count: 44100)
         feed.push(Array(tone.prefix(22050)), rate: 44100)
         feed.push(Array(tone.suffix(22050)), rate: 44100)
         // The queue keeps at most half a second, so what arrives is at most 24000 samples; the length follows the ratio
@@ -159,7 +171,7 @@ final class PhoneSoundTests: XCTestCase {
     func testFeedKeepsToneContinuousAcrossPieces() {
         // Pushed in uneven pieces, the tone must have no jumps (a click would mean the resampler lost its place)
         let feed = AudioFeed()
-        let tone = (0..<44100).map { Int16(sin(Double($0) * 2 * .pi * 300 / 44100) * 8000) }
+        let tone = PhoneSoundTests.sine(hz: 300, amplitude: 8000, count: 44100)
         var at = 0
         for size in [441, 700, 123, 1000, 333, 2048] { feed.push(Array(tone[at..<(at + size)]), rate: 44100); at += size }
         var out = [Int16](repeating: 0, count: feed.queued)

@@ -128,7 +128,11 @@ final class ShareWatchLoopbackTests: XCTestCase {
         // 20 ms of a 440 Hz tone at 44.1 kHz every 20 ms, as the extension would send it
         var phase = 0.0
         let tone = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
-            let piece = (0..<882).map { _ -> Int16 in phase += 2 * .pi * 440 / 44100; return Int16(sin(phase) * 9000) }
+            var piece = [Int16]()
+            for _ in 0..<882 {
+                phase += 2.0 * Double.pi * 440.0 / 44100.0
+                piece.append(Int16(sin(phase) * 9000.0))
+            }
             StreamEngine.audioDevice.feed.push(piece, rate: 44100)
         }
         defer { timer.invalidate(); tone.invalidate() }
