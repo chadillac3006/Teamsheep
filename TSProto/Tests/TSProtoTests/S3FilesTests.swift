@@ -56,8 +56,8 @@ private final class FakeServer: FileTransferHost {
             ok(rc)
         case "s3ft_list_files":
             let names = list(cid)
-            let items = names.map { "{\\"key\\":\\"\($0.dropFirst())\\",\\"last_modified\\":\\"2026-12-25T11:52:01.149Z\\",\\"size\\":\(storage.files["\(cid):\($0)"]!.count)}" }
-            let json = "{\\"contents\\":[" + items.joined(separator: ",") + "]}"
+            let items = names.map { "{\"key\":\"\($0.dropFirst())\",\"last_modified\":\"2026-12-25T11:52:01.149Z\",\"size\":\(storage.files["\(cid):\($0)"]!.count)}" }
+            let json = "{\"contents\":[" + items.joined(separator: ",") + "]}"
             reply("notify_s3ft_file_list", ("b64_json", names.isEmpty ? "" : Data(json.utf8).base64EncodedString()), ("return_code", rc))
             ok(rc)
         case "s3ft_upload_done_notification": reply("notify_s3ft_upload_done", ("success", 1), ("return_code", rc)); ok(rc)
