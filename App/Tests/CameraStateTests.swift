@@ -88,3 +88,25 @@ final class SoundTests: XCTestCase {
         XCTAssertEqual(s.soundVolume, 0.6, accuracy: 0.001)
     }
 }
+
+final class PlaybackModeTests: XCTestCase {
+    func testSessionSetup() {
+        let media = VoiceEngine.sessionSetup(mode: .media, capture: false, headphones: true, noiseRemoval: false)
+        XCTAssertEqual(media.0, .playback)
+        let call = VoiceEngine.sessionSetup(mode: .call, capture: true, headphones: true, noiseRemoval: false)
+        XCTAssertEqual(call.1, .voiceChat)
+        XCTAssertTrue(call.2.contains(.defaultToSpeaker))
+        let ear = VoiceEngine.sessionSetup(mode: .ear, capture: true, headphones: false, noiseRemoval: false)
+        XCTAssertFalse(ear.2.contains(.defaultToSpeaker))
+        XCTAssertFalse(ear.2.contains(.allowBluetooth))
+    }
+    func testSettingsDecodeOlder() throws {
+        let v = try JSONDecoder().decode(VoiceSettings.self, from: Data("{\"tailMs\":300}".utf8))
+        XCTAssertEqual(v.playbackMode, .media)
+        XCTAssertTrue(v.useHeadphones)
+        XCTAssertFalse(v.noiseRemoval)
+        var w = VoiceSettings(); w.playbackMode = .ear
+        let r = try JSONDecoder().decode(VoiceSettings.self, from: JSONEncoder().encode(w))
+        XCTAssertEqual(r.playbackMode, .ear)
+    }
+}

@@ -4,6 +4,12 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test15
+- New: playback mode (Settings, Playback): Media (loudspeaker, follows the volume buttons), Phone call (loudspeaker with echo cancellation) or At your ear (earpiece), plus "Use connected headphones" (off: always the phone's own speaker). Changes apply at once during a call. This is the iPhone version of PocketTS's playback mode choice.
+- New: Remove background noise (Settings, Capture): turns on the phone's own noise removal, echo cancellation and gain control for the microphone (takes effect on the next connect). PocketTS's separate AI noise removal (RNNoise) is not in this build.
+- Not in this build: phone sound in screen shares. It needs a custom audio device inside WebRTC and cannot be tested without an iPhone, so it is left out rather than risk the working stream sound.
+- Device-only: all audio routing (speaker/earpiece/Bluetooth switching) and the noise removal quality.
+
 ## v0.3.0-test14
 - New: servers that keep their files in S3 storage (a TeamSpeak 6 option): the file browser, avatars, icons and chat pictures now work on them too (ported from PocketTS 1.11, with its test cases). Servers that don't use S3 are unchanged.
 - Process: the release build refuses to run unless the tests passed on that exact commit. A daily check opens an issue here when PocketTS publishes a new release (UPSTREAM.md, PARITY.md say how far Teamsheep has caught up). Release notes now say which PocketTS version the build follows (v1.11.1).

@@ -224,8 +224,20 @@ struct SettingsView: View {
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
-            Text("Voices play as media: they follow the phone's volume buttons, and the stream's sound is a separate path. Each person's own volume is in their menu.")
-                .font(.system(size: 13)).foregroundColor(Ts.muted)
+            heading("Playback mode")
+            ForEach(VoiceEngine.PlaybackMode.allCases, id: \.self) { m in
+                Button(action: { session.settings.playbackMode = m }) {
+                    HStack(spacing: 14) {
+                        Image(systemName: session.settings.playbackMode == m ? "largecircle.fill.circle" : "circle")
+                            .font(.system(size: 24)).foregroundColor(session.settings.playbackMode == m ? Ts.accent : Ts.muted)
+                        Text(m.rawValue).font(.system(size: 17, weight: .bold)).foregroundColor(Ts.title)
+                        Spacer()
+                    }
+                }
+                .buttonStyle(.plain)
+            }
+            Text(playbackNote).font(.system(size: 13)).foregroundColor(Ts.muted)
+            check("Use connected headphones", $session.settings.useHeadphones, "Off: voices always play from the phone's own speaker (or earpiece), even with headphones connected.")
             HStack {
                 heading("Voice volume")
                 pill("\(session.settings.voiceVolumeDb) dB")
@@ -285,6 +297,7 @@ struct SettingsView: View {
                 pill("\(Int(session.settings.micVolume * 100))%")
             }
             Slider(value: Binding(get: { Double(session.settings.micVolume) }, set: { session.settings.micVolume = Float($0) }), in: 0...3, step: 0.05).tint(Ts.accent)
+            check("Remove background noise", $session.settings.noiseRemoval, "The phone's own noise removal, echo cancellation and gain control on the microphone. Takes effect the next time you connect.")
             heading("Activation")
             radio("Voice activation", .voice)
             radio("Push-to-talk", .push)
@@ -345,6 +358,14 @@ struct SettingsView: View {
                 .font(.system(size: 13)).foregroundColor(Ts.muted)
         }
         .padding(.top, 8)
+    }
+
+    private var playbackNote: String {
+        switch session.settings.playbackMode {
+        case .media: return "Loudspeaker, follows the volume buttons."
+        case .call: return "Loudspeaker with echo cancellation, like a phone call: better when the microphone is open next to the speaker."
+        case .ear: return "Voices play from the earpiece, held at your ear."
+        }
     }
 
     private var blurb: String {

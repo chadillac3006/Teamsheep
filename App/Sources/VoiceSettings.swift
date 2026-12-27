@@ -13,6 +13,9 @@ struct VoiceSettings: Codable, Equatable {
     var soundsOn = true              // sound notifications
     var soundVolume: Float = 0.6
     var soundsOff: [String] = []     // the SoundEvent.Category raw values switched off
+    var playbackMode = VoiceEngine.PlaybackMode.media   // Media, Phone call or At your ear
+    var useHeadphones = true         // connected headphones and Bluetooth are used
+    var noiseRemoval = false         // the phone's noise removal and echo cancellation on the microphone
     var adminTools = false           // the person sheet offers move, kick and ban (the server decides who may)
 
     init() {}
@@ -32,6 +35,9 @@ struct VoiceSettings: Codable, Equatable {
         buttonsAtBottom = try c.decodeIfPresent(Bool.self, forKey: .buttonsAtBottom) ?? d.buttonsAtBottom
         soundsOn = try c.decodeIfPresent(Bool.self, forKey: .soundsOn) ?? d.soundsOn
         soundVolume = try c.decodeIfPresent(Float.self, forKey: .soundVolume) ?? d.soundVolume
+        playbackMode = try c.decodeIfPresent(VoiceEngine.PlaybackMode.self, forKey: .playbackMode) ?? d.playbackMode
+        useHeadphones = try c.decodeIfPresent(Bool.self, forKey: .useHeadphones) ?? d.useHeadphones
+        noiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .noiseRemoval) ?? d.noiseRemoval
         soundsOff = try c.decodeIfPresent([String].self, forKey: .soundsOff) ?? d.soundsOff
     }
 

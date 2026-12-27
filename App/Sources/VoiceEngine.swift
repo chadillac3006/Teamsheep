@@ -35,6 +35,36 @@ final class VoiceEngine {
     private var tapped = false
     var outputMuted = false { didSet { engine.mainMixerNode.outputVolume = outputMuted ? 0 : voiceVolume } }
 
+    /// Where voices play: as media (loudspeaker, follows the volume buttons), like a phone call (echo-cancelled), or
+    /// held at your ear (the earpiece).
+    enum PlaybackMode: String, Codable, CaseIterable { case media = "Media", call = "Phone call", ear = "At your ear" }
+
+    var playbackMode = PlaybackMode.media
+    /// Headphones and Bluetooth are used when connected (off: always the phone's own speaker or earpiece).
+    var useHeadphones = true
+    /// The phone's own noise removal, echo cancellation and gain control on the microphone.
+    var noiseRemoval = false
+
+    /// The category, mode and options for [mode] (also used by the tests).
+    static func sessionSetup(mode: PlaybackMode, capture: Bool, headphones: Bool, noiseRemoval: Bool)
+        -> (AVAudioSession.Category, AVAudioSession.Mode, AVAudioSession.CategoryOptions) {
+        var o: AVAudioSession.CategoryOptions = []
+        switch mode {
+        case .media:
+            if !capture { return (.playback, .default, []) }
+            if headphones { o.insert(.allowBluetoothA2DP) }
+            o.insert(.defaultToSpeaker)
+            return (.playAndRecord, noiseRemoval ? .voiceChat : .default, o)
+        case .call:
+            if headphones { o.insert(.allowBluetooth) }
+            o.insert(.defaultToSpeaker)
+            return (.playAndRecord, .voiceChat, o)
+        case .ear:
+            if headphones { o.insert(.allowBluetooth) }
+            return (.playAndRecord, .voiceChat, o)
+        }
+    }
+
     /// How talking starts: by the voice itself (with a level and a hang time), by holding the button, or always.
     enum Activation: String, Codable { case voice, push, always }
 
@@ -82,17 +112,17 @@ final class VoiceEngine {
     func start(capture: Bool = true) throws {
         if running { return }
         let session = AVAudioSession.sharedInstance()
-        if capture {
-            // Voice chat mode: the phone cancels echo and noise for us
-            try session.setCategory(.playAndRecord, mode: .voiceChat, options: [.defaultToSpeaker, .allowBluetooth])
-        } else {
-            try session.setCategory(.playback, mode: .default, options: [])
-        }
+        let setup = Self.sessionSetup(mode: playbackMode, capture: capture || playbackMode == .ear,
+                                      headphones: useHeadphones, noiseRemoval: noiseRemoval)
+        try session.setCategory(setup.0, mode: setup.1, options: setup.2)
         try session.setPreferredSampleRate(48000)
         try session.setActive(true)
+        applyOutputPort()
 
         if capture {
             let input = engine.inputNode
+            // The phone's own noise removal, echo cancellation and gain control; if it can't start, the plain microphone is used
+            if noiseRemoval { try? input.setVoiceProcessingEnabled(true) }
             let inFormat = input.outputFormat(forBus: 0)
             try configureCapture(inputFormat: inFormat)
             input.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
@@ -104,6 +134,28 @@ final class VoiceEngine {
         try engine.start()
         running = true
         watchAudioChanges()
+    }
+
+    /// Without headphones: the loudspeaker (media, call) or the earpiece (at your ear), whatever is connected.
+    func applyOutputPort() {
+        let session = AVAudioSession.sharedInstance()
+        guard session.category == .playAndRecord else { return }
+        let connected = session.currentRoute.outputs.contains {
+            [.headphones, .bluetoothA2DP, .bluetoothHFP, .bluetoothLE, .usbAudio, .airPlay].contains($0.portType)
+        }
+        if connected && useHeadphones { try? session.overrideOutputAudioPort(.none); return }
+        try? session.overrideOutputAudioPort(playbackMode == .ear ? .none : .speaker)
+    }
+
+    /// A new mode takes effect at once while a call is on.
+    func changePlayback(mode: PlaybackMode, headphones: Bool, noise: Bool) {
+        let changed = mode != playbackMode || headphones != useHeadphones || noise != noiseRemoval
+        playbackMode = mode; useHeadphones = headphones; noiseRemoval = noise
+        guard changed, running, !engine.isInManualRenderingMode else { return }
+        let setup = Self.sessionSetup(mode: mode, capture: tapped || mode == .ear, headphones: headphones, noiseRemoval: noise)
+        let session = AVAudioSession.sharedInstance()
+        try? session.setCategory(setup.0, mode: setup.1, options: setup.2)
+        applyOutputPort()
     }
 
     // MARK: Phone calls, headphones, Siri
@@ -141,6 +193,7 @@ final class VoiceEngine {
     func recover() {
         guard running else { return }
         try? AVAudioSession.sharedInstance().setActive(true)
+        applyOutputPort()
         // A new microphone (headphones, Bluetooth) can have another sample rate; a tap made for the old one would crash
         if tapped {
             engine.inputNode.removeTap(onBus: 0)

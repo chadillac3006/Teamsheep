@@ -16,14 +16,14 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | todo | |
 | Stream quality, frame rate, bitrate, viewer limit | done | |
 | Stream privacy, server connection mode | todo | values not known |
-| Screen share with phone audio (1.3) | todo | ReplayKit can give app audio |
+| Screen share with phone audio (1.3) | todo | needs custom RTCAudioDevice; not safe untested |
 | Resizable stream view / floating picture (1.3) | todo | |
 | Channel file browser (1.4) | done | |
 | Files through S3 storage (1.11) | done | |
 | Pictures in chat | done | |
 | Sound notifications, 39 events (1.9) | partial | 13 events, no sound packs |
 | Mute during calls, streams pause (1.4) | partial | mic mute done, stream pause todo |
-| Playback mode: Media / Phone call / At your ear (1.8) | todo | |
+| Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
 | Loudspeaker or earpiece (1.7) | todo | |
 | Settings in sections (1.11), settings search | partial | tabs done, search todo |
 | Buttons at the bottom (1.3), header placement (1.11) | partial | bottom done |
@@ -43,7 +43,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Search people and channels (1.11) | todo | |
 | Debug log for bug reports (1.6) | todo | |
 | Connection info others see: ping, loss, bandwidth (1.11) | todo | |
-| RNNoise noise removal (1.6) | todo | big, optional |
+| RNNoise noise removal (1.6) | partial | test15: phone noise removal; RNNoise itself todo |
 | 11+ languages (1.3 to 1.9) | todo | English only |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |
 | Android 10/11 and headset crash fixes (1.9.1, 1.11.1) | n/a | Android-only; the iPhone audio code has its own recovery tests |
