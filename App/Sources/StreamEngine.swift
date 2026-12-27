@@ -33,6 +33,39 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         return RTCPeerConnectionFactory(encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory())
     }()
 
+    /// The phone's sound for screen shares: its own factory, whose sound card is fed by the broadcast extension.
+    /// Watching and camera shares keep the plain factory above, so nothing about them changes.
+    static let audioDevice = AppAudioDevice()
+    static let shareFactory: RTCPeerConnectionFactory = {
+        _ = factory   // SSL and the audio session settings first
+        return RTCPeerConnectionFactory(encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory(),
+                                        audioDevice: audioDevice)
+    }()
+
+    /// The factory this share's pieces come from, and its sound (nil: no sound line carries anything).
+    private var shareFactory = StreamEngine.factory
+    private var shareSound: RTCAudioTrack?
+    var sharesSound: Bool { shareSound != nil }
+    var watchAudioTrack: RTCAudioTrack? { watch?.audio }
+
+    /// How many bytes of sound have been sent to the viewers so far (for the tests and the share's own check).
+    func soundBytesSent(_ done: @escaping (Int) -> Void) {
+        let pcs = viewers.values.map { $0.pc }
+        guard !pcs.isEmpty else { return done(0) }
+        var total = 0, left = pcs.count
+        for pc in pcs {
+            pc.statistics { report in
+                for stat in report.statistics.values where stat.type == "outbound-rtp" && (stat.values["kind"] as? String) == "audio" {
+                    total += (stat.values["bytesSent"] as? NSNumber)?.intValue ?? 0
+                }
+                DispatchQueue.main.async {
+                    left -= 1
+                    if left == 0 { done(total) }
+                }
+            }
+        }
+    }
+
     private final class Watch {
         let streamerId: Int
         var streamId: String?
@@ -121,17 +154,31 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 
     /// Gets ready to share: listens for the broadcast extension; the stream is announced once its first picture arrives.
     /// [listen] false (tests): no socket; pictures come from `shareFrame`.
-    func prepareShare(name: String, listen: Bool = true) {
+    /// [sound]: with the phone's sound (default: as the share options say, and only for a real share).
+    func prepareShare(name: String, listen: Bool = true, sound: Bool? = nil) {
         guard !sharing else { return }
         shareName = name
         shareKind = .screen
         cameraOn = false
         sourceShortSide = 0
-        let source = StreamEngine.factory.videoSource(forScreenCast: true)
+        let withSound = sound ?? (options.shareAudio && listen)
+        shareFactory = withSound ? StreamEngine.shareFactory : StreamEngine.factory
+        let source = shareFactory.videoSource(forScreenCast: true)
         let capturer = RTCVideoCapturer(delegate: source)
         shareSource = source
         shareCapturer = capturer
-        shareTrack = StreamEngine.factory.videoTrack(with: source, trackId: "share")
+        shareTrack = shareFactory.videoTrack(with: source, trackId: "share")
+        if withSound {
+            // The phone's own sound is music and games, not a voice: WebRTC's echo, noise and gain processing would spoil it
+            let off = ["false"]
+            var c = [String: String]()
+            for k in ["googEchoCancellation", "googAutoGainControl", "googNoiseSuppression", "googHighpassFilter",
+                      "echoCancellation", "autoGainControl", "noiseSuppression"] { c[k] = off[0] }
+            let src = shareFactory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: c))
+            shareSound = shareFactory.audioTrack(with: src, trackId: "shareaudio")
+            StreamEngine.audioDevice.feed.clear()
+            receiver.onAudio = { samples, rate in StreamEngine.audioDevice.feed.push(samples, rate: rate) }
+        }
         if listen {
             receiver.onConnected = { [weak self] in DispatchQueue.main.async { self?.shareNote = "Starting…" } }
             receiver.onFrame = { [weak self] buffer in self?.shareFrame(buffer) }
@@ -240,7 +287,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     private func announceShare() {
         guard sharing, shareId == nil else { return }
         sharePending = true
-        send?(Streams.setup(name: shareName, kind: shareKind, bitrateKbps: shareBitrateKbps, audio: false, viewerLimit: options.viewerLimit, returnCode: rc("setup")))
+        send?(Streams.setup(name: shareName, kind: shareKind, bitrateKbps: shareBitrateKbps, audio: shareSound != nil, viewerLimit: options.viewerLimit, returnCode: rc("setup")))
         shareNote = "Starting…"
     }
 
@@ -251,7 +298,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     }
 
     private func endShare() {
-        receiver.onFrame = nil; receiver.onEnded = nil; receiver.onConnected = nil
+        receiver.onFrame = nil; receiver.onEnded = nil; receiver.onConnected = nil; receiver.onAudio = nil
         receiver.stop()
         viewers.values.forEach { $0.pc.close() }
         viewers.removeAll()
@@ -262,6 +309,8 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cameraCapturer = nil
         cameraOn = false
         shareTrack = nil; shareSource = nil; shareCapturer = nil
+        shareSound = nil
+        shareFactory = StreamEngine.factory
         sharing = false
         shareLive = false
         viewerCount = 0
@@ -274,7 +323,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         config.sdpSemantics = .unifiedPlan
         config.continualGatheringPolicy = .gatherContinually
         let delegate = ViewerDelegate(self, clid)
-        guard let pc = StreamEngine.factory.peerConnection(with: config, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: delegate) else { return }
+        guard let pc = shareFactory.peerConnection(with: config, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: delegate) else { return }
         let v = Viewer(id: clid, pc: pc)
         viewers[clid] = v
         delegates[clid] = delegate
@@ -285,7 +334,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         guard let video = pc.addTransceiver(with: track, init: videoInit) else { dropViewer(clid); return }
         // H.264 first (what the TeamSpeak app prefers)
         let order = ["h264", "vp8", "vp9", "av1"]
-        let caps = StreamEngine.factory.rtpSenderCapabilities(forKind: kRTCMediaStreamTrackKindVideo).codecs
+        let caps = shareFactory.rtpSenderCapabilities(forKind: kRTCMediaStreamTrackKindVideo).codecs
         let sorted = caps.enumerated().sorted { a, b in
             let x = order.firstIndex(of: a.element.name.lowercased()) ?? order.count
             let y = order.firstIndex(of: b.element.name.lowercased()) ?? order.count
@@ -295,10 +344,16 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         // The sound line: the TeamSpeak app never answers an offer with video only. Ours sends nothing.
         let audioInit = RTCRtpTransceiverInit()
         audioInit.direction = .sendOnly
-        let quiet = RTCRtpEncodingParameters()
-        quiet.isActive = false
-        audioInit.sendEncodings = [quiet]
-        _ = pc.addTransceiver(of: .audio, init: audioInit)
+        if let sound = shareSound {
+            // The phone's sound (a screen share's), in the same stream as the picture
+            audioInit.streamIds = ["share"]
+            _ = pc.addTransceiver(with: sound, init: audioInit)
+        } else {
+            let quiet = RTCRtpEncodingParameters()
+            quiet.isActive = false
+            audioInit.sendEncodings = [quiet]
+            _ = pc.addTransceiver(of: .audio, init: audioInit)
+        }
 
         pc.offer(for: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)) { [weak self] sdp, error in
             DispatchQueue.main.async {
@@ -627,6 +682,18 @@ struct ShareOptions: Codable, Equatable {
     var fps = 30
     var bitrateKbps = 4000
     var viewerLimit = 0         // 0 = no limit
+    var shareAudio = true       // screen shares carry the phone's sound
+
+    init() {}
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = ShareOptions()
+        height = try c.decodeIfPresent(Int.self, forKey: .height) ?? d.height
+        fps = try c.decodeIfPresent(Int.self, forKey: .fps) ?? d.fps
+        bitrateKbps = try c.decodeIfPresent(Int.self, forKey: .bitrateKbps) ?? d.bitrateKbps
+        viewerLimit = try c.decodeIfPresent(Int.self, forKey: .viewerLimit) ?? d.viewerLimit
+        shareAudio = try c.decodeIfPresent(Bool.self, forKey: .shareAudio) ?? d.shareAudio
+    }
 
     static let heights = [480, 720, 1080, 1440, 0]
     static let rates = [5, 15, 30, 60]

@@ -6,6 +6,8 @@ import Darwin
 final class FrameReceiver {
     /// A picture arrived (on the receiving thread). The buffer is NV12.
     var onFrame: ((CVPixelBuffer) -> Void)?
+    /// Some of the phone's sound arrived: mono 16-bit samples at [rate] (on the receiving thread).
+    var onAudio: (([Int16], Int) -> Void)?
     /// The extension connected (first) or went away (second).
     var onConnected: (() -> Void)?
     var onEnded: (() -> Void)?
@@ -78,8 +80,18 @@ final class FrameReceiver {
         var poolSize = (w: 0, h: 0)
         var scratch = [UInt8]()
         while true {
-            guard header.withUnsafeMutableBytes({ FrameBridge.readAll(fd, $0.baseAddress!, 16) }),
-                  let h = FrameBridge.parseHeader(header) else { return }
+            guard header.withUnsafeMutableBytes({ FrameBridge.readAll(fd, $0.baseAddress!, 16) }) else { return }
+            if FrameBridge.isAudio(header) {
+                guard let a = FrameBridge.parseAudioHeader(header) else { return }
+                var raw = [UInt8](repeating: 0, count: a.count)
+                guard raw.withUnsafeMutableBytes({ FrameBridge.readAll(fd, $0.baseAddress!, a.count) }) else { return }
+                var samples = [Int16](repeating: 0, count: a.count / 2)
+                for i in 0..<samples.count { samples[i] = Int16(bitPattern: UInt16(raw[2 * i]) | UInt16(raw[2 * i + 1]) << 8) }
+                if a.channels == 2 { samples = stride(from: 0, to: samples.count - 1, by: 2).map { Int16((Int32(samples[$0]) + Int32(samples[$0 + 1])) / 2) } }
+                onAudio?(samples, a.sampleRate)
+                continue
+            }
+            guard let h = FrameBridge.parseHeader(header) else { return }
             if scratch.count < h.count { scratch = [UInt8](repeating: 0, count: h.count) }
             guard scratch.withUnsafeMutableBytes({ FrameBridge.readAll(fd, $0.baseAddress!, h.count) }) else { return }
             if pool == nil || poolSize != (h.width, h.height) {

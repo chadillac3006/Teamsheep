@@ -4,6 +4,11 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test16
+- New: screen shares carry the phone's sound (Share your screen, "Share the phone's sound", on by default). The broadcast extension sends what apps play to Teamsheep, which sends it with the picture over its own WebRTC audio device (WebRTC's echo, noise and gain processing are switched off for it: it is music and games, not a voice). Your microphone and the channel's voices are not included. Camera shares and watching use the same audio path as before.
+- Tested in the simulator: a full share-and-watch loopback with a tone fed through the extension's road; the sound leaves in the stream (WebRTC's own byte count) and reaches the viewer as a sound track. Resampling, mix-down and packet format have unit tests.
+- Device-only: whether ReplayKit actually delivers app sound to the extension on a real iPhone, how it sounds, and whether the TeamSpeak apps play it. If the share breaks, turn "Share the phone's sound" off.
+
 ## v0.3.0-test15
 - New: playback mode (Settings, Playback): Media (loudspeaker, follows the volume buttons), Phone call (loudspeaker with echo cancellation) or At your ear (earpiece), plus "Use connected headphones" (off: always the phone's own speaker). Changes apply at once during a call. This is the iPhone version of PocketTS's playback mode choice.
 - New: Remove background noise (Settings, Capture): turns on the phone's own noise removal, echo cancellation and gain control for the microphone (takes effect on the next connect). PocketTS's separate AI noise removal (RNNoise) is not in this build.

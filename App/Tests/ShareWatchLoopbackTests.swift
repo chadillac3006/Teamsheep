@@ -113,4 +113,53 @@ final class ShareWatchLoopbackTests: XCTestCase {
         }
         server.sharer.stopShare()
     }
+
+    /// A screen share with the phone's sound: the sound card is fed what the extension would send, and the sound must
+    /// leave in the stream (WebRTC's own count of audio bytes sent) and reach the viewer as a sound track.
+    func testAScreenShareCarriesThePhoneSound() throws {
+        let server = FakeServer()
+        server.sharer.prepareShare(name: "Test screen", listen: false, sound: true)
+        XCTAssertTrue(server.sharer.sharesSound)
+        var step = 0
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            step += 1
+            server.sharer.shareFrame(makeNV12(width: 640, height: 360, step: step))
+        }
+        // 20 ms of a 440 Hz tone at 44.1 kHz every 20 ms, as the extension would send it
+        var phase = 0.0
+        let tone = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+            let piece = (0..<882).map { _ -> Int16 in phase += 2 * .pi * 440 / 44100; return Int16(sin(phase) * 9000) }
+            StreamEngine.audioDevice.feed.push(piece, rate: 44100)
+        }
+        defer { timer.invalidate(); tone.invalidate() }
+        XCTAssertTrue(waitUntil(10) { server.sharer.shareLive }, "the server never started our stream; saw \(server.seen)")
+
+        server.watcher.watch(streamerId: 1, streamId: server.streamId)
+        XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil }, "no video track arrived; saw \(server.seen)")
+        XCTAssertTrue(waitUntil(30) { server.watcher.watchAudioTrack != nil }, "no sound track arrived at the viewer")
+
+        let device = StreamEngine.audioDevice
+        XCTAssertTrue(waitUntil(30) { device.isRecording }, "WebRTC never started the phone-sound device")
+        XCTAssertTrue(waitUntil(30) { device.realFrames > 20 }, "the device got \(device.realFrames) real pieces of \(device.delivered)")
+
+        var bytes = 0
+        let ok = waitUntil(30) {
+            var got: Int?
+            server.sharer.soundBytesSent { got = $0 }
+            _ = self.waitUntil(1) { got != nil }
+            bytes = got ?? 0
+            return bytes > 2000
+        }
+        XCTAssertTrue(ok, "only \(bytes) bytes of sound were sent; device delivered \(device.delivered), real \(device.realFrames)")
+        let offer = server.sharer.debugOffer ?? ""
+        let audioPart = offer.components(separatedBy: "m=audio").last ?? ""
+        XCTAssertTrue(audioPart.contains("a=sendonly"), "the sound line isn't send-only")
+        XCTAssertTrue(audioPart.lowercased().contains("opus"))
+        print("LOOPBACK-SOUND bytes=\(bytes) delivered=\(device.delivered) real=\(device.realFrames)")
+
+        server.watcher.stopWatching()
+        server.sharer.stopShare()
+        XCTAssertFalse(server.sharer.sharing)
+        XCTAssertFalse(server.sharer.sharesSound)
+    }
 }

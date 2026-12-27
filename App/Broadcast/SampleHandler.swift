@@ -29,6 +29,15 @@ final class SampleHandler: RPBroadcastSampleHandler {
     }
 
     override func processSampleBuffer(_ sampleBuffer: CMSampleBuffer, with sampleBufferType: RPSampleBufferType) {
+        if sampleBufferType == .audioApp, fd >= 0 {
+            // The phone's own sound (the microphone's isn't sent: the app has its own for talking)
+            guard let bytes = AppAudioPacket.packet(from: sampleBuffer) else { return }
+            if !bytes.withUnsafeBytes({ FrameBridge.writeAll(fd, $0) }) {
+                close(fd); fd = -1
+                finishBroadcastWithError(NSError(domain: "Teamsheep", code: 2, userInfo: [NSLocalizedDescriptionKey: "Sharing has stopped."]))
+            }
+            return
+        }
         guard sampleBufferType == .video, fd >= 0, let source = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         let now = CACurrentMediaTime()
         if now - lastSent < minInterval { return }

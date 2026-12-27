@@ -10,6 +10,33 @@ enum FrameBridge {
     static let magic: UInt32 = 0x3146_5354 // "TSF1"
     static let maxBytes = 1280 * 1280 * 3 / 2 * 2
 
+    /// The phone's own sound (what apps play while the screen is shared) travels the same road: a 16-byte header
+    /// ("TSA1", sample rate, channels, byte count) and then 16-bit samples (interleaved when more than one channel).
+    static let audioMagic: UInt32 = 0x3141_5354 // "TSA1"
+    static let maxAudioBytes = 1 << 18
+
+    static func audioHeader(sampleRate: Int, channels: Int, count: Int) -> [UInt8] {
+        var out = [UInt8]()
+        for v in [audioMagic, UInt32(sampleRate), UInt32(channels), UInt32(count)] {
+            out += [UInt8(v & 0xff), UInt8((v >> 8) & 0xff), UInt8((v >> 16) & 0xff), UInt8((v >> 24) & 0xff)]
+        }
+        return out
+    }
+
+    static func parseAudioHeader(_ b: [UInt8]) -> (sampleRate: Int, channels: Int, count: Int)? {
+        guard b.count == 16 else { return nil }
+        func u(_ i: Int) -> UInt32 { UInt32(b[i]) | UInt32(b[i + 1]) << 8 | UInt32(b[i + 2]) << 16 | UInt32(b[i + 3]) << 24 }
+        guard u(0) == audioMagic else { return nil }
+        let rate = Int(u(4)), ch = Int(u(8)), n = Int(u(12))
+        guard rate >= 8000, rate <= 192000, ch >= 1, ch <= 2, n > 0, n <= maxAudioBytes, n % (2 * ch) == 0 else { return nil }
+        return (rate, ch, n)
+    }
+
+    /// Whether the 16 bytes begin a sound packet (rather than a picture).
+    static func isAudio(_ b: [UInt8]) -> Bool {
+        b.count >= 4 && UInt32(b[0]) | UInt32(b[1]) << 8 | UInt32(b[2]) << 16 | UInt32(b[3]) << 24 == audioMagic
+    }
+
     static func header(width: Int, height: Int, count: Int) -> [UInt8] {
         var out = [UInt8]()
         for v in [magic, UInt32(width), UInt32(height), UInt32(count)] {

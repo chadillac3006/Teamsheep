@@ -64,6 +64,19 @@ struct ShareSheet: View {
                             Text(options.viewerLimit == 0 ? "None" : "\(options.viewerLimit)").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title).frame(minWidth: 50)
                             stepButton("plus") { options.viewerLimit = min(99, options.viewerLimit + 1) }
                         }
+                        if what == .screen {
+                            Button(action: { options.shareAudio.toggle() }) {
+                                HStack(spacing: 14) {
+                                    Image(systemName: options.shareAudio ? "checkmark.square.fill" : "square")
+                                        .font(.system(size: 26)).foregroundColor(options.shareAudio ? Ts.accent : Ts.muted)
+                                    Text("Share the phone's sound").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+                                    Spacer()
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Text("What apps play on the phone goes to the viewers with the picture. Your microphone and the channel's voices are not included.")
+                                .font(.system(size: 13)).foregroundColor(Ts.muted)
+                        }
                         heading("Privacy")
                         segmented(["Public", "Contacts", "Private"], selected: 0, disabled: [1, 2]) { _ in }
                         heading("Connection mode")

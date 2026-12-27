@@ -110,3 +110,70 @@ final class PlaybackModeTests: XCTestCase {
         XCTAssertEqual(r.playbackMode, .ear)
     }
 }
+
+final class PhoneSoundTests: XCTestCase {
+    func testAudioPacketRoundTrip() {
+        let samples: [Int16] = [0, 1000, -1000, 32767, -32768, 5]
+        let bytes = AppAudioPacket.packet(samples, sampleRate: 44100)
+        XCTAssertTrue(FrameBridge.isAudio(Array(bytes.prefix(16))))
+        let h = FrameBridge.parseAudioHeader(Array(bytes.prefix(16)))
+        XCTAssertEqual(h?.sampleRate, 44100)
+        XCTAssertEqual(h?.count, 12)
+        XCTAssertNil(FrameBridge.parseHeader(Array(bytes.prefix(16))))
+        XCTAssertNil(FrameBridge.parseAudioHeader(FrameBridge.header(width: 640, height: 360, count: 640 * 360 * 3 / 2)))
+        let back = stride(from: 16, to: bytes.count, by: 2).map { Int16(bitPattern: UInt16(bytes[$0]) | UInt16(bytes[$0 + 1]) << 8) }
+        XCTAssertEqual(back, samples)
+    }
+
+    func testMixdown() {
+        let a: [Float] = [0.5, -0.5, 1], b: [Float] = [0.5, 0.5, 1]
+        let out = a.withUnsafeBufferPointer { pa in b.withUnsafeBufferPointer { pb in
+            AppAudioPacket.mono(floats: [pa.baseAddress!, pb.baseAddress!], frames: 3) } }
+        XCTAssertEqual(out[0], Int16(0.5 * 32767)); XCTAssertEqual(out[1], 0); XCTAssertEqual(out[2], 32767)
+        let il: [Int16] = [100, 300, -100, -300]
+        let m = il.withUnsafeBufferPointer { AppAudioPacket.mono(interleavedInt16: $0.baseAddress!, channels: 2, frames: 2) }
+        XCTAssertEqual(m, [200, -200])
+    }
+
+    func testFeedResamples441To48() {
+        let feed = AudioFeed()
+        // One second of a 440 Hz tone at 44.1 kHz
+        let tone = (0..<44100).map { Int16(sin(Double($0) * 2 * .pi * 440 / 44100) * 10000) }
+        feed.push(Array(tone.prefix(22050)), rate: 44100)
+        feed.push(Array(tone.suffix(22050)), rate: 44100)
+        // The queue keeps at most half a second, so what arrives is at most 24000 samples; the length follows the ratio
+        XCTAssertLessThanOrEqual(feed.queued, 24000)
+        let feed2 = AudioFeed()
+        feed2.push(Array(tone.prefix(11025)), rate: 44100)
+        XCTAssertEqual(Double(feed2.queued), 11025 * 48000.0 / 44100.0, accuracy: 3)
+        // Silence when short, and the count of real samples is reported
+        var out = [Int16](repeating: 7, count: 480)
+        let real = out.withUnsafeMutableBufferPointer { feed2.pull(into: $0.baseAddress!, frames: 480) }
+        XCTAssertEqual(real, 480)
+        let empty = AudioFeed()
+        let none = out.withUnsafeMutableBufferPointer { empty.pull(into: $0.baseAddress!, frames: 480) }
+        XCTAssertEqual(none, 0)
+        XCTAssertTrue(out.allSatisfy { $0 == 0 })
+    }
+
+    func testFeedKeepsToneContinuousAcrossPieces() {
+        // Pushed in uneven pieces, the tone must have no jumps (a click would mean the resampler lost its place)
+        let feed = AudioFeed()
+        let tone = (0..<44100).map { Int16(sin(Double($0) * 2 * .pi * 300 / 44100) * 8000) }
+        var at = 0
+        for size in [441, 700, 123, 1000, 333, 2048] { feed.push(Array(tone[at..<(at + size)]), rate: 44100); at += size }
+        var out = [Int16](repeating: 0, count: feed.queued)
+        let n = out.count
+        _ = out.withUnsafeMutableBufferPointer { feed.pull(into: $0.baseAddress!, frames: n) }
+        var biggest = 0
+        for i in 1..<n { biggest = max(biggest, abs(Int(out[i]) - Int(out[i - 1]))) }
+        // A 300 Hz tone at 8000 changes by at most 2*pi*300/48000*8000 = about 315 per sample
+        XCTAssertLessThan(biggest, 400, "a jump of \(biggest) between neighbouring samples")
+    }
+
+    func testShareOptionsKeepOlderSaves() throws {
+        let v = try JSONDecoder().decode(ShareOptions.self, from: Data("{\"height\":1080,\"fps\":60,\"bitrateKbps\":5000,\"viewerLimit\":2}".utf8))
+        XCTAssertEqual(v.height, 1080)
+        XCTAssertTrue(v.shareAudio)
+    }
+}

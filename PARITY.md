@@ -16,7 +16,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | todo | |
 | Stream quality, frame rate, bitrate, viewer limit | done | |
 | Stream privacy, server connection mode | todo | values not known |
-| Screen share with phone audio (1.3) | todo | needs custom RTCAudioDevice; not safe untested |
+| Screen share with phone audio (1.3) | done | test16: own audio device, simulator-tested loopback; real ReplayKit sound device-only |
 | Resizable stream view / floating picture (1.3) | todo | |
 | Channel file browser (1.4) | done | |
 | Files through S3 storage (1.11) | done | |
