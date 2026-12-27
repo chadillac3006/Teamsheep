@@ -162,7 +162,7 @@ struct ConnectView: View {
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Ts.buttonBorder, lineWidth: 1))
         .overlay(
             Text(label).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.muted)
-                .padding(.horizontal, 6).background(Ts.header)
+                .padding(.horizontal, 6).background(Ts.panel)
                 .offset(x: 12, y: -10),
             alignment: .topLeading)
     }
