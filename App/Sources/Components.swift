@@ -83,6 +83,7 @@ struct ControlsBar: View {
     @EnvironmentObject var session: Session
     @ObservedObject var streams: StreamEngine
     @State private var box = PickerBox()
+    @State private var sheet: ShareSheet.What?
 
     var body: some View {
         VStack(spacing: 8) {
@@ -102,7 +103,7 @@ struct ControlsBar: View {
                                 tint: session.deafened ? .white : Ts.text)
                 }
                 Spacer()
-                Button(action: share) {
+                Button(action: { share() }) {
                     RoundButton(icon: "rectangle.on.rectangle", label: "Share my screen",
                                 fill: streams.sharing ? Ts.share : Ts.button,
                                 border: streams.sharing ? Ts.share : Ts.buttonBorder,
@@ -129,6 +130,9 @@ struct ControlsBar: View {
             .padding(12)
             .tsCard()
             .overlay(BroadcastPicker(box: box).frame(width: 1, height: 1).opacity(0.02), alignment: .bottomTrailing)
+            .sheet(item: $sheet) { what in
+                ShareSheet(what: what, options: $streams.options) { w, front in start(w, front: front) }
+            }
             if !session.whisperList.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "ear.fill").foregroundColor(Ts.whisper)
@@ -152,16 +156,16 @@ struct ControlsBar: View {
     }
 
     private func camera() {
-        if streams.sharing {
-            streams.stopShare(note: "Sharing stopped")
-        } else {
-            session.prepareCamera()
-        }
+        if streams.sharing { streams.stopShare(note: "Sharing stopped") } else { sheet = .camera }
     }
 
     private func share() {
-        if streams.sharing {
-            streams.stopShare(note: "Sharing stopped")
+        if streams.sharing { streams.stopShare(note: "Sharing stopped") } else { sheet = .screen }
+    }
+
+    private func start(_ what: ShareSheet.What, front: Bool) {
+        if what == .camera {
+            session.prepareCamera(front: front)
         } else {
             session.prepareShare()
             if streams.sharing { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { box.open() } }

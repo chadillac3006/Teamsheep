@@ -70,9 +70,11 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     private var shareName = "Screen"
     private var shareKind: Streams.Kind = .screen
     private var cameraCapturer: RTCCameraVideoCapturer?
+    @Published var options = ShareOptions.load() { didSet { options.save() } }
     @Published var cameraOn = false
     @Published var cameraFront = true
-    private let shareBitrateKbps = 4000
+    private var shareBitrateKbps: Int { options.bitrateKbps }
+    private var sourceShortSide = 0
     private var counter = 0
     private func rc(_ what: String) -> String { counter += 1; return "stream-\(what)-\(counter)" }
 
@@ -124,6 +126,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         shareName = name
         shareKind = .screen
         cameraOn = false
+        sourceShortSide = 0
         let source = StreamEngine.factory.videoSource(forScreenCast: true)
         let capturer = RTCVideoCapturer(delegate: source)
         shareSource = source
@@ -151,6 +154,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                                   timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000))
         source.capturer(capturer, didCapture: frame)
         framesShared += 1
+        if framesShared == 1 { sourceShortSide = min(CVPixelBufferGetWidth(buffer), CVPixelBufferGetHeight(buffer)) }
         if !announced {
             announced = true
             DispatchQueue.main.async { self.announceShare() }
@@ -199,15 +203,17 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             stopShare(note: "No camera found")
             return
         }
-        // about 720p at up to 30 fps
+        // the format closest to the chosen quality (Source: the largest)
+        let target = options.height == 0 ? 4320 : options.height
         let formats = RTCCameraVideoCapturer.supportedFormats(for: device)
         let best = formats.min { a, b in
             let da = CMVideoFormatDescriptionGetDimensions(a.formatDescription)
             let db = CMVideoFormatDescriptionGetDimensions(b.formatDescription)
-            return abs(Int(da.width) - 1280) < abs(Int(db.width) - 1280)
+            return abs(Int(da.height) - target) < abs(Int(db.height) - target)
         }
         guard let format = best else { stopShare(note: "The camera can't be used"); return }
-        let fps = min(30, Int(format.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 30))
+        let maxFps = Int(format.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 30)
+        let fps = max(1, min(options.fps, maxFps))
         cap.startCapture(with: device, format: format, fps: fps) { [weak self] error in
             DispatchQueue.main.async {
                 guard let self = self else { return }
@@ -234,7 +240,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     private func announceShare() {
         guard sharing, shareId == nil else { return }
         sharePending = true
-        send?(Streams.setup(name: shareName, kind: shareKind, bitrateKbps: shareBitrateKbps, audio: false, returnCode: rc("setup")))
+        send?(Streams.setup(name: shareName, kind: shareKind, bitrateKbps: shareBitrateKbps, audio: false, viewerLimit: options.viewerLimit, returnCode: rc("setup")))
         shareNote = "Starting…"
     }
 
@@ -323,7 +329,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             let p = t.sender.parameters
             for e in p.encodings {
                 e.maxBitrateBps = NSNumber(value: shareBitrateKbps * 1000)
-                e.maxFramerate = NSNumber(value: 24)
+                e.maxFramerate = NSNumber(value: options.fps)
+                if options.height > 0, sourceShortSide > options.height {
+                    e.scaleResolutionDownBy = NSNumber(value: Double(sourceShortSide) / Double(options.height))
+                }
             }
             t.sender.parameters = p
         }
@@ -609,4 +618,30 @@ final class ViewerDelegate: NSObject, RTCPeerConnectionDelegate {
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
     func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
     func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {}
+}
+
+
+/// How a share is sent (the PC app's Go Live settings). Kept on the phone.
+struct ShareOptions: Codable, Equatable {
+    var height = 720            // 0 = as captured
+    var fps = 30
+    var bitrateKbps = 4000
+    var viewerLimit = 0         // 0 = no limit
+
+    static let heights = [480, 720, 1080, 1440, 0]
+    static let rates = [5, 15, 30, 60]
+    private static let key = "shareOptions"
+
+    static func load(_ d: UserDefaults = .standard) -> ShareOptions {
+        guard let data = d.data(forKey: key), let v = try? JSONDecoder().decode(ShareOptions.self, from: data) else { return ShareOptions() }
+        return v
+    }
+    func save(_ d: UserDefaults = .standard) { if let data = try? JSONEncoder().encode(self) { d.set(data, forKey: Self.key) } }
+
+    /// A sensible bitrate for a picture size and rate.
+    static func suggestedKbps(height: Int, fps: Int) -> Int {
+        let base: Int
+        switch height { case 480: base = 1200; case 720: base = 2500; case 1080: base = 4500; case 1440: base = 7000; default: base = 6500 }
+        return fps >= 60 ? min(10000, Int(Double(base) * 1.5)) : (fps <= 15 ? max(500, base / 2) : base)
+    }
 }

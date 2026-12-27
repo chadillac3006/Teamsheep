@@ -30,7 +30,7 @@ public enum Streams {
     private static let lineBreaks = Rx.make("[\r\n]+")
 
     /// Our share: 1 camera, 2 screen; anyone may watch, peer to peer, no viewer limit.
-    public static func setup(name: String, kind: Kind, bitrateKbps: Int, audio: Bool, returnCode: String) -> String {
+    public static func setup(name: String, kind: Kind, bitrateKbps: Int, audio: Bool, viewerLimit: Int = 0, returnCode: String) -> String {
         var n = Rx.replace(lineBreaks, in: name, with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
         n = String(decoding: Array(n.utf16.prefix(64)), as: UTF16.self)
         if n.isEmpty { n = "Screen" }
@@ -39,7 +39,7 @@ public enum Streams {
             ("name", n),
             ("type", kind.rawValue),
             ("bitrate", min(10000, max(500, bitrateKbps))),
-            ("accessibility", 1), ("mode", 1), ("viewer_limit", 0),
+            ("accessibility", 1), ("mode", 1), ("viewer_limit", min(999, max(0, viewerLimit))),
             ("audio", audio ? 1 : 0),
             ("return_code", returnCode)
         )
