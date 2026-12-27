@@ -41,6 +41,18 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.inputs.tag || github.ref_name }}
         run: |
+          BUILD=$(grep -m1 CURRENT_PROJECT_VERSION App/project.yml | sed 's/[^0-9]//g')
+          {
+            echo "Unsigned test build: install it with AltStore or Sideloadly using your own Apple ID (see the README)."
+            echo "Nothing has been run on a real iPhone yet, so expect bugs. If you find one, say which version it was in."
+            echo
+            echo "**Version:** $TAG · build $BUILD · commit \`${GITHUB_SHA:0:7}\` (https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)"
+            echo
+            echo "## What changed"
+            awk -v tag="## $TAG" '$0==tag {on=1; next} /^## / {on=0} on' CHANGELOG.md
+            echo
+            echo "Earlier builds and their changes: [CHANGELOG.md](https://github.com/$GITHUB_REPOSITORY/blob/main/CHANGELOG.md)"
+          } > notes.md
+          if [ "$(awk -v tag="## $TAG" '$0==tag' CHANGELOG.md | wc -l)" = "0" ]; then echo "No changelog section for $TAG" >&2; exit 1; fi
           gh release create "$TAG" App/Teamsheep.ipa --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --prerelease --title "Teamsheep $TAG (test build)" \
-            --notes "First test build. Unsigned: install it with AltStore or Sideloadly using your own Apple ID (see the README). Expect bugs; nothing has been run on a real iPhone yet."
+            --prerelease --title "Teamsheep $TAG (test build)" --notes-file notes.md
