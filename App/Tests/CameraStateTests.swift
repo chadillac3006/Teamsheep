@@ -37,3 +37,22 @@ final class ShareOptionsTests: XCTestCase {
         XCTAssertGreaterThan(ShareOptions.suggestedKbps(height: 720, fps: 60), ShareOptions.suggestedKbps(height: 720, fps: 30))
     }
 }
+
+final class AvatarPrepTests: XCTestCase {
+    func testVersionsAreSmallSquareJpegs() {
+        let size = CGSize(width: 1200, height: 800)
+        let img = UIGraphicsImageRenderer(size: size).image { c in
+            UIColor.systemTeal.setFill(); c.fill(CGRect(origin: .zero, size: size))
+        }
+        let v = AvatarPicker.versions(of: img)
+        XCTAssertEqual(v.count, 4)
+        for d in v {
+            XCTAssertEqual(Array(d.prefix(3)), [0xff, 0xd8, 0xff])
+            XCTAssertLessThan(d.count, 200_000)
+        }
+        XCTAssertLessThanOrEqual(v.last!.count, v.first!.count)
+        let first = UIImage(data: v[0])!
+        XCTAssertEqual(first.size.width * first.scale, 320, accuracy: 1)
+        XCTAssertEqual(first.size.height * first.scale, 320, accuracy: 1)
+    }
+}

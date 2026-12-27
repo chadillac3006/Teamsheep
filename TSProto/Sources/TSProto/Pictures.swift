@@ -57,3 +57,8 @@ public enum Pictures {
         return nil
     }
 }
+
+extension Pictures {
+    /// Where a profile picture is uploaded to (the server's own files).
+    public static let avatarUploadName = "/avatar"
+}

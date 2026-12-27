@@ -135,6 +135,7 @@ struct SettingsView: View {
     @State private var level: Float = 0
     @State private var tab = Tab.general
     @State private var forgot = false
+    @State private var picking = false
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     enum Tab: String, CaseIterable { case general = "General", playback = "Playback", capture = "Capture", ui = "UI", advanced = "Advanced" }
@@ -185,6 +186,7 @@ struct SettingsView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .sheet(isPresented: $picking) { AvatarPicker { session.setAvatar($0) } }
         .onReceive(timer) { _ in level = session.micLevel }
     }
 
@@ -192,6 +194,20 @@ struct SettingsView: View {
 
     private var general: some View {
         Group {
+            heading("Profile picture")
+            HStack(spacing: 16) {
+                AvatarView(size: 88, client: session.ownClient)
+                Button(action: { picking = true }) {
+                    Text("Change").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.bright)
+                        .padding(.horizontal, 22).padding(.vertical, 14)
+                        .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                }
+                .buttonStyle(.plain)
+                if session.ownClient?.avatar.isEmpty == false {
+                    Button("Remove") { session.removeAvatar() }.foregroundColor(Ts.redText)
+                }
+            }
+            if !session.avatarStatus.isEmpty { Text(session.avatarStatus).font(.system(size: 13)).foregroundColor(Ts.muted) }
             check("Away", Binding(get: { session.away }, set: { session.setAway($0) }), "Shows you as away to the others.")
             check("Keep the screen on", $session.settings.keepScreenOn, "Keeps the screen from locking while you are connected. It always stays on while you share or watch.")
             about

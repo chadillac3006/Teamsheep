@@ -58,6 +58,59 @@ final class FileTransferTests: XCTestCase {
         XCTAssertEqual(gotKey, "KEY123")
     }
 
+    /// A one-shot TCP server that reads everything until the sender is done.
+    private func sink(onData: @escaping (Bytes) -> Void) -> Int {
+        let fd = socket(AF_INET, SOCK_STREAM, 0)
+        var one: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &one, socklen_t(MemoryLayout<Int32>.size))
+        var addr = sockaddr_in(); addr.sin_family = sa_family_t(AF_INET); addr.sin_addr.s_addr = inet_addr("127.0.0.1"); addr.sin_port = 0
+        withUnsafePointer(to: &addr) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { _ = Darwin.bind(fd, $0, socklen_t(MemoryLayout<sockaddr_in>.size)) } }
+        listen(fd, 1)
+        var bound = sockaddr_in(); var len = socklen_t(MemoryLayout<sockaddr_in>.size)
+        withUnsafeMutablePointer(to: &bound) { $0.withMemoryRebound(to: sockaddr.self, capacity: 1) { _ = getsockname(fd, $0, &len) } }
+        let port = Int(UInt16(bigEndian: bound.sin_port))
+        DispatchQueue.global().async {
+            let c = accept(fd, nil, nil)
+            var all = Bytes()
+            var buf = Bytes(repeating: 0, count: 4096)
+            while true {
+                let n = buf.withUnsafeMutableBytes { read(c, $0.baseAddress, 4096) }
+                if n <= 0 { break }
+                all.append(contentsOf: buf[0..<n])
+            }
+            onData(all)
+            close(c); close(fd)
+        }
+        return port
+    }
+
+    func testAnUploadSendsTheKeyThenTheBytes() throws {
+        let data = Bytes((0..<7000).map { UInt8($0 % 241) })
+        let got = DispatchSemaphore(value: 0)
+        var received = Bytes()
+        let port = sink { received = $0; got.signal() }
+        let host = FakeHost()
+        let ft = FileTransfer(host: host)
+        var request = ""
+        host.answer = { cmd in
+            request = cmd
+            ft.onCommand(try! Commands.parse("notifystartupload clientftfid=\(self.ftid(cmd)) serverftfid=4 ftkey=UPKEY port=\(port) size=0"))
+        }
+        try ft.upload(cid: 0, name: "/avatar", data: data, overwrite: true)
+        XCTAssertEqual(got.wait(timeout: .now() + 5), .success)
+        XCTAssertEqual(received, Array("UPKEY".utf8) + data)
+        XCTAssertTrue(request.hasPrefix("ftinitupload"))
+        XCTAssertTrue(request.contains("size=7000"), request)
+        XCTAssertTrue(request.contains("overwrite=1"), request)
+    }
+
+    func testARefusedUploadSaysWhy() {
+        let host = FakeHost()
+        let ft = FileTransfer(host: host)
+        host.answer = { cmd in ft.onCommand(try! Commands.parse("error id=2568 msg=insufficient\\sclient\\spermissions return_code=\(self.rc(cmd))")) }
+        XCTAssertThrowsError(try ft.upload(cid: 0, name: "/avatar", data: [1, 2, 3])) { XCTAssertEqual(($0 as? FileTransferError)?.code, 2568) }
+    }
+
     func testARefusedDownloadSaysWhy() {
         let host = FakeHost()
         let ft = FileTransfer(host: host)

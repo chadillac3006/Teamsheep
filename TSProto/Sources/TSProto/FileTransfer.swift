@@ -132,6 +132,24 @@ public final class FileTransfer {
         return out
     }
 
+    /// Uploads [data] as [name] (a full path) into channel [cid]'s files (channel 0: the server's own, e.g. "/avatar").
+    /// A name already there is refused unless [overwrite].
+    public func upload(cid: Int, name: String, data: Bytes, overwrite: Bool = false, cpw: String = "") throws {
+        slots.wait(); defer { slots.signal() }
+        let s = try start("ftinitupload",
+                          [("name", name), ("cid", cid), ("cpw", cpw), ("size", data.count), ("overwrite", overwrite ? 1 : 0), ("resume", 0)],
+                          started: "notifystartupload")
+        guard let address = host?.serverAddress else { throw FileTransferError("Not connected") }
+        let fd = try FileTransfer.connect(address, portOverride ?? s.port)
+        defer { close(fd) }
+        try FileTransfer.writeAll(fd, Array(s.key.utf8))
+        try FileTransfer.writeAll(fd, data)
+        shutdown(fd, SHUT_WR)
+        // the server closes its side once it has everything
+        var buf = Bytes(repeating: 0, count: 64)
+        while buf.withUnsafeMutableBytes({ read(fd, $0.baseAddress, 64) }) > 0 {}
+    }
+
     // MARK: Sockets
 
     private static func connect(_ host: String, _ port: Int) throws -> Int32 {

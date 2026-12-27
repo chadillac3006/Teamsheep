@@ -1,6 +1,7 @@
 import Foundation
 import SwiftUI
 import Network
+import CryptoKit
 import TSProto
 
 /// One connection to a server, as the screens see it. The model and chat are only touched on the main queue.
@@ -178,6 +179,38 @@ final class Session: ObservableObject {
 
     private func passwordKey(_ channelId: Int) -> String { "\(target?.address ?? "")#channel\(channelId)" }
     func savedChannelPassword(_ channelId: Int) -> String { RecentServers.password(for: passwordKey(channelId)) }
+    @Published var avatarStatus = ""
+    var ownClient: ServerModel.Client? { model.ownClient }
+
+    /// A new profile picture: uploaded as the server's /avatar, then everyone is told its MD5.
+    func setAvatar(_ versions: [Data]) {
+        guard let c = client, let ft = files, !versions.isEmpty else { return }
+        avatarStatus = "Uploading…"
+        DispatchQueue.global().async {
+            var status = "Couldn't set the picture"
+            for (i, data) in versions.enumerated() {
+                do {
+                    try ft.upload(cid: 0, name: Pictures.avatarUploadName, data: [UInt8](data), overwrite: true)
+                    let flag = Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined()
+                    c.sendCommand(Commands.build("clientupdate", ("client_flag_avatar", flag)))
+                    status = "Profile picture set"
+                    break
+                } catch let e as FileTransferError {
+                    // too big for this server: the next smaller one
+                    if i < versions.count - 1, e.code == 2565 { continue }
+                    status = e.code == 2568 ? "The server doesn't let you set a profile picture" : "Couldn't set the picture: \(e.message)"
+                    break
+                } catch { status = "Couldn't set the picture: \(error)"; break }
+            }
+            DispatchQueue.main.async { self.avatarStatus = status }
+        }
+    }
+
+    func removeAvatar() {
+        client?.sendCommand(Commands.build("clientupdate", ("client_flag_avatar", "")))
+        avatarStatus = "Profile picture removed"
+    }
+
     func forgetSavedPasswords() { RecentServers.forgetAllPasswords() }
     func saveChannelPassword(_ pw: String?, _ channelId: Int) { RecentServers.setPassword(pw, for: passwordKey(channelId)) }
 
