@@ -18,6 +18,15 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Only publish a commit whose tests passed
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ok=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$GITHUB_SHA&status=success" -q '.total_count')
+          if [ "${ok:-0}" = "0" ]; then
+            echo "The ci workflow has not passed on commit $GITHUB_SHA. Run it first (and fix what fails); a release is only built from a commit that passed." >&2
+            exit 1
+          fi
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate the Xcode project
@@ -46,7 +55,8 @@ jobs:
             echo "Unsigned test build: install it with AltStore or Sideloadly using your own Apple ID (see the README)."
             echo "Nothing has been run on a real iPhone yet, so expect bugs. If you find one, say which version it was in."
             echo
-            echo "**Version:** $TAG · build $BUILD · commit \`${GITHUB_SHA:0:7}\` (https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA)"
+            UP=$(grep -m1 '^Reviewed up to:' UPSTREAM.md | sed 's/.*: *//')
+            echo "**Version:** $TAG · build $BUILD · commit \`${GITHUB_SHA:0:7}\` (https://github.com/$GITHUB_REPOSITORY/commit/$GITHUB_SHA) · follows PocketTS $UP"
             echo
             echo "## What changed"
             awk -v tag="## $TAG" '$0==tag {on=1; next} /^## / {on=0} on' CHANGELOG.md

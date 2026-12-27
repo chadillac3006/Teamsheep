@@ -4,6 +4,11 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test14
+- New: servers that keep their files in S3 storage (a TeamSpeak 6 option): the file browser, avatars, icons and chat pictures now work on them too (ported from PocketTS 1.11, with its test cases). Servers that don't use S3 are unchanged.
+- Process: the release build refuses to run unless the tests passed on that exact commit. A daily check opens an issue here when PocketTS publishes a new release (UPSTREAM.md, PARITY.md say how far Teamsheep has caught up). Release notes now say which PocketTS version the build follows (v1.11.1).
+- Device-only: S3 downloads and uploads against a real storage (tested only with a made-up one).
+
 ## v0.3.0-test13
 - New: sound notifications (Settings, Playback): short tones for connect/disconnect, people joining or leaving your channel, channel and private messages, pokes, your own mute buttons and streams starting or stopping. Volume, and each group can be switched off.
 - New: mute during phone calls (Settings, General): your microphone is muted while a call has the audio and back on afterwards.

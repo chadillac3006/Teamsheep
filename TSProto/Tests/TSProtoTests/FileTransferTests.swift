@@ -5,6 +5,7 @@ import Foundation
 private final class FakeHost: FileTransferHost {
     var transfer: FileTransfer?
     var serverAddress: String? = "127.0.0.1"
+    var ownClientId = 7
     var port = 0
     var answer: ((String) -> Void)?
     func sendCommand(_ cmd: String) { DispatchQueue.global().async { self.answer?(cmd) } }
