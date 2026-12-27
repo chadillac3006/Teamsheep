@@ -41,7 +41,7 @@ private final class FakeServer: FileTransferHost {
 
     private func reply(_ name: String, _ p: (String, Any?)...) { ft.onCommand(try! Commands.parse(Commands.build(name, p))) }
     private func ok(_ rc: String?) { reply("error", ("id", 0), ("msg", "ok"), ("return_code", rc)) }
-    private func list(_ cid: String) -> [String] { storage.files.keys.filter { $0.hasPrefix(cid + ":") }.map { String($0.drop(cid.count + 1)) } }
+    private func list(_ cid: String) -> [String] { storage.files.keys.filter { $0.hasPrefix(cid + ":") }.map { String($0.dropFirst(cid.count + 1)) } }
 
     func handle(_ raw: String) {
         let c = try! Commands.parse(raw)
