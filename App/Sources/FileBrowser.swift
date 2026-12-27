@@ -25,7 +25,7 @@ final class FileBrowserModel: ObservableObject {
 
     static func join(_ folder: String, _ name: String) -> String { (folder == "/" ? "" : folder) + "/" + name }
 
-    private func work(_ what: String? = nil, _ job: @escaping (FileTransfer, String) throws -> Void, then: (() -> Void)? = nil) {
+    private func work(_ job: @escaping (FileTransfer, String) throws -> Void, then: (() -> Void)? = nil) {
         guard let ft = ft else { message = "Not connected"; return }
         let pw = cpw
         loading = true
