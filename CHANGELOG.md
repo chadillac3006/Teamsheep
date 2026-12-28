@@ -4,6 +4,11 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test24
+- New: AI noise removal (Settings, Capture): RNNoise, the same trained noise remover PocketTS uses, cleans the microphone 10 ms at a time before it is sent, on top of the phone's own removal. Works at once. It is downloaded and checked against its SHA-256 when the app is built (not stored in this repository); its licence is in THIRD-PARTY.md and shown under About.
+- Tested in CI: it removes steady hiss, leaves silence silent and part-pieces for the next call. Device-only: how it sounds on a real voice, and battery use.
+- Building the app yourself now needs `scripts/fetch-rnnoise.sh` run once first (CI and the release build do it).
+
 ## v0.3.0-test23
 - New: the line to the server in the channel list header: the round trip of the keep-alive ping in milliseconds and the share of recent pings (last 30 seconds) that went unanswered, green, amber or red. This is what your phone measures to the server; what other people see of your connection (the server's own report) is not in yet.
 - Tested in CI: the text and colours of the display. Device-only: real values on a real network.

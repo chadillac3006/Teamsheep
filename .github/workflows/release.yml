@@ -27,6 +27,8 @@ jobs:
             echo "The ci workflow has not passed on commit $GITHUB_SHA. Run it first (and fix what fails); a release is only built from a commit that passed." >&2
             exit 1
           fi
+      - name: Fetch RNNoise (checked against its SHA-256)
+        run: ./scripts/fetch-rnnoise.sh
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate the Xcode project

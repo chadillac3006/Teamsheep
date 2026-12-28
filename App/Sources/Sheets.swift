@@ -312,6 +312,7 @@ struct SettingsView: View {
             }
             Slider(value: Binding(get: { Double(session.settings.micVolume) }, set: { session.settings.micVolume = Float($0) }), in: 0...3, step: 0.05).tint(Ts.accent)
             check("Remove background noise", $session.settings.noiseRemoval, "The phone's own noise removal, echo cancellation and gain control on the microphone. Takes effect the next time you connect.")
+            check("AI noise removal", $session.settings.aiNoiseRemoval, "RNNoise, a trained noise remover, cleans the microphone on top of the phone's own removal: keyboards, fans, traffic. It uses some battery and can take the edge off a very quiet voice. Works at once.")
             heading("Activation")
             radio("Voice activation", .voice)
             radio("Push-to-talk", .push)
@@ -403,6 +404,8 @@ struct SettingsView: View {
             heading("About")
             Text("Teamsheep \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
                 .font(.system(size: 14)).foregroundColor(Ts.text)
+            Text("Includes RNNoise by Xiph.Org (BSD licence) for the AI noise removal.")
+                .font(.system(size: 13)).foregroundColor(Ts.muted)
             Text("A TeamSpeak 6 client for iPhone, based on PocketTS by KorppuJauho. Free software, GPL-3.0.")
                 .font(.system(size: 13)).foregroundColor(Ts.muted)
         }

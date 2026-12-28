@@ -19,6 +19,16 @@ final class VoiceEngine {
     private var encoder: Opus.Encoder?
     private var converter: AVAudioConverter?
     private var pending = [Int16]()
+    private var cleaned = 0               // how much of `pending` the noise removal has been through
+    private var denoiser: NoiseRemover?
+    /// RNNoise on the microphone (in addition to the phone's own noise removal).
+    var aiNoiseRemoval = false {
+        didSet {
+            guard aiNoiseRemoval != oldValue else { return }
+            lock.lock(); denoiser = aiNoiseRemoval ? NoiseRemover() : nil; cleaned = 0; lock.unlock()
+            DebugLog.shared.add("AI noise removal \(aiNoiseRemoval ? (denoiser == nil ? "couldn't start" : "on") : "off")")
+        }
+    }
     private let lock = NSLock()
     private var wasTransmitting = false
 
@@ -201,7 +211,7 @@ final class VoiceEngine {
         if tapped {
             engine.inputNode.removeTap(onBus: 0)
             let inFormat = engine.inputNode.outputFormat(forBus: 0)
-            lock.lock(); pending.removeAll(); lock.unlock()
+            lock.lock(); pending.removeAll(); cleaned = 0; lock.unlock()
             if (try? configureCapture(inputFormat: inFormat)) != nil {
                 engine.inputNode.installTap(onBus: 0, bufferSize: 1024, format: inFormat) { [weak self] buffer, _ in
                     self?.captured(buffer)
@@ -227,7 +237,7 @@ final class VoiceEngine {
             throw TSProtoError("The microphone isn't available")
         }
         converter = conv
-        pending.removeAll()
+        pending.removeAll(); cleaned = 0
     }
 
     /// Runs the engine without any audio hardware, rendering on request (for the tests); see `render`.
@@ -260,7 +270,7 @@ final class VoiceEngine {
         speakers.removeAll()
         engine.stop()
         running = false
-        pending.removeAll()
+        pending.removeAll(); cleaned = 0
         wasTransmitting = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
     }
@@ -290,7 +300,7 @@ final class VoiceEngine {
         let gain = micGain
         lock.unlock()
         if !on {
-            if wasTransmitting { wasTransmitting = false; pending.removeAll(); onStopped?() }
+            if wasTransmitting { wasTransmitting = false; pending.removeAll(); cleaned = 0; onStopped?() }
             return
         }
         wasTransmitting = true
@@ -310,9 +320,18 @@ final class VoiceEngine {
         for i in 0..<Int(out.frameLength) {
             pending.append(Int16(max(-1, min(1, ch[i] * gain)) * 32767))
         }
-        while pending.count >= Opus.frameSamples {
+        // The AI noise removal works through what has come in, 10 ms at a time, before it is encoded
+        lock.lock(); let remover = denoiser; lock.unlock()
+        if let remover = remover {
+            let whole = (pending.count - cleaned) / NoiseRemover.frame * NoiseRemover.frame
+            if whole > 0 { remover.process(&pending, from: cleaned, count: whole); cleaned += whole }
+        } else {
+            cleaned = pending.count
+        }
+        while pending.count >= Opus.frameSamples, cleaned >= Opus.frameSamples {
             let frame = Array(pending.prefix(Opus.frameSamples))
             pending.removeFirst(Opus.frameSamples)
+            cleaned -= Opus.frameSamples
             if let packet = try? encoder.encode(frame), !packet.isEmpty { onFrame?(packet) }
         }
     }

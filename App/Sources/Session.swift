@@ -491,6 +491,7 @@ final class Session: ObservableObject {
     func applyVoiceSettings() {
         voice.configure(activation: settings.activation, threshold: settings.threshold, tailMs: settings.tailMs, micGain: settings.micVolume)
         voice.voiceVolume = settings.voiceGain
+        voice.aiNoiseRemoval = settings.aiNoiseRemoval
         voice.changePlayback(mode: settings.playbackMode, headphones: settings.useHeadphones, noise: settings.noiseRemoval)
         streams.keepAwakeAlways = settings.keepScreenOn && phase == .connected
     }

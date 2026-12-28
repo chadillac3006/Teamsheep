@@ -41,8 +41,9 @@ or push a tag starting with `v`. It builds the app and publishes the `.ipa` as a
 
 ## Building
 
-`TSProto/` is a Swift package (protocol, no UI): `swift test`. `App/` is the iPhone app: `xcodegen generate` in `App/`,
-then open `Teamsheep.xcodeproj`. GitHub Actions does both on every push.
+`TSProto/` is a Swift package (protocol, no UI): `swift test`. `App/` is the iPhone app: run `scripts/fetch-rnnoise.sh`
+once (it downloads RNNoise for the AI noise removal and checks its SHA-256), then `xcodegen generate` in `App/` and open
+`Teamsheep.xcodeproj`. GitHub Actions does all of it on every push. Third-party licences: [THIRD-PARTY.md](THIRD-PARTY.md).
 
 ## License
 

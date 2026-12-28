@@ -8,3 +8,5 @@ App/Teamsheep.xcodeproj/
 App/build/
 App/Payload/
 App/*.ipa
+
+App/Native/rnnoise/

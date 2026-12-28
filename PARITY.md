@@ -43,7 +43,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Search people and channels (1.11) | done | test18 |
 | Debug log for bug reports (1.6) | done | test18, with the run before |
 | Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; what others see todo |
-| RNNoise noise removal (1.6) | partial | test15: phone noise removal; RNNoise itself todo |
+| RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
 | 11+ languages (1.3 to 1.9) | todo | English only |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |
 | Android 10/11 and headset crash fixes (1.9.1, 1.11.1) | n/a | Android-only; the iPhone audio code has its own recovery tests |

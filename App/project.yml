@@ -17,6 +17,11 @@ targets:
     sources:
       - Sources
       - Shared
+      - path: Native/compat
+      # RNNoise: fetched by scripts/fetch-rnnoise.sh (not part of the repository)
+      - path: Native/rnnoise/src
+        optional: true
+        compilerFlags: ["-O2", "-w"]
     dependencies:
       - package: TSProto
       - package: WebRTC
@@ -39,8 +44,10 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Teamsheep-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Native/compat $(SRCROOT)/Native/rnnoise/src $(SRCROOT)/Native/rnnoise/include"
         MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "24"
+        CURRENT_PROJECT_VERSION: "25"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO

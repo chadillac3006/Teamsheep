@@ -402,3 +402,42 @@ final class LineQualityTests: XCTestCase {
         XCTAssertNil(LineQuality.text(pingMs: nil, lossPercent: 0))
     }
 }
+
+final class NoiseRemoverTests: XCTestCase {
+    private func noise(_ n: Int, amplitude: Int32, seed: UInt64) -> [Int16] {
+        var x = seed
+        var out = [Int16]()
+        for _ in 0..<n {
+            x = x &* 6364136223846793005 &+ 1442695040888963407
+            let v = Int32(truncatingIfNeeded: (x >> 33) % UInt64(2 * amplitude + 1)) - amplitude
+            out.append(Int16(v))
+        }
+        return out
+    }
+
+    private func energy(_ s: ArraySlice<Int16>) -> Double { s.reduce(0) { $0 + Double($1) * Double($1) } }
+
+    func testSteadyNoiseIsTakenOut() throws {
+        let remover = try XCTUnwrap(NoiseRemover())
+        var samples = noise(480 * 200, amplitude: 3000, seed: 7)       // two seconds of hiss
+        let before = energy(samples[(480 * 100)...])
+        remover.process(&samples, from: 0, count: samples.count)
+        let after = energy(samples[(480 * 100)...])
+        XCTAssertLessThan(after, before * 0.25, "the hiss should be mostly gone (\(after / before))")
+    }
+
+    func testSilenceStaysSilentAndOnlyWholePiecesAreTouched() throws {
+        let remover = try XCTUnwrap(NoiseRemover())
+        var quiet = [Int16](repeating: 0, count: 480 * 4 + 100)
+        remover.process(&quiet, from: 0, count: quiet.count)
+        XCTAssertTrue(quiet.allSatisfy { abs(Int($0)) < 50 })
+        var tail = noise(480 + 200, amplitude: 1000, seed: 3)
+        let last = Array(tail[480...])
+        remover.process(&tail, from: 0, count: tail.count)
+        XCTAssertEqual(Array(tail[480...]), last, "a part-piece is left for the next call")
+    }
+
+    func testSettingDecodes() throws {
+        XCTAssertFalse(try JSONDecoder().decode(VoiceSettings.self, from: Data("{}".utf8)).aiNoiseRemoval)
+    }
+}
