@@ -517,7 +517,6 @@ struct DebugLogView: View {
                     Text(text.isEmpty ? "Nothing yet." : text)
                         .font(.system(size: 11, design: .monospaced)).foregroundColor(Ts.text)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
-                        .textSelection(enabled: true)
                 }
                 HStack(spacing: 12) {
                     Button(action: { share = DebugLog.shared.exportFile(header() + text) }) {
