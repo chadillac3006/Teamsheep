@@ -27,6 +27,7 @@ struct ConnectView: View {
     @State private var favouritesOpen = true
     @State private var editing = false
     @State private var editFavourite: RecentServer?
+    @State private var tab = 0
 
     var body: some View {
         content
@@ -52,12 +53,12 @@ struct ConnectView: View {
                 VStack(spacing: 14) {
                     if !recents.isEmpty { favourites }
                     VStack(spacing: 0) {
-                        HStack {
-                            Text("Connect").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
-                                .frame(maxWidth: .infinity).padding(.vertical, 12)
-                                .background(RoundedRectangle(cornerRadius: 8).fill(Ts.selected))
+                        HStack(spacing: 4) {
+                            tabButton("Connect", 0)
+                            tabButton("Community", 1)
                         }
                         .padding(5).background(Ts.header)
+                        if tab == 1 { community } else {
                         VStack(spacing: 16) {
                             field("Nickname", text: $nickname)
                             field("Server address or nickname", text: $address, url: true)
@@ -86,6 +87,7 @@ struct ConnectView: View {
                             }
                         }
                         .padding(16).background(Ts.panel)
+                        }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Ts.buttonBorder, lineWidth: 1))
@@ -104,6 +106,49 @@ struct ConnectView: View {
             recents = RecentServers.load()
             if password.isEmpty, !address.isEmpty { password = RecentServers.password(for: address) }
         }
+    }
+
+    private func tabButton(_ title: String, _ index: Int) -> some View {
+        Button(action: { tab = index }) {
+            Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(tab == index ? Ts.bright : Ts.muted)
+                .frame(maxWidth: .infinity).padding(.vertical, 12)
+                .background(RoundedRectangle(cornerRadius: 8).fill(tab == index ? Ts.selected : Color.clear))
+        }
+        .buttonStyle(.plain)
+    }
+
+    /// TeamSpeak's public servers: a tap joins (with the nickname typed on the Connect tab).
+    private var community: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(nickname.trimmingCharacters(in: .whitespaces).isEmpty
+                 ? "Public servers run by TeamSpeak. Type a nickname on the Connect tab first, then tap one to join."
+                 : "Public servers run by TeamSpeak. Tap one to join as \(nickname).")
+                .font(.system(size: 13)).foregroundColor(Ts.muted)
+            ForEach(CommunityServers.list) { server in
+                Button(action: { join(server) }) {
+                    HStack {
+                        Image(systemName: "globe").foregroundColor(Ts.accent)
+                        Text(server.name).font(.system(size: 17, weight: .bold)).foregroundColor(Ts.bright)
+                        Spacer()
+                        Image(systemName: "chevron.right").foregroundColor(Ts.muted)
+                    }
+                    .padding(14).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                }
+                .buttonStyle(.plain)
+                .disabled(session.phase == .connecting)
+            }
+            if session.phase == .connecting {
+                HStack { ProgressView().tint(.white); Text(session.status).font(.system(size: 14)).foregroundColor(Ts.muted); Spacer(); Button("Cancel") { session.disconnect() }.foregroundColor(Ts.muted) }
+            }
+        }
+        .padding(16).background(Ts.panel)
+    }
+
+    private func join(_ server: CommunityServers.Server) {
+        address = server.address
+        password = ""
+        if nickname.trimmingCharacters(in: .whitespaces).isEmpty { tab = 0; return }   // the nickname is asked for first
+        session.connect(address: address, nickname: nickname, password: "")
     }
 
     private var favourites: some View {

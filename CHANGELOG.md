@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test25
+- New: Community tab on the connect screen: TeamSpeak's own public servers (Worldwide, Europe East, EMEA, Asia-Pacific, Latin America, North America), listed as PocketTS lists them. Type a nickname on the Connect tab, then tap one to join. They are joined by TeamSpeak's server nicknames, so they need the nickname lookup to work on your network.
+- Tested in CI: the list's entries parse as server addresses. Device-only: joining one (it needs the internet and the nickname service).
+
 ## v0.3.0-test24
 - New: AI noise removal (Settings, Capture): RNNoise, the same trained noise remover PocketTS uses, cleans the microphone 10 ms at a time before it is sent, on top of the phone's own removal. Works at once. It is downloaded and checked against its SHA-256 when the app is built (not stored in this repository); its licence is in THIRD-PARTY.md and shown under About.
 - Tested in CI: it removes steady hiss, leaves silence silent and part-pieces for the next call. Device-only: how it sounds on a real voice, and battery use.

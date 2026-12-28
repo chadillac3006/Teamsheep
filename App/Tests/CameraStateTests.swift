@@ -441,3 +441,11 @@ final class NoiseRemoverTests: XCTestCase {
         XCTAssertFalse(try JSONDecoder().decode(VoiceSettings.self, from: Data("{}".utf8)).aiNoiseRemoval)
     }
 }
+
+final class CommunityTests: XCTestCase {
+    func testEveryEntryIsATypedAddress() {
+        XCTAssertEqual(CommunityServers.list.count, 6)
+        for s in CommunityServers.list { XCTAssertNotNil(ServerAddress.parse(s.address), s.address) }
+        XCTAssertEqual(Set(CommunityServers.list.map { $0.address }).count, 6)
+    }
+}
