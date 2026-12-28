@@ -292,3 +292,54 @@ final class ChannelInfoTests: XCTestCase {
         XCTAssertEqual(Dictionary(uniqueKeysWithValues: ChannelInfo.rows(ch, people: 3).map { ($0.0, $0.1) })["People"], "3")
     }
 }
+
+final class IdentityBookTests: XCTestCase {
+    private final class Memory: SecretStore {
+        var items = [String: String]()
+        func get(_ a: String) -> String? { items[a] }
+        func set(_ a: String, _ v: String?) { items[a] = v }
+    }
+
+    private func book() -> (IdentityBook, Memory) {
+        let mem = Memory()
+        let d = UserDefaults(suiteName: "idbook-\(UUID().uuidString)")!
+        return (IdentityBook(secrets: mem, defaults: d), mem)
+    }
+
+    func testTheOldIdentityIsTheFirst() throws {
+        let (b, mem) = book()
+        // An identity made by an earlier version sits under "identity"
+        let old = try Identity.generate(securityLevel: 0)
+        mem.items["identity"] = old.export()
+        XCTAssertEqual(b.entries.map { $0.id }, [IdentityBook.legacyId])
+        XCTAssertEqual(try b.active().export(), old.export())
+    }
+
+    func testAddSwitchDelete() throws {
+        let (b, _) = book()
+        let first = try b.active()
+        let e = try b.add(name: "  Work  ", level: 0)
+        XCTAssertEqual(e.name, "Work")
+        XCTAssertEqual(b.entries.count, 2)
+        XCTAssertEqual(try b.active().export(), first.export())            // still the first
+        b.activeId = e.id
+        XCTAssertNotEqual(try b.active().export(), first.export())
+        XCTAssertFalse(b.delete(e.id), "the identity in use can't be deleted")
+        b.activeId = IdentityBook.legacyId
+        XCTAssertTrue(b.delete(e.id))
+        XCTAssertEqual(b.entries.count, 1)
+        XCTAssertFalse(b.delete(IdentityBook.legacyId), "the last one stays")
+    }
+
+    func testImportExportAndRename() throws {
+        let (b, _) = book()
+        let other = try Identity.generate(securityLevel: 0)
+        let e = try b.importText(name: "", text: other.export())
+        XCTAssertEqual(e.name, "Imported identity")
+        XCTAssertEqual(b.exportText(e.id), other.export())
+        b.rename(e.id, to: "Friend's")
+        XCTAssertEqual(b.entries.last?.name, "Friend's")
+        XCTAssertThrowsError(try b.importText(name: "x", text: "not an identity"))
+        XCTAssertEqual(b.entries.count, 2)
+    }
+}

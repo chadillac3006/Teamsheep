@@ -143,6 +143,7 @@ struct SettingsView: View {
     @State private var tab = Tab.general
     @State private var forgot = false
     @State private var showLog = false
+    @State private var showIdentities = false
     @State private var picking = false
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
@@ -196,6 +197,7 @@ struct SettingsView: View {
         .preferredColorScheme(.dark)
         .sheet(isPresented: $picking) { AvatarPicker { session.setAvatar($0) } }
         .sheet(isPresented: $showLog) { DebugLogView() }
+        .sheet(isPresented: $showIdentities) { IdentitiesSheet() }
         .onReceive(timer) { _ in level = session.micLevel }
     }
 
@@ -348,6 +350,15 @@ struct SettingsView: View {
                 .font(.system(size: 13)).foregroundColor(Ts.muted)
             Button(action: { session.forgetSavedPasswords(); forgot = true }) {
                 Text(forgot ? "Forgotten" : "Forget saved passwords").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+            }
+            .buttonStyle(.plain)
+            heading("Identities")
+            Text("Who servers know you as. Make more than one, choose which connects, raise the security level some servers ask for, or move one to another app.")
+                .font(.system(size: 13)).foregroundColor(Ts.muted)
+            Button(action: { showIdentities = true }) {
+                Text("Identities…").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
                     .padding(.horizontal, 20).padding(.vertical, 12)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
             }

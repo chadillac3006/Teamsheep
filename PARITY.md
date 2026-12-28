@@ -29,7 +29,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Buttons at the bottom (1.3), header placement (1.11) | partial | bottom done |
 | Favourites in folders, favourite's channel and password (1.7) | todo | recent servers only |
 | Community tab with public servers (1.7) | todo | |
-| Multiple identities, default identity (1.9) | todo | one identity |
+| Multiple identities, default identity (1.9) | done | test20 (one active for all servers; per-server choice todo) |
 | Server and channel groups menu (1.9) | done | test19 |
 | New channel below, permanent/temporary (1.9) | done | test19 |
 | Channel info window (1.4) | done | test19 |
@@ -37,7 +37,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | ts3server:// links, TeamSpeak invite links (1.4, 1.5) | partial | test18: ts3server:// links open the app; web invite links (https) can't be claimed without our own domain |
 | TSDNS with a typed port, web-link addresses (1.10) | done | |
 | Server nicknames (1.4) | done | |
-| Security level raising (1.2) | todo | |
+| Security level raising (1.2) | done | test20 |
 | Hardware talk button (1.10) | todo | volume buttons maybe |
 | Light theme, size slider, background picture (1.11) | todo | |
 | Search people and channels (1.11) | done | test18 |
