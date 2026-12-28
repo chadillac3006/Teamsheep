@@ -412,6 +412,27 @@ final class Session: ObservableObject {
     func createChannel(_ s: ChannelEdits.Settings) { client?.sendCommand(ChannelEdits.create(s).line) }
     func editChannel(_ ch: ServerModel.Channel, _ s: ChannelEdits.Settings) { for e in ChannelEdits.edits(ch, s) { client?.sendCommand(e.line) } }
     func deleteChannel(_ ch: ServerModel.Channel) { client?.sendCommand(ChannelEdits.delete(ch).line) }
+    func peopleIn(_ channelId: Int) -> Int { model.clients.values.filter { $0.channel == channelId && $0.type != 1 }.count }
+
+    // Groups
+    func liveClient(_ id: Int) -> ServerModel.Client? { model.clients[id] }
+    func serverGroupChoices() -> [ServerModel.GroupChoice] { model.serverGroupChoices() }
+    func channelGroupChoices() -> [ServerModel.Group] { model.channelGroupChoices() }
+    func channelGroupName(_ id: Int) -> String { model.channelGroups[id]?.name ?? "" }
+    func serverGroupName(_ id: Int) -> String { model.serverGroups[id]?.name ?? "Group \(id)" }
+    func canSwitchChannelGroup(from: Int, to: ServerModel.Group) -> Bool { model.groupPowers.canSwitch(from: model.channelGroups[from], to: to) }
+
+    func setServerGroup(_ c: ServerModel.Client, _ groupId: Int, member: Bool) {
+        guard c.databaseId != 0 else { notice = "That person's server number isn't known yet"; return }
+        client?.sendCommand(member ? GroupEdits.addToServerGroup(groupId: groupId, databaseId: c.databaseId)
+                                   : GroupEdits.removeFromServerGroup(groupId: groupId, databaseId: c.databaseId))
+    }
+
+    func setChannelGroup(_ c: ServerModel.Client, _ groupId: Int) {
+        guard c.databaseId != 0 else { notice = "That person's server number isn't known yet"; return }
+        client?.sendCommand(GroupEdits.setChannelGroup(groupId: groupId, channelId: c.channel, databaseId: c.databaseId))
+    }
+
     func requestDescription(_ id: Int) { client?.sendCommand(ChannelEdits.description(id).line) }
 
     func poke(_ c: ServerModel.Client, _ text: String) {

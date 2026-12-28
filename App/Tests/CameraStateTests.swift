@@ -277,3 +277,18 @@ final class ChannelSearchTests: XCTestCase {
         XCTAssertEqual(ChannelSearch.filter(rows, query: "zzz").count, 0)
     }
 }
+
+final class ChannelInfoTests: XCTestCase {
+    func testRows() {
+        var ch = ServerModel.Channel(id: 9, parent: 0, order: 0, name: "Lobby")
+        ch.maxClients = 5; ch.hasPassword = true; ch.isDefault = true; ch.codec = 5; ch.codecQuality = 8; ch.neededTalkPower = 20
+        let r = Dictionary(uniqueKeysWithValues: ChannelInfo.rows(ch, people: 2).map { ($0.0, $0.1) })
+        XCTAssertEqual(r["People"], "2 of 5")
+        XCTAssertEqual(r["Password"], "Yes")
+        XCTAssertEqual(r["Sound"], "Opus music, quality 8")
+        XCTAssertEqual(r["Kind"], "Permanent")
+        XCTAssertNotNil(r["Default"]); XCTAssertEqual(r["Talk power"], "20 needed to talk"); XCTAssertEqual(r["Number"], "9")
+        ch.maxClients = -1
+        XCTAssertEqual(Dictionary(uniqueKeysWithValues: ChannelInfo.rows(ch, people: 3).map { ($0.0, $0.1) })["People"], "3")
+    }
+}

@@ -12,6 +12,7 @@ struct PersonSheet: View {
     @State private var poking = false
     @State private var volume: Double = 1
     @State private var poked = false
+    @State private var groups = false
 
     var body: some View {
         let me = client.id == session.ownId
@@ -80,6 +81,7 @@ struct PersonSheet: View {
         }
         .preferredColorScheme(.dark)
         .onAppear { volume = Double(session.volumes[client.uid] ?? 1) }
+        .sheet(isPresented: $groups) { GroupsSheet(clientId: client.id).environmentObject(session) }
     }
 
     @State private var reason = ""
@@ -91,6 +93,11 @@ struct PersonSheet: View {
                 .foregroundColor(.white)
                 .placeholder(when: reason.isEmpty) { Text("Reason (optional)").foregroundColor(Ts.placeholder) }
                 .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+            Button(action: { groups = true }) {
+                HStack { Image(systemName: "person.3.fill").frame(width: 24); Text("Groups…"); Spacer(); Image(systemName: "chevron.right").foregroundColor(Ts.muted) }
+                    .foregroundColor(Ts.text).padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.row))
+            }
+            .buttonStyle(.plain)
             adminButton("Move to my channel", "arrow.right.circle") { session.moveHere(client) }
             adminButton("Kick from the channel", "person.fill.xmark") { session.kick(client, fromServer: false, reason: reason) }
             adminButton("Kick from the server", "xmark.octagon") { session.kick(client, fromServer: true, reason: reason) }

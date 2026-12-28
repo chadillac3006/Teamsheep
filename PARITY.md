@@ -30,9 +30,9 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Favourites in folders, favourite's channel and password (1.7) | todo | recent servers only |
 | Community tab with public servers (1.7) | todo | |
 | Multiple identities, default identity (1.9) | todo | one identity |
-| Server and channel groups menu (1.9) | todo | |
-| New channel below, permanent/temporary (1.9) | todo | |
-| Channel info window (1.4) | todo | |
+| Server and channel groups menu (1.9) | done | test19 |
+| New channel below, permanent/temporary (1.9) | done | test19 |
+| Channel info window (1.4) | done | test19 |
 | Privilege key entry (1.5) | todo | |
 | ts3server:// links, TeamSpeak invite links (1.4, 1.5) | partial | test18: ts3server:// links open the app; web invite links (https) can't be claimed without our own domain |
 | TSDNS with a typed port, web-link addresses (1.10) | done | |

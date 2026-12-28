@@ -204,6 +204,7 @@ struct ServerView: View {
     @State private var askPassword: ServerModel.Channel?
     @State private var editing: EditTarget?
     @State private var files = false
+    @State private var info: ServerModel.Channel?
     @State private var searching = false
     @State private var query = ""
     @State private var drafts = Drafts()
@@ -243,6 +244,7 @@ struct ServerView: View {
         }
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
         .sheet(isPresented: $files) { FileBrowserView().environmentObject(session) }
+        .sheet(item: $info) { ch in ChannelInfoSheet(channelId: ch.id).environmentObject(session) }
         .sheet(item: $editing) { t in ChannelEditSheet(target: t).environmentObject(session) }
         .sheet(item: $askPassword) { ch in ChannelPasswordSheet(channel: ch).environmentObject(session) }
         .onChange(of: session.conversation) { now in
@@ -320,7 +322,7 @@ struct ServerView: View {
                         Text("Nobody and no channel by that name").font(.system(size: 13)).foregroundColor(Ts.muted).padding(.top, 20)
                     }
                     ForEach(shownRows, id: \.channel.id) { row in
-                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) })
+                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) }, onNew: { editing = $0 }, onInfo: { info = $0 })
                     }
                 }
                 .padding(12)
@@ -364,6 +366,8 @@ struct ChannelBox: View {
     let onPerson: (ServerModel.Client) -> Void
     let onPassword: (ServerModel.Channel) -> Void
     let onEdit: (ServerModel.Channel) -> Void
+    var onNew: (EditTarget) -> Void = { _ in }
+    var onInfo: (ServerModel.Channel) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -400,7 +404,14 @@ struct ChannelBox: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in if session.settings.adminTools { onEdit(ch) } })
+        .contextMenu {
+            if ch.spacer == nil { Button(action: { onInfo(ch) }) { Label("Channel info", systemImage: "info.circle") } }
+            if session.settings.adminTools {
+                Button(action: { onEdit(ch) }) { Label("Edit the channel", systemImage: "pencil") }
+                Button(action: { onNew(EditTarget(channel: nil, parent: ch.parent, after: ch.id)) }) { Label("New channel below", systemImage: "plus.rectangle.on.rectangle") }
+                Button(action: { onNew(EditTarget(channel: nil, parent: ch.id)) }) { Label("New sub-channel", systemImage: "arrow.turn.down.right") }
+            }
+        }
     }
 
     @ViewBuilder private func spacer(_ s: ServerModel.Spacer) -> some View {

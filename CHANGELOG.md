@@ -4,6 +4,12 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test19
+- New: channel info (press and hold a channel, then "Channel info"): kind, sound quality, how many people of the limit, password, default channel, talk power, and the topic and description.
+- New: server and channel groups (a person's sheet, with admin functions on, then "Groups…"): tick server groups to put them in or take them out, and pick their channel group in the channel they are in. Groups your powers don't reach are greyed out; the server has the last word.
+- New: "New channel below" and "New sub-channel" in the press-and-hold menu of a channel (admin functions on). Press and hold no longer opens the edit window directly: it's "Edit the channel" in the same menu.
+- Tested in CI: the group commands, the channel info lines. Device-only: the menu and sheets on a phone, and real servers' answers to group commands.
+
 ## v0.3.0-test18
 - New: debug log (Settings, Advanced, Debug log): what the app did (connection steps, audio route changes, interruptions, shares, notices), with the build, iOS version and phone model on top. Servers, people, channels and messages are numbered or left out, addresses and links removed. It is also kept as the "Run before", so after a crash open the log again and share it with the Share button. Send this with any bug report.
 - New: what you typed in a chat stays there while you look at another chat (the channel's and each private chat keep their own unsent text).

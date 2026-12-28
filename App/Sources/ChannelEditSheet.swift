@@ -4,6 +4,7 @@ import TSProto
 struct EditTarget: Identifiable {
     let channel: ServerModel.Channel?   // nil: a new channel
     let parent: Int
+    var after: Int = -1                 // a new channel: the channel it comes after (-1: last)
     var id: Int { channel?.id ?? -1 }
 }
 
@@ -83,7 +84,7 @@ struct ChannelEditSheet: View {
                 s = ChannelEdits.settings(of: ch)
                 session.requestDescription(ch.id)
             } else {
-                s = ChannelEdits.Settings(name: "", parent: target.parent, after: -1)
+                s = ChannelEdits.Settings(name: "", parent: target.parent, after: target.after)
             }
         }
         .onChange(of: session.channel(target.channel?.id ?? -1)?.description ?? "") { d in
