@@ -393,3 +393,12 @@ final class CallPauseTests: XCTestCase {
         XCTAssertEqual(try Commands.parse(Commands.build("tokenuse", ("token", "ab+cd/ef"), ("return_code", "token-use"))).params["token"], "ab+cd/ef")
     }
 }
+
+final class LineQualityTests: XCTestCase {
+    func testText() {
+        XCTAssertEqual(LineQuality.text(pingMs: 34, lossPercent: 0), "34 ms")
+        XCTAssertEqual(LineQuality.text(pingMs: 80, lossPercent: 7), "80 ms · 7% lost")
+        XCTAssertEqual(LineQuality.text(pingMs: nil, lossPercent: 20), "No answer · 20% lost")
+        XCTAssertNil(LineQuality.text(pingMs: nil, lossPercent: 0))
+    }
+}

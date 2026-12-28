@@ -38,11 +38,11 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | TSDNS with a typed port, web-link addresses (1.10) | done | |
 | Server nicknames (1.4) | done | |
 | Security level raising (1.2) | done | test20 |
-| Hardware talk button (1.10) | todo | volume buttons maybe |
+| Hardware talk button (1.10) | n/a | iOS gives apps no volume-button press events while held; the on-screen talk button stays |
 | Light theme, size slider, background picture (1.11) | todo | |
 | Search people and channels (1.11) | done | test18 |
 | Debug log for bug reports (1.6) | done | test18, with the run before |
-| Connection info others see: ping, loss, bandwidth (1.11) | todo | |
+| Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; what others see todo |
 | RNNoise noise removal (1.6) | partial | test15: phone noise removal; RNNoise itself todo |
 | 11+ languages (1.3 to 1.9) | todo | English only |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |

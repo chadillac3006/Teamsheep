@@ -321,6 +321,9 @@ struct ServerView: View {
             Text(session.serverName.isEmpty ? "Server" : session.serverName)
                 .font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
             Spacer()
+            if let line = LineQuality.text(pingMs: session.pingMs, lossPercent: session.lossPercent) {
+                Text(line).font(.system(size: 11, weight: .semibold)).foregroundColor(LineQuality.color(pingMs: session.pingMs, lossPercent: session.lossPercent)).lineLimit(1)
+            }
             Button(action: { searching.toggle(); if !searching { query = "" } }) {
                 Image(systemName: searching ? "xmark.circle.fill" : "magnifyingglass").font(.system(size: 18)).foregroundColor(Ts.text)
             }
@@ -737,5 +740,21 @@ struct FavouriteSheet: View {
         SecureField("", text: text).foregroundColor(.white)
             .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+    }
+}
+
+
+/// The line to the server as a short text and a colour.
+enum LineQuality {
+    static func text(pingMs: Int?, lossPercent: Int) -> String? {
+        guard let p = pingMs else { return lossPercent > 0 ? "No answer · \(lossPercent)% lost" : nil }
+        return lossPercent > 0 ? "\(p) ms · \(lossPercent)% lost" : "\(p) ms"
+    }
+
+    static func color(pingMs: Int?, lossPercent: Int) -> Color {
+        guard let p = pingMs else { return Ts.red }
+        if lossPercent >= 10 || p >= 300 { return Ts.red }
+        if lossPercent > 0 || p >= 120 { return Ts.amber }
+        return Ts.green
     }
 }

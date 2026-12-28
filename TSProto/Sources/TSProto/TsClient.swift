@@ -10,6 +10,9 @@ public protocol TsClientListener: AnyObject {
     func onVoice(_ voice: TsClient.Voice)
     /// The connection ended: [reason] is nil when we left ourselves.
     func onDisconnected(reason: String?)
+    /// How the line is doing, each second: the round trip of the last ping in milliseconds (nil: no answer yet), and
+    /// the share of recent pings that went unanswered (0 - 100).
+    func onLineQuality(pingMs: Int?, lossPercent: Int)
 }
 
 public extension TsClientListener {
@@ -17,6 +20,7 @@ public extension TsClientListener {
     func onCommand(_ cmd: Command) {}
     func onVoice(_ voice: TsClient.Voice) {}
     func onDisconnected(reason: String?) {}
+    func onLineQuality(pingMs: Int?, lossPercent: Int) {}
 }
 
 /**
@@ -214,6 +218,10 @@ public final class TsClient {
     private var attempt = 0
     private var ticker: DispatchSourceTimer?
     private var pinger: DispatchSourceTimer?
+    private var lastPingSent: Date?
+    private var lastPingMs: Int?
+    private var pingWindow = [Bool]()   // the recent pings: answered (true) or not
+    static let pingWindowSize = 30
     private var drainLater: DispatchWorkItem?
 
     // Outgoing packet ids and generations (the generation counts the 16-bit id's wraps)
@@ -649,6 +657,13 @@ public final class TsClient {
                 let ackedType = type == PacketType.ack ? PacketType.command : PacketType.commandLow
                 pending.removeValue(forKey: (ackedType << 16) | acked)
             }
+        case PacketType.pong:
+            if let sent = lastPingSent {
+                let ms = Int(Date().timeIntervalSince(sent) * 1000)
+                if ms >= 0 && ms < 10_000 { lastPingMs = ms }
+                lastPingSent = nil
+                pingWindow.append(true)
+            }
         case PacketType.ping:
             sendOutgoing([UInt8(truncatingIfNeeded: id >> 8), UInt8(truncatingIfNeeded: id)], PacketType.pong)
         case PacketType.voice, PacketType.voiceWhisper:
@@ -919,7 +934,13 @@ public final class TsClient {
         log("Connected, client id \(clientId)")
         pinger = makeTimer(initialMs: 1000, everyMs: 1000) { [weak self] in
             guard let self = self, self.state == .connected else { return }
+            // An unanswered ping (none came back within the second) counts as lost
+            if self.lastPingSent != nil { self.pingWindow.append(false); self.lastPingMs = nil }
+            if self.pingWindow.count > TsClient.pingWindowSize { self.pingWindow.removeFirst(self.pingWindow.count - TsClient.pingWindowSize) }
+            self.lastPingSent = Date()
             self.sendOutgoing([], PacketType.ping)
+            let lost = self.pingWindow.filter { !$0 }.count
+            self.listener?.onLineQuality(pingMs: self.lastPingMs, lossPercent: self.pingWindow.isEmpty ? 0 : lost * 100 / self.pingWindow.count)
         }
         listener?.onConnected(clientId: clientId)
     }

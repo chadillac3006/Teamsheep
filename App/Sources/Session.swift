@@ -31,6 +31,8 @@ final class Session: ObservableObject {
     @Published var settings = VoiceSettings.load() { didSet { settings.save(); applyVoiceSettings() } }
     @Published var pushing = false      // push-to-talk held
     @Published var deafened = false
+    @Published var pingMs: Int?                 // the line to the server: round trip of the last ping
+    @Published var lossPercent = 0              // ... and the share of recent pings unanswered
     @Published var incomingLink: ServerLink?   // a ts3server:// link was opened (the connect screen takes it)
     @Published var voiceNote: String? { didSet { if let n = voiceNote { DebugLog.shared.add("Voice: \(LogPrivacy.text(n))") } } }
     @Published var reconnecting = 0     // > 0: the connection dropped and we are trying again (the try's number)
@@ -122,6 +124,13 @@ final class Session: ObservableObject {
         func onCommand(_ cmd: Command) { session?.files?.onCommand(cmd); session?.handle(id, cmd) }
         func onVoice(_ voice: TsClient.Voice) { session?.heard(id, voice) }
         func onDisconnected(reason: String?) { session?.files?.onDisconnected(); session?.ended(id, reason) }
+        func onLineQuality(pingMs: Int?, lossPercent: Int) {
+            DispatchQueue.main.async { [weak session, id] in
+                guard let s = session, id == s.attempt, s.phase == .connected else { return }
+                if s.pingMs != pingMs { s.pingMs = pingMs }
+                if s.lossPercent != lossPercent { s.lossPercent = lossPercent }
+            }
+        }
     }
 
     func disconnect() {

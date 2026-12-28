@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test23
+- New: the line to the server in the channel list header: the round trip of the keep-alive ping in milliseconds and the share of recent pings (last 30 seconds) that went unanswered, green, amber or red. This is what your phone measures to the server; what other people see of your connection (the server's own report) is not in yet.
+- Tested in CI: the text and colours of the display. Device-only: real values on a real network.
+
 ## v0.3.0-test22
 - New: streams pause during calls (Settings, General, "Pause streams during calls", on by default): a stream you are watching stops showing and playing while a phone call has the audio, and carries on when it ends.
 - New: privilege key (Settings, Advanced, while connected): paste a key from the server to become an administrator; the server says whether it worked.
