@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test26
+- New: floating picture (Picture in Picture) for watching streams: the button at the top of the stream screen lifts the picture into a small window above other apps, and leaving Teamsheep while you watch does it by itself. The stream's sound carries on in the background. Streams that a phone decodes in software (some VP8 ones) don't show in the floating window; the usual H.264 ones do.
+- Tested in CI: pictures become display samples and reach the layer. Device-only: the floating window itself, which iOS only gives to a real phone.
+
 ## v0.3.0-test25
 - New: Community tab on the connect screen: TeamSpeak's own public servers (Worldwide, Europe East, EMEA, Asia-Pacific, Latin America, North America), listed as PocketTS lists them. Type a nickname on the Connect tab, then tap one to join. They are joined by TeamSpeak's server nicknames, so they need the nickname lookup to work on your network.
 - Tested in CI: the list's entries parse as server addresses. Device-only: joining one (it needs the internet and the nickname service).

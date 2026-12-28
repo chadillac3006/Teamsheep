@@ -1,5 +1,6 @@
 import SwiftUI
 import ReplayKit
+import WebRTC
 import TSProto
 
 struct RootView: View {
@@ -678,10 +679,13 @@ struct ChatPane: View {
 
 struct WatchView: View {
     @ObservedObject var streams: StreamEngine
+    @State private var floating = FloatingPicture()
+    @State private var floatingTrack: RTCVideoTrack?
 
     var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
+            if FloatingPicture.supported { FloatingLayerView(picture: floating).ignoresSafeArea() }
             VideoView(track: streams.videoTrack).ignoresSafeArea()
             if !streams.status.isEmpty {
                 Text(streams.status).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
@@ -692,6 +696,12 @@ struct WatchView: View {
                         Label("Close", systemImage: "xmark.circle.fill").padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
                     }
                     Spacer()
+                    if FloatingPicture.supported {
+                        Button(action: { floating.start() }) {
+                            Image(systemName: "pip.enter").padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
+                        }
+                        .accessibilityLabel("Floating picture")
+                    }
                     Button(action: { streams.setSound(!streams.soundOn) }) {
                         Image(systemName: streams.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill").padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
                     }
@@ -701,6 +711,17 @@ struct WatchView: View {
                 Spacer()
             }
         }
+        .onAppear { attachFloating() }
+        .onChange(of: streams.videoTrack) { _ in attachFloating() }
+        .onDisappear { floatingTrack?.remove(floating); floatingTrack = nil; floating.stop() }
+    }
+
+    /// The floating picture gets the same pictures as the screen.
+    private func attachFloating() {
+        guard FloatingPicture.supported, floatingTrack !== streams.videoTrack else { return }
+        floatingTrack?.remove(floating)
+        floatingTrack = streams.videoTrack
+        floatingTrack?.add(floating)
     }
 }
 

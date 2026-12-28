@@ -449,3 +449,22 @@ final class CommunityTests: XCTestCase {
         XCTAssertEqual(Set(CommunityServers.list.map { $0.address }).count, 6)
     }
 }
+
+final class FloatingPictureTests: XCTestCase {
+    func testPicturesBecomeSamplesAndReachTheLayer() throws {
+        let f = FloatingPicture()
+        let px = makeNV12(width: 320, height: 180, step: 1)
+        let sample = try XCTUnwrap(FloatingPicture.sampleBuffer(from: px))
+        XCTAssertTrue(CMSampleBufferIsValid(sample))
+        let dims = CMVideoFormatDescriptionGetDimensions(try XCTUnwrap(CMSampleBufferGetFormatDescription(sample)))
+        XCTAssertEqual(Int(dims.width), 320); XCTAssertEqual(Int(dims.height), 180)
+        for i in 0..<5 {
+            f.renderFrame(RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: makeNV12(width: 320, height: 180, step: i)), rotation: ._0, timeStampNs: Int64(i) * 33_000_000))
+        }
+        XCTAssertEqual(f.enqueued, 5)
+        XCTAssertEqual(f.skipped, 0)
+        XCTAssertNotEqual(f.layer.status, .failed)
+        f.renderFrame(nil)
+        XCTAssertEqual(f.enqueued, 5)
+    }
+}
