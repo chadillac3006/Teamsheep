@@ -143,6 +143,7 @@ struct ControlsBar: View {
                 .padding(10).background(RoundedRectangle(cornerRadius: 12).fill(Ts.whisper.opacity(0.1)))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Ts.whisper.opacity(0.35), lineWidth: 1))
             }
+            if streams.cameraOn { CameraBar(streams: streams) }
             if streams.sharing || streams.shareNote != nil {
                 HStack(spacing: 6) {
                     Image(systemName: "circle.fill").font(.system(size: 8)).foregroundColor(streams.shareLive ? Ts.green : Ts.amber)

@@ -106,6 +106,16 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     @Published var options = ShareOptions.load() { didSet { options.save() } }
     @Published var cameraOn = false
     @Published var cameraFront = true
+    // Camera controls (the share's own camera; nothing here when no camera is shared)
+    @Published var torchOn = false
+    @Published var torchAvailable = false
+    @Published var zoom: Double = 1
+    @Published var zoomMax: Double = 1
+    @Published var lenses: [CameraControls.Lens] = []
+    @Published var lensIndex = 0
+    @Published var focusLocked = false
+    private var cameraDevice: AVCaptureDevice?
+    var cameraSession: AVCaptureSession? { cameraCapturer?.captureSession }
     private var shareBitrateKbps: Int { options.bitrateKbps }
     private var sourceShortSide = 0
     private var counter = 0
@@ -242,14 +252,24 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         beginCapture(front: front)
     }
 
-    private func beginCapture(front: Bool) {
+    private func beginCapture(front: Bool, lens: AVCaptureDevice.DeviceType? = nil) {
         guard let cap = cameraCapturer else { return }
         let position: AVCaptureDevice.Position = front ? .front : .back
         let devices = RTCCameraVideoCapturer.captureDevices()
-        guard let device = devices.first(where: { $0.position == position }) ?? devices.first else {
+        let found = lens.flatMap { t in devices.first(where: { $0.position == position && $0.deviceType == t }) }
+            ?? devices.first(where: { $0.position == position && $0.deviceType == .builtInWideAngleCamera })
+            ?? devices.first(where: { $0.position == position })
+            ?? devices.first
+        guard let device = found else {
             stopShare(note: "No camera found")
             return
         }
+        cameraDevice = device
+        torchOn = false; focusLocked = false; zoom = 1
+        torchAvailable = device.hasTorch && device.isTorchAvailable
+        zoomMax = CameraControls.maxZoom(device.maxAvailableVideoZoomFactor)
+        lenses = CameraControls.lenses(in: devices.filter { $0.position == position }.map { $0.deviceType })
+        lensIndex = lenses.firstIndex { $0.type == device.deviceType } ?? 0
         // the format closest to the chosen quality (Source: the largest)
         let target = options.height == 0 ? 4320 : options.height
         let formats = RTCCameraVideoCapturer.supportedFormats(for: device)
@@ -271,8 +291,73 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         }
     }
 
+    // MARK: Camera controls
+
+    /// Runs [change] with the camera locked for configuration (the phone refuses changes without it).
+    private func configure(_ change: (AVCaptureDevice) -> Void) {
+        guard let d = cameraDevice else { return }
+        do { try d.lockForConfiguration() } catch { return }
+        change(d)
+        d.unlockForConfiguration()
+    }
+
+    func setTorch(_ on: Bool) {
+        guard torchAvailable else { return }
+        configure { d in
+            if on { try? d.setTorchModeOn(level: 1) } else { d.torchMode = .off }
+        }
+        torchOn = on
+    }
+
+    func setZoom(_ factor: Double) {
+        let z = CameraControls.clampZoom(factor, max: zoomMax)
+        configure { $0.videoZoomFactor = CGFloat(z) }
+        zoom = z
+    }
+
+    /// Focus and exposure on a point of the picture ([point]: 0...1 each way, in the camera's own orientation).
+    func focus(at point: CGPoint) {
+        guard !focusLocked else { return }
+        configure { d in
+            if d.isFocusPointOfInterestSupported, d.isFocusModeSupported(.autoFocus) {
+                d.focusPointOfInterest = point; d.focusMode = .autoFocus
+            }
+            if d.isExposurePointOfInterestSupported, d.isExposureModeSupported(.autoExpose) {
+                d.exposurePointOfInterest = point; d.exposureMode = .autoExpose
+            }
+        }
+    }
+
+    /// Keeps the focus and exposure where they are (or lets the camera follow the scene again).
+    func setFocusLocked(_ on: Bool) {
+        configure { d in
+            if on {
+                if d.isFocusModeSupported(.locked) { d.focusMode = .locked }
+                if d.isExposureModeSupported(.locked) { d.exposureMode = .locked }
+            } else {
+                if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
+                if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+            }
+        }
+        focusLocked = on
+    }
+
+    /// Switches to another lens of the camera in use (ultra wide, wide, telephoto).
+    func selectLens(_ index: Int) {
+        guard cameraOn, lenses.indices.contains(index), index != lensIndex, let cap = cameraCapturer else { return }
+        let type = lenses[index].type
+        if torchOn { setTorch(false) }
+        cap.stopCapture { [weak self] in
+            DispatchQueue.main.async {
+                guard let self = self, self.cameraOn else { return }
+                self.beginCapture(front: self.cameraFront, lens: type)
+            }
+        }
+    }
+
     func flipCamera() {
         guard cameraOn, let cap = cameraCapturer else { return }
+        if torchOn { setTorch(false) }
         cap.stopCapture { [weak self] in
             DispatchQueue.main.async {
                 guard let self = self, self.cameraOn else { return }
@@ -305,8 +390,11 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         shareId = nil
         sharePending = false
         announced = false
+        if torchOn { configure { $0.torchMode = .off } }
         cameraCapturer?.stopCapture()
         cameraCapturer = nil
+        cameraDevice = nil
+        torchOn = false; torchAvailable = false; lenses = []; zoom = 1; zoomMax = 1; focusLocked = false
         cameraOn = false
         shareTrack = nil; shareSource = nil; shareCapturer = nil
         shareSound = nil

@@ -1,0 +1,113 @@
+import SwiftUI
+import AVFoundation
+
+/// Pure parts of the camera controls (kept apart so they can be tested without a camera).
+enum CameraControls {
+    struct Lens: Equatable {
+        let type: AVCaptureDevice.DeviceType
+        let label: String
+    }
+
+    /// The lenses to offer from the device types a side of the phone has: ultra wide, wide, telephoto. One lens: none to choose.
+    static func lenses(in types: [AVCaptureDevice.DeviceType]) -> [Lens] {
+        var out = [Lens]()
+        if types.contains(.builtInUltraWideCamera) { out.append(Lens(type: .builtInUltraWideCamera, label: "0.5×")) }
+        if types.contains(.builtInWideAngleCamera) { out.append(Lens(type: .builtInWideAngleCamera, label: "1×")) }
+        if types.contains(.builtInTelephotoCamera) { out.append(Lens(type: .builtInTelephotoCamera, label: "Tele")) }
+        return out.count > 1 ? out : []
+    }
+
+    /// Zoom stops at 10× however much the camera could (past that the picture is mush).
+    static func maxZoom(_ available: CGFloat) -> Double { max(1, min(10, Double(available))) }
+
+    static func clampZoom(_ z: Double, max limit: Double) -> Double { min(max(1, z), max(1, limit)) }
+}
+
+/// A small live picture of the camera being shared; a tap focuses there.
+struct CameraPreview: UIViewRepresentable {
+    let session: AVCaptureSession?
+    let onTap: (CGPoint) -> Void
+
+    final class PreviewView: UIView {
+        override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
+        var layer_: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
+        var onTap: ((CGPoint) -> Void)?
+        @objc func tapped(_ g: UITapGestureRecognizer) {
+            // The preview layer knows the real mapping (rotation, mirroring, cropping)
+            let p = layer_.captureDevicePointConverted(fromLayerPoint: g.location(in: self))
+            onTap?(p)
+        }
+    }
+
+    func makeUIView(context: Context) -> PreviewView {
+        let v = PreviewView()
+        v.layer_.videoGravity = .resizeAspect
+        v.backgroundColor = .black
+        v.layer.cornerRadius = 12
+        v.clipsToBounds = true
+        v.addGestureRecognizer(UITapGestureRecognizer(target: v, action: #selector(PreviewView.tapped(_:))))
+        return v
+    }
+
+    func updateUIView(_ v: PreviewView, context: Context) {
+        v.onTap = onTap
+        if v.layer_.session !== session { v.layer_.session = session }
+        if let c = v.layer_.connection, c.isVideoOrientationSupported { c.videoOrientation = .portrait }
+    }
+}
+
+/// The controls under the share bar while the camera is shared.
+struct CameraBar: View {
+    @ObservedObject var streams: StreamEngine
+
+    var body: some View {
+        VStack(spacing: 10) {
+            CameraPreview(session: streams.cameraSession) { streams.focus(at: $0) }
+                .frame(height: 200)
+            HStack(spacing: 10) {
+                if streams.torchAvailable {
+                    chip(streams.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", streams.torchOn ? "Light on" : "Light", on: streams.torchOn) {
+                        streams.setTorch(!streams.torchOn)
+                    }
+                }
+                chip(streams.focusLocked ? "lock.fill" : "scope", streams.focusLocked ? "Focus locked" : "Auto focus", on: streams.focusLocked) {
+                    streams.setFocusLocked(!streams.focusLocked)
+                }
+                Spacer()
+                ForEach(Array(streams.lenses.enumerated()), id: \.offset) { i, lens in
+                    Button(action: { streams.selectLens(i) }) {
+                        Text(lens.label).font(.system(size: 14, weight: .bold))
+                            .foregroundColor(i == streams.lensIndex ? .white : Ts.text)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(i == streams.lensIndex ? Ts.share : Ts.button))
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+            if streams.zoomMax > 1.01 {
+                HStack(spacing: 10) {
+                    Image(systemName: "minus.magnifyingglass").foregroundColor(Ts.muted)
+                    Slider(value: Binding(get: { streams.zoom }, set: { streams.setZoom($0) }), in: 1...streams.zoomMax).tint(Ts.accent)
+                    Image(systemName: "plus.magnifyingglass").foregroundColor(Ts.muted)
+                    Text(String(format: "%.1f×", streams.zoom)).font(.system(size: 13, weight: .bold)).foregroundColor(Ts.title).frame(width: 44)
+                }
+            }
+            Text("Tap the picture to focus there.").font(.system(size: 12)).foregroundColor(Ts.muted)
+        }
+        .padding(12)
+        .tsCard()
+    }
+
+    private func chip(_ icon: String, _ text: String, on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            HStack(spacing: 6) {
+                Image(systemName: icon)
+                Text(text).font(.system(size: 14, weight: .bold))
+            }
+            .foregroundColor(on ? .white : Ts.text)
+            .padding(.horizontal, 12).padding(.vertical, 8)
+            .background(RoundedRectangle(cornerRadius: 10).fill(on ? Ts.share : Ts.button))
+        }
+        .buttonStyle(.plain)
+    }
+}

@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test17
+- New: camera controls while you share the camera (under the share bar): a small live picture where a tap focuses there, a Light (flashlight) button, Auto focus / Focus locked, zoom up to 10×, and a lens choice (0.5×, 1×, Tele) on phones with more than one back lens. The light goes off when the camera is flipped or the share ends.
+- Tested in CI: lens choice and zoom limits, and that the controls do nothing without a camera. Device-only: the flashlight, zoom, focus and lens switching themselves.
+
 ## v0.3.0-test16
 - New: screen shares carry the phone's sound (Share your screen, "Share the phone's sound", on by default). The broadcast extension sends what apps play to Teamsheep, which sends it with the picture over its own WebRTC audio device (WebRTC's echo, noise and gain processing are switched off for it: it is music and games, not a voice). Your microphone and the channel's voices are not included. Camera shares and watching use the same audio path as before.
 - Tested in the simulator: a full share-and-watch loopback with a tone fed through the extension's road; the sound leaves in the stream (WebRTC's own byte count) and reaches the viewer as a sound track. Resampling, mix-down and packet format have unit tests.

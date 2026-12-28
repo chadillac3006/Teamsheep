@@ -13,7 +13,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Profile picture upload | done | |
 | Screen sharing and watching | done | |
 | Camera streaming (1.6) | done | |
-| Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | todo | |
+| Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | done | test17; pinch zoom is a slider; device-only |
 | Stream quality, frame rate, bitrate, viewer limit | done | |
 | Stream privacy, server connection mode | todo | values not known |
 | Screen share with phone audio (1.3) | done | test16: own audio device, simulator-tested loopback; real ReplayKit sound device-only |

@@ -189,3 +189,28 @@ final class PhoneSoundTests: XCTestCase {
         XCTAssertTrue(v.shareAudio)
     }
 }
+
+final class CameraControlsTests: XCTestCase {
+    func testLensChoice() {
+        XCTAssertEqual(CameraControls.lenses(in: [.builtInWideAngleCamera]), [])
+        let three = CameraControls.lenses(in: [.builtInTelephotoCamera, .builtInWideAngleCamera, .builtInUltraWideCamera])
+        XCTAssertEqual(three.map { $0.label }, ["0.5×", "1×", "Tele"])
+        XCTAssertEqual(CameraControls.lenses(in: [.builtInWideAngleCamera, .builtInUltraWideCamera]).map { $0.label }, ["0.5×", "1×"])
+    }
+
+    func testZoomLimits() {
+        XCTAssertEqual(CameraControls.maxZoom(5), 5)
+        XCTAssertEqual(CameraControls.maxZoom(120), 10)
+        XCTAssertEqual(CameraControls.maxZoom(0.5), 1)
+        XCTAssertEqual(CameraControls.clampZoom(0.2, max: 6), 1)
+        XCTAssertEqual(CameraControls.clampZoom(9, max: 6), 6)
+        XCTAssertEqual(CameraControls.clampZoom(2.5, max: 6), 2.5)
+    }
+
+    func testControlsDoNothingWithoutACamera() {
+        let s = StreamEngine()
+        s.setTorch(true); s.setZoom(3); s.focus(at: CGPoint(x: 0.5, y: 0.5)); s.setFocusLocked(true); s.selectLens(1)
+        XCTAssertFalse(s.torchOn)
+        XCTAssertFalse(s.cameraOn)
+    }
+}
