@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test21
+- New: favourites in folders (Connect screen, pencil, then the pencil on a favourite): give it a folder name (favourites are listed under their folders) and a channel to join after connecting (its name, or "Parent/Child"), with that channel's password if it has one (kept in the Keychain). Up to 30 favourites are kept now (it was 6). Favourites you already had keep working as before.
+- Tested in CI: old favourites load, folder and channel survive reconnecting, grouping, channel name and path matching. Device-only: joining the channel on a real server after connecting.
+
 ## v0.3.0-test20
 - New: multiple identities (Settings, Advanced, Identities): make more than one, name them, choose which one connects (takes effect on the next connect), copy one out (it is your key: keep it private), import one exported by a TeamSpeak app, delete the ones you don't use. The identity you had before is the first one, kept as it was.
 - New: raise the security level (same screen): some servers ask for a higher level. It is CPU work that doubles with each level, so "Raise level" aims two above the current one, shows progress and can be stopped; keep the app open meanwhile.

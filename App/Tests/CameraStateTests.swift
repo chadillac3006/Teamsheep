@@ -343,3 +343,40 @@ final class IdentityBookTests: XCTestCase {
         XCTAssertEqual(b.entries.count, 2)
     }
 }
+
+final class FavouritesTests: XCTestCase {
+    private func defaults() -> UserDefaults { UserDefaults(suiteName: "fav-\(UUID().uuidString)")! }
+
+    func testOldFavouritesStillLoad() throws {
+        let d = defaults()
+        d.set(Data("[{\"address\":\"a.example\",\"nickname\":\"Me\"}]".utf8), forKey: "recentServers")
+        let l = RecentServers.load(d)
+        XCTAssertEqual(l.first?.address, "a.example"); XCTAssertEqual(l.first?.folder, ""); XCTAssertEqual(l.first?.channel, "")
+    }
+
+    func testRememberKeepsFolderAndChannelAndGroups() {
+        let d = defaults()
+        RecentServers.remember(RecentServer(address: "a.example", nickname: "Me"), in: d)
+        RecentServers.remember(RecentServer(address: "b.example", nickname: "Me"), in: d)
+        RecentServers.update(address: "a.example", folder: " Friends ", channel: "Games/Chess", channelPassword: nil, in: d)
+        RecentServers.remember(RecentServer(address: "A.example", nickname: "Other"), in: d)     // connected again
+        let l = RecentServers.load(d)
+        XCTAssertEqual(l.first?.folder, "Friends"); XCTAssertEqual(l.first?.channel, "Games/Chess"); XCTAssertEqual(l.first?.nickname, "Other")
+        XCTAssertEqual(l.count, 2)
+        let g = RecentServers.grouped(l)
+        XCTAssertEqual(g.map { $0.folder }, ["", "Friends"])      // no folder first
+        XCTAssertEqual(g[1].servers.count, 1)
+    }
+
+    func testChannelMatch() {
+        let games = ServerModel.Channel(id: 1, parent: 0, order: 0, name: "Games")
+        let chess = ServerModel.Channel(id: 2, parent: 1, order: 0, name: "Chess")
+        let other = ServerModel.Channel(id: 3, parent: 0, order: 1, name: "Chess")
+        let all = [games, chess, other]
+        XCTAssertEqual(ChannelMatch.find("games", in: all)?.id, 1)
+        XCTAssertEqual(ChannelMatch.find("Games/Chess", in: all)?.id, 2)         // the one inside Games
+        XCTAssertEqual(ChannelMatch.find("Chess", in: all)?.id, 2)               // first by name
+        XCTAssertNil(ChannelMatch.find("Lobby/Chess", in: all))
+        XCTAssertNil(ChannelMatch.find("", in: all))
+    }
+}

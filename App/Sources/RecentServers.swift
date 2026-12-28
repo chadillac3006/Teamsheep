@@ -1,11 +1,48 @@
 import Foundation
 import Security
+import TSProto
 
 /// Servers used before (address and nickname in the app's settings, the password in the Keychain).
 struct RecentServer: Codable, Equatable, Identifiable {
     var address: String
     var nickname: String
+    var folder = ""      // the favourites folder it is listed under ("" = none)
+    var channel = ""     // the channel to join after connecting (its name, or "Parent/Child"); "" = the default one
     var id: String { address }
+
+    init(address: String, nickname: String, folder: String = "", channel: String = "") {
+        self.address = address; self.nickname = nickname; self.folder = folder; self.channel = channel
+    }
+
+    // Favourites saved by an earlier version have no folder or channel
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        address = try c.decode(String.self, forKey: .address)
+        nickname = try c.decodeIfPresent(String.self, forKey: .nickname) ?? ""
+        folder = try c.decodeIfPresent(String.self, forKey: .folder) ?? ""
+        channel = try c.decodeIfPresent(String.self, forKey: .channel) ?? ""
+    }
+}
+
+/// Which channel of a server a favourite means.
+enum ChannelMatch {
+    /// [wanted] is a channel's name, or a path "Parent/Child" (names compared without case or accents).
+    static func find(_ wanted: String, in channels: [ServerModel.Channel]) -> ServerModel.Channel? {
+        let parts = wanted.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
+        guard let last = parts.last else { return nil }
+        func same(_ a: String, _ b: String) -> Bool { a.compare(b, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }
+        let byId = Dictionary(uniqueKeysWithValues: channels.map { ($0.id, $0) })
+        for ch in channels where same(ch.displayName, last) {
+            // The parents must match the rest of the path, nearest first
+            var ok = true, at = ch
+            for name in parts.dropLast().reversed() {
+                guard let p = byId[at.parent], same(p.displayName, name) else { ok = false; break }
+                at = p
+            }
+            if ok { return ch }
+        }
+        return nil
+    }
 }
 
 enum RecentServers {
@@ -17,17 +54,47 @@ enum RecentServers {
         return list
     }
 
-    /// Puts a server first (once), keeping the last six.
+    /// Puts a server first (once), keeping the last thirty; its folder and channel stay as they were.
     static func remember(_ s: RecentServer, in defaults: UserDefaults = .standard) {
-        var list = load(defaults).filter { $0.address.lowercased() != s.address.lowercased() }
-        list.insert(s, at: 0)
-        if let data = try? JSONEncoder().encode(Array(list.prefix(6))) { defaults.set(data, forKey: key) }
+        let old = load(defaults)
+        var entry = s
+        if let before = old.first(where: { $0.address.lowercased() == s.address.lowercased() }) {
+            entry.folder = before.folder; entry.channel = before.channel
+        }
+        var list = old.filter { $0.address.lowercased() != s.address.lowercased() }
+        list.insert(entry, at: 0)
+        save(Array(list.prefix(30)), defaults)
+    }
+
+    /// Changes a favourite's folder and channel (the channel's password goes to the Keychain).
+    static func update(address: String, folder: String, channel: String, channelPassword: String?, in defaults: UserDefaults = .standard) {
+        var list = load(defaults)
+        guard let i = list.firstIndex(where: { $0.address == address }) else { return }
+        list[i].folder = folder.trimmingCharacters(in: .whitespaces)
+        list[i].channel = channel.trimmingCharacters(in: .whitespaces)
+        save(list, defaults)
+        if let p = channelPassword { setPassword(p.isEmpty ? nil : p, for: favouriteChannelKey(address)) }
+    }
+
+    static func favouriteChannelKey(_ address: String) -> String { address + "#favourite-channel" }
+
+    /// The favourites by folder (those without one first), each keeping its order.
+    static func grouped(_ list: [RecentServer]) -> [(folder: String, servers: [RecentServer])] {
+        var order = [String]()
+        for r in list where !order.contains(r.folder) { order.append(r.folder) }
+        order.sort { a, b in a.isEmpty != b.isEmpty ? a.isEmpty : a.localizedCaseInsensitiveCompare(b) == .orderedAscending }
+        return order.map { f in (f, list.filter { $0.folder == f }) }
+    }
+
+    private static func save(_ list: [RecentServer], _ defaults: UserDefaults) {
+        if let data = try? JSONEncoder().encode(list) { defaults.set(data, forKey: key) }
     }
 
     static func forget(_ address: String, in defaults: UserDefaults = .standard) {
         let list = load(defaults).filter { $0.address != address }
-        if let data = try? JSONEncoder().encode(list) { defaults.set(data, forKey: key) }
+        save(list, defaults)
         setPassword(nil, for: address)
+        setPassword(nil, for: favouriteChannelKey(address))
     }
 
     /// Every saved password (servers and channels).

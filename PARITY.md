@@ -27,7 +27,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode |
 | Settings in sections (1.11), settings search | partial | tabs done, search todo |
 | Buttons at the bottom (1.3), header placement (1.11) | partial | bottom done |
-| Favourites in folders, favourite's channel and password (1.7) | todo | recent servers only |
+| Favourites in folders, favourite's channel and password (1.7) | done | test21 |
 | Community tab with public servers (1.7) | todo | |
 | Multiple identities, default identity (1.9) | done | test20 (one active for all servers; per-server choice todo) |
 | Server and channel groups menu (1.9) | done | test19 |

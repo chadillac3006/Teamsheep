@@ -26,11 +26,13 @@ struct ConnectView: View {
     @State private var settings = false
     @State private var favouritesOpen = true
     @State private var editing = false
+    @State private var editFavourite: RecentServer?
 
     var body: some View {
         content
             .onAppear(perform: takeLink)
             .onReceive(session.$incomingLink) { _ in takeLink() }
+            .sheet(item: $editFavourite, onDismiss: { recents = RecentServers.load() }) { r in FavouriteSheet(server: r) }
     }
 
     /// A ts3server:// link fills in the form (the person taps Connect).
@@ -117,20 +119,40 @@ struct ConnectView: View {
             .buttonStyle(.plain)
             if favouritesOpen {
                 VStack(spacing: 10) {
-                    ForEach(recents) { r in
-                        HStack(spacing: 10) {
-                            Button(action: { pick(r) }) {
-                                Text(r.address).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.bright)
+                    ForEach(RecentServers.grouped(recents), id: \.folder) { group in
+                        if !group.folder.isEmpty {
+                            HStack(spacing: 6) {
+                                Image(systemName: "folder.fill").foregroundColor(Ts.accent)
+                                Text(group.folder).font(.system(size: 14, weight: .bold)).foregroundColor(Ts.muted)
+                                Spacer()
+                            }
+                            .padding(.top, 4)
+                        }
+                        ForEach(group.servers) { r in
+                            HStack(spacing: 10) {
+                                Button(action: { pick(r) }) {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(r.address).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.bright)
+                                        if !r.channel.isEmpty {
+                                            Text("Joins \(r.channel)").font(.system(size: 12)).foregroundColor(Ts.muted)
+                                        }
+                                    }
                                     .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                                     .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
-                            }
-                            .buttonStyle(.plain)
-                            if editing {
-                                Button(action: { RecentServers.forget(r.address); recents = RecentServers.load(); if recents.isEmpty { editing = false } }) {
-                                    Image(systemName: "trash").foregroundColor(Ts.red).frame(width: 48, height: 48)
-                                        .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                                 }
-                                .accessibilityLabel("Forget \(r.address)")
+                                .buttonStyle(.plain)
+                                if editing {
+                                    Button(action: { editFavourite = r }) {
+                                        Image(systemName: "pencil").foregroundColor(Ts.text).frame(width: 48, height: 48)
+                                            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                                    }
+                                    .accessibilityLabel("Edit \(r.address)")
+                                    Button(action: { RecentServers.forget(r.address); recents = RecentServers.load(); if recents.isEmpty { editing = false } }) {
+                                        Image(systemName: "trash").foregroundColor(Ts.red).frame(width: 48, height: 48)
+                                            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                                    }
+                                    .accessibilityLabel("Forget \(r.address)")
+                                }
                             }
                         }
                     }
@@ -155,6 +177,7 @@ struct ConnectView: View {
     private func pick(_ r: RecentServer) {
         address = r.address; nickname = r.nickname; password = RecentServers.password(for: r.address)
     }
+
 
     private func connect() {
         RecentServers.setPassword(remember ? password : nil, for: address)
@@ -655,3 +678,64 @@ struct BroadcastPicker: UIViewRepresentable {
     func updateUIView(_ view: RPSystemBroadcastPickerView, context: Context) {}
 }
 
+
+
+/// A favourite's folder and the channel it joins after connecting.
+struct FavouriteSheet: View {
+    @Environment(\.presentationMode) private var presentation
+    let server: RecentServer
+    @State private var folder = ""
+    @State private var channel = ""
+    @State private var channelPassword = ""
+    @State private var hadPassword = false
+
+    var body: some View {
+        ZStack {
+            Ts.page.ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack {
+                    Button("Cancel") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
+                    Spacer()
+                    Text("Favourite").font(.system(size: 17, weight: .bold)).foregroundColor(Ts.bright)
+                    Spacer()
+                    Button("Save") {
+                        RecentServers.update(address: server.address, folder: folder, channel: channel,
+                                             channelPassword: channelPassword.isEmpty && hadPassword ? nil : channelPassword)
+                        presentation.wrappedValue.dismiss()
+                    }.font(.body.weight(.semibold)).foregroundColor(Ts.accent)
+                }
+                .padding(16).background(Ts.header)
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(server.address).font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title)
+                        label("FOLDER"); field("Folder (optional)", $folder)
+                        label("CHANNEL TO JOIN"); field("Channel name, or Parent/Child", $channel)
+                        label("CHANNEL PASSWORD"); secure("Leave blank to keep the saved one", $channelPassword)
+                        Text("After connecting, Teamsheep joins this channel as soon as the server lists it. Leave it empty to stay in the server's default channel.")
+                            .font(.system(size: 12)).foregroundColor(Ts.muted)
+                    }
+                    .padding(16)
+                }
+            }
+        }
+        .preferredColorScheme(.dark)
+        .onAppear {
+            folder = server.folder; channel = server.channel
+            hadPassword = !RecentServers.password(for: RecentServers.favouriteChannelKey(server.address)).isEmpty
+        }
+    }
+
+    private func label(_ t: String) -> some View { Text(t).font(.system(size: 11, weight: .bold)).foregroundColor(Ts.muted) }
+
+    private func field(_ hint: String, _ text: Binding<String>) -> some View {
+        TextField("", text: text).foregroundColor(.white)
+            .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
+            .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+    }
+
+    private func secure(_ hint: String, _ text: Binding<String>) -> some View {
+        SecureField("", text: text).foregroundColor(.white)
+            .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
+            .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+    }
+}

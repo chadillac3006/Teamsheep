@@ -54,6 +54,7 @@ final class Session: ObservableObject {
 
     private struct Target { var address: String; var nickname: String; var password: String }
     private var target: Target?
+    private var favouriteChannel: (name: String, password: String)?   // joined once, when its channel is in the list
     private var reconnect = Reconnect()
     private var wasConnected = false
     private var attempt = 0
@@ -70,6 +71,10 @@ final class Session: ObservableObject {
             return
         }
         error = nil
+        // A favourite can name a channel to join once connected
+        if let fav = RecentServers.load().first(where: { $0.address.lowercased() == address.lowercased() }), !fav.channel.isEmpty {
+            favouriteChannel = (fav.channel, RecentServers.password(for: RecentServers.favouriteChannelKey(fav.address)))
+        } else { favouriteChannel = nil }
         let name = nickname.trimmingCharacters(in: .whitespaces)
         target = Target(address: address, nickname: name.isEmpty ? "Teamsheep" : name, password: password)
         reconnect = Reconnect()
@@ -528,6 +533,16 @@ final class Session: ObservableObject {
         }
     }
 
+    /// The favourite's channel, once the list has it and we are in: joined (with its password), once.
+    private func joinFavouriteChannel() {
+        guard let want = favouriteChannel, phase == .connected, model.ownClient != nil else { return }
+        guard let ch = ChannelMatch.find(want.name, in: Array(model.channels.values)) else { return }
+        favouriteChannel = nil
+        if ch.id == ownChannelId { return }
+        DebugLog.shared.add("Joining the favourite's channel \(LogPrivacy.channel(ch.name))")
+        join(ch.id, password: ch.hasPassword ? (want.password.isEmpty ? savedChannelPassword(ch.id) : want.password) : nil)
+    }
+
     fileprivate func handle(_ id: Int, _ cmd: Command) {
         DispatchQueue.main.async {
             guard id == self.attempt else { return }
@@ -549,6 +564,7 @@ final class Session: ObservableObject {
         }
         let before = watched()
         let changed = model.apply(cmd)
+        joinFavouriteChannel()
         announce(before, watched())
         streams.onCommand(cmd, ownId: ownId, ownChannel: model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
         let result = chatLog.handle(cmd, model)
