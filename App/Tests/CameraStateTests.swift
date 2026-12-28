@@ -214,3 +214,66 @@ final class CameraControlsTests: XCTestCase {
         XCTAssertFalse(s.cameraOn)
     }
 }
+
+final class DraftsAndLogTests: XCTestCase {
+    func testDraftsStayWithTheirChat() {
+        var d = Drafts()
+        // Typing in the channel, then opening a private chat: the box empties, the draft waits
+        XCTAssertEqual(d.switchChat(from: nil, to: "uid-anna", current: "hello everyone"), "")
+        // Typing to Anna, back to the channel: the channel's text returns
+        XCTAssertEqual(d.switchChat(from: "uid-anna", to: nil, current: "hi Anna"), "hello everyone")
+        XCTAssertEqual(d.switchChat(from: nil, to: "uid-anna", current: "hello everyone"), "hi Anna")
+        d.sent(in: "uid-anna")
+        XCTAssertEqual(d.switchChat(from: "uid-anna", to: nil, current: ""), "hello everyone")
+        XCTAssertEqual(d.switchChat(from: nil, to: "uid-anna", current: ""), "")
+    }
+
+    func testDebugLogKeepsPeopleOut() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("dl-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let log = DebugLog(directory: dir)
+        log.add("Joined \(LogPrivacy.server("example.org:9987")) as \(LogPrivacy.person("Alice")) said \(LogPrivacy.message("secret words"))")
+        log.add("Plain line with 203.0.113.9 and a link https://example.org/x")
+        let t = log.text()
+        XCTAssertTrue(t.contains("build"), "the first line names the build")
+        XCTAssertFalse(t.contains("example.org"))
+        XCTAssertFalse(t.contains("Alice"))
+        XCTAssertFalse(t.contains("secret words"))
+        XCTAssertFalse(t.contains("203.0.113.9"))
+        XCTAssertTrue(t.contains("[server 1]") || t.contains("server 1"), t)
+        // It was written to the file as it went: a second log (the next run) finds it as the run before
+        _ = log.text()
+        let next = DebugLog(directory: dir)
+        XCTAssertTrue(next.previousText().contains("[server 1]") || next.previousText().contains("server 1"))
+        XCTAssertFalse(next.previousText().contains("Alice"))
+    }
+}
+
+final class ServerLinkTests: XCTestCase {
+    func testLinks() {
+        let a = ServerLink.from(URL(string: "ts3server://ts.example.com?port=9988&nickname=Sheep&password=pw%20x")!)
+        XCTAssertEqual(a, ServerLink(address: "ts.example.com:9988", nickname: "Sheep", password: "pw x"))
+        let b = ServerLink.from(URL(string: "ts3server://ts.example.com")!)
+        XCTAssertEqual(b, ServerLink(address: "ts.example.com", nickname: nil, password: nil))
+        let c = ServerLink.from(URL(string: "ts3server://ts.example.com:9990")!)
+        XCTAssertEqual(c?.address, "ts.example.com:9990")
+        XCTAssertNil(ServerLink.from(URL(string: "https://ts.example.com")!))
+        XCTAssertNil(ServerLink.from(URL(string: "ts3server://")!))
+        XCTAssertEqual(ServerLink.from(URL(string: "ts3server://h?port=99999")!)?.address, "h")
+    }
+}
+
+final class ChannelSearchTests: XCTestCase {
+    func testSearch() {
+        let lobby = ServerModel.Channel(id: 1, parent: 0, order: 0, name: "Lobby")
+        let games = ServerModel.Channel(id: 2, parent: 0, order: 1, name: "Café Games")
+        let anna = ServerModel.Client(id: 10, channel: 1, nickname: "Anna")
+        let bob = ServerModel.Client(id: 11, channel: 2, nickname: "Bob")
+        let rows = [ServerView.Row(channel: lobby, clients: [anna], depth: 0), ServerView.Row(channel: games, clients: [bob], depth: 0)]
+        XCTAssertEqual(ChannelSearch.filter(rows, query: "").count, 2)
+        XCTAssertEqual(ChannelSearch.filter(rows, query: "cafe").map { $0.channel.id }, [2])          // by channel name, accents ignored
+        XCTAssertEqual(ChannelSearch.filter(rows, query: "cafe").first?.clients.map { $0.id }, [11])  // with everyone in it
+        XCTAssertEqual(ChannelSearch.filter(rows, query: "ann").map { $0.channel.id }, [1])           // by person
+        XCTAssertEqual(ChannelSearch.filter(rows, query: "zzz").count, 0)
+    }
+}

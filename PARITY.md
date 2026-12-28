@@ -6,7 +6,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | PocketTS feature (since) | Status | Note |
 |---|---|---|
 | Voice, push-to-talk, voice activation, whisper (1.5) | done | |
-| Private chat, pokes, channel chat, unsent text kept per chat (1.11) | partial | unsent text per chat is todo |
+| Private chat, pokes, channel chat, unsent text kept per chat (1.11) | done | test18 |
 | Channel passwords, create/edit/delete channels (1.3) | done | |
 | Admin: move, kick, ban (1.2) | done | |
 | Avatars and server icons (SVG variants 1.5) | partial | SVG can't be drawn |
@@ -24,7 +24,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Sound notifications, 39 events (1.9) | partial | 13 events, no sound packs |
 | Mute during calls, streams pause (1.4) | partial | mic mute done, stream pause todo |
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
-| Loudspeaker or earpiece (1.7) | todo | |
+| Loudspeaker or earpiece (1.7) | done | test15, with the playback mode |
 | Settings in sections (1.11), settings search | partial | tabs done, search todo |
 | Buttons at the bottom (1.3), header placement (1.11) | partial | bottom done |
 | Favourites in folders, favourite's channel and password (1.7) | todo | recent servers only |
@@ -34,14 +34,14 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | New channel below, permanent/temporary (1.9) | todo | |
 | Channel info window (1.4) | todo | |
 | Privilege key entry (1.5) | todo | |
-| ts3server:// links, TeamSpeak invite links (1.4, 1.5) | partial | typed addresses done, opening links todo |
+| ts3server:// links, TeamSpeak invite links (1.4, 1.5) | partial | test18: ts3server:// links open the app; web invite links (https) can't be claimed without our own domain |
 | TSDNS with a typed port, web-link addresses (1.10) | done | |
 | Server nicknames (1.4) | done | |
 | Security level raising (1.2) | todo | |
 | Hardware talk button (1.10) | todo | volume buttons maybe |
 | Light theme, size slider, background picture (1.11) | todo | |
-| Search people and channels (1.11) | todo | |
-| Debug log for bug reports (1.6) | todo | |
+| Search people and channels (1.11) | done | test18 |
+| Debug log for bug reports (1.6) | done | test18, with the run before |
 | Connection info others see: ping, loss, bandwidth (1.11) | todo | |
 | RNNoise noise removal (1.6) | partial | test15: phone noise removal; RNNoise itself todo |
 | 11+ languages (1.3 to 1.9) | todo | English only |

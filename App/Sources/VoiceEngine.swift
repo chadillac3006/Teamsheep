@@ -118,6 +118,7 @@ final class VoiceEngine {
         try session.setPreferredSampleRate(48000)
         try session.setActive(true)
         applyOutputPort()
+        DebugLog.shared.add("Audio started: \(playbackMode.rawValue), capture \(capture), headphones \(useHeadphones), noise removal \(noiseRemoval), output \(session.currentRoute.outputs.map { $0.portType.rawValue })")
 
         if capture {
             let input = engine.inputNode
@@ -168,6 +169,7 @@ final class VoiceEngine {
             guard let self = self,
                   let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
+            DebugLog.shared.add("Audio interruption \(type == .began ? "began" : "ended")")
             self.onInterruption?(type == .began)
             guard self.running, type == .ended else { return }
             self.recover()   // the call (or Siri, or an alarm) is over: take the audio back
@@ -175,6 +177,7 @@ final class VoiceEngine {
         // Headphones plugged or pulled, Bluetooth on or off: the engine stops itself and needs a restart
         observers.append(nc.addObserver(forName: .AVAudioEngineConfigurationChange, object: engine, queue: .main) { [weak self] _ in
             guard let self = self, self.running else { return }
+            DebugLog.shared.add("Audio route or engine changed: \(AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType.rawValue })")
             self.recover()
         })
         observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in

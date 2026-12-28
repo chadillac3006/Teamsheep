@@ -135,6 +135,7 @@ struct SettingsView: View {
     @State private var level: Float = 0
     @State private var tab = Tab.general
     @State private var forgot = false
+    @State private var showLog = false
     @State private var picking = false
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
@@ -187,6 +188,7 @@ struct SettingsView: View {
         }
         .preferredColorScheme(.dark)
         .sheet(isPresented: $picking) { AvatarPicker { session.setAvatar($0) } }
+        .sheet(isPresented: $showLog) { DebugLogView() }
         .onReceive(timer) { _ in level = session.micLevel }
     }
 
@@ -343,6 +345,15 @@ struct SettingsView: View {
                     .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
             }
             .buttonStyle(.plain)
+            heading("Debug log")
+            Text("What the app did, for a bug report. Servers, people, channels and messages are left out. It also keeps the run before, so after a crash open this again.")
+                .font(.system(size: 13)).foregroundColor(Ts.muted)
+            Button(action: { showLog = true }) {
+                Text("Open the debug log").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
+                    .padding(.horizontal, 20).padding(.vertical, 12)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+            }
+            .buttonStyle(.plain)
             about
         }
     }
@@ -474,5 +485,71 @@ struct ChannelPasswordSheet: View {
             .padding(20)
         }
         .preferredColorScheme(.dark)
+    }
+}
+
+
+/// Settings › Advanced › Debug log.
+struct DebugLogView: View {
+    @Environment(\.presentationMode) private var presentation
+    @State private var previous = false
+    @State private var text = ""
+    @State private var share: URL?
+
+    var body: some View {
+        ZStack {
+            Ts.page.ignoresSafeArea()
+            VStack(spacing: 0) {
+                HStack {
+                    Text("Debug log").font(.system(size: 20, weight: .bold)).foregroundColor(Ts.title)
+                    Spacer()
+                    Button("Done") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
+                }
+                .padding(16).background(Ts.header)
+                HStack(spacing: 10) {
+                    tab("This run", !previous) { previous = false; reload() }
+                    tab("Run before", previous) { previous = true; reload() }
+                    Spacer()
+                    Button(action: reload) { Image(systemName: "arrow.clockwise").foregroundColor(Ts.text) }.accessibilityLabel("Refresh")
+                }
+                .padding(12)
+                ScrollView {
+                    Text(text.isEmpty ? "Nothing yet." : text)
+                        .font(.system(size: 11, design: .monospaced)).foregroundColor(Ts.text)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(12)
+                        .textSelection(enabled: true)
+                }
+                HStack(spacing: 12) {
+                    Button(action: { share = DebugLog.shared.exportFile(header() + text) }) {
+                        Text("Share").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
+                            .frame(maxWidth: .infinity).padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.accent))
+                    }
+                    Button(action: { DebugLog.shared.clear(); reload() }) {
+                        Text("Clear").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
+                            .padding(.horizontal, 24).padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                    }
+                }
+                .padding(12)
+            }
+        }
+        .onAppear(perform: reload)
+        .sheet(item: Binding(get: { share.map { ShareURL(url: $0) } }, set: { share = $0?.url })) { ActivityView(url: $0.url) }
+    }
+
+    private struct ShareURL: Identifiable { let url: URL; var id: String { url.path } }
+
+    private func header() -> String { previous ? "Teamsheep debug log (the run before)\n" : "Teamsheep debug log\n" }
+
+    private func reload() { text = previous ? DebugLog.shared.previousText() : DebugLog.shared.text() }
+
+    private func tab(_ title: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(title).font(.system(size: 14, weight: .bold)).foregroundColor(on ? .white : Ts.text)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background(RoundedRectangle(cornerRadius: 10).fill(on ? Ts.accent : Ts.button))
+        }
+        .buttonStyle(.plain)
     }
 }

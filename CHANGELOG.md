@@ -4,6 +4,13 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test18
+- New: debug log (Settings, Advanced, Debug log): what the app did (connection steps, audio route changes, interruptions, shares, notices), with the build, iOS version and phone model on top. Servers, people, channels and messages are numbered or left out, addresses and links removed. It is also kept as the "Run before", so after a crash open the log again and share it with the Share button. Send this with any bug report.
+- New: what you typed in a chat stays there while you look at another chat (the channel's and each private chat keep their own unsent text).
+- New: ts3server:// links open Teamsheep and fill in the connect screen (address, port, nickname, password); you tap Connect.
+- New: search (magnifier in the channel list header): channels by name, people by nickname.
+- Tested in CI: draft switching, debug log privacy and run-before, link parsing, search. Device-only: opening a link from another app or Safari.
+
 ## v0.3.0-test17
 - New: camera controls while you share the camera (under the share bar): a small live picture where a tap focuses there, a Light (flashlight) button, Auto focus / Focus locked, zoom up to 10×, and a lens choice (0.5×, 1×, Tele) on phones with more than one back lens. The light goes off when the camera is flipped or the share ends.
 - Tested in CI: lens choice and zoom limits, and that the controls do nothing without a camera. Device-only: the flashlight, zoom, focus and lens switching themselves.

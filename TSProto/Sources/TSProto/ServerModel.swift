@@ -45,6 +45,10 @@ public final class ServerModel {
         public var bannerUrl = "" // https:// or ts3image:// ("" = none)
         public var bannerMode = 0
 
+        public init(id: Int, parent: Int, order: Int, name: String) {
+            self.id = id; self.parent = parent; self.order = order; self.name = name
+        }
+
         /// A spacer as TeamSpeak decides it: a top-level permanent channel named `[<kind>spacer<anything>]<text>`.
         public var spacer: Spacer? {
             if parent != 0 || !permanent { return nil }
@@ -75,6 +79,10 @@ public final class ServerModel {
         public var channel: Int
         public var nickname: String
         public var uid = ""
+
+        public init(id: Int, channel: Int, nickname: String) {
+            self.id = id; self.channel = channel; self.nickname = nickname
+        }
         public var type = 0 // 1 = ServerQuery (not shown)
         public var away = false
         public var awayMessage = ""

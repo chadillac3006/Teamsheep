@@ -8,7 +8,7 @@ import TSProto
 final class Session: ObservableObject {
     enum Phase { case idle, connecting, connected }
 
-    @Published var phase = Phase.idle
+    @Published var phase = Phase.idle { didSet { if phase != oldValue { DebugLog.shared.add("Connection: \(phase)") } } }
     @Published var status = ""
     @Published var serverName = ""
     @Published var tree: [ServerModel.Node] = []
@@ -31,7 +31,8 @@ final class Session: ObservableObject {
     @Published var settings = VoiceSettings.load() { didSet { settings.save(); applyVoiceSettings() } }
     @Published var pushing = false      // push-to-talk held
     @Published var deafened = false
-    @Published var voiceNote: String?
+    @Published var incomingLink: ServerLink?   // a ts3server:// link was opened (the connect screen takes it)
+    @Published var voiceNote: String? { didSet { if let n = voiceNote { DebugLog.shared.add("Voice: \(LogPrivacy.text(n))") } } }
     @Published var reconnecting = 0     // > 0: the connection dropped and we are trying again (the try's number)
     @Published var waitingForOld = false // ... because the server still has our old connection
     @Published var conversation: String?  // nil: the channel's chat; else the other person's identity (private chat)
@@ -93,7 +94,7 @@ final class Session: ObservableObject {
                     self.status = self.reconnecting > 0 ? "Reconnecting…" : "Connecting…"
                     let l = Link(self, mine)
                     self.link = l
-                    let c = TsClient(listener: l)
+                    let c = TsClient(listener: l, log: { DebugLog.shared.add($0) })
                     self.client = c
                     self.streams.send = { [weak c] cmd in c?.sendCommand(cmd) }
                     let ft = FileTransfer(host: c)

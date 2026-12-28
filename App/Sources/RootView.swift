@@ -28,6 +28,22 @@ struct ConnectView: View {
     @State private var editing = false
 
     var body: some View {
+        content
+            .onAppear(perform: takeLink)
+            .onReceive(session.$incomingLink) { _ in takeLink() }
+    }
+
+    /// A ts3server:// link fills in the form (the person taps Connect).
+    private func takeLink() {
+        guard let link = session.incomingLink else { return }
+        session.incomingLink = nil
+        address = link.address
+        if let n = link.nickname { nickname = n }
+        password = link.password ?? ""
+        DebugLog.shared.add("Opened a link to \(LogPrivacy.server(link.address))")
+    }
+
+    private var content: some View {
         VStack(spacing: 0) {
             AppHeader { HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true } }
             ScrollView {
@@ -188,6 +204,10 @@ struct ServerView: View {
     @State private var askPassword: ServerModel.Channel?
     @State private var editing: EditTarget?
     @State private var files = false
+    @State private var searching = false
+    @State private var query = ""
+    @State private var drafts = Drafts()
+    @State private var lastChat: String?
 
     var body: some View {
         VStack(spacing: 0) {
@@ -225,6 +245,12 @@ struct ServerView: View {
         .sheet(isPresented: $files) { FileBrowserView().environmentObject(session) }
         .sheet(item: $editing) { t in ChannelEditSheet(target: t).environmentObject(session) }
         .sheet(item: $askPassword) { ch in ChannelPasswordSheet(channel: ch).environmentObject(session) }
+        .onChange(of: session.conversation) { now in
+            // What was typed for one chat waits there while another is open
+            message = drafts.switchChat(from: lastChat, to: now, current: message)
+            lastChat = now
+        }
+        .onChange(of: session.phase) { p in if p == .idle { drafts.removeAll(); message = "" } }
         .onChange(of: session.retryPassword) { id in
             guard id != 0 else { return }
             session.retryPassword = 0
@@ -270,6 +296,10 @@ struct ServerView: View {
             Text(session.serverName.isEmpty ? "Server" : session.serverName)
                 .font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
             Spacer()
+            Button(action: { searching.toggle(); if !searching { query = "" } }) {
+                Image(systemName: searching ? "xmark.circle.fill" : "magnifyingglass").font(.system(size: 18)).foregroundColor(Ts.text)
+            }
+            .accessibilityLabel(searching ? "Close search" : "Search")
             if session.settings.adminTools {
                 Button(action: { editing = EditTarget(channel: nil, parent: 0) }) {
                     Image(systemName: "plus.circle.fill").font(.system(size: 20)).foregroundColor(Ts.accent)
@@ -277,9 +307,19 @@ struct ServerView: View {
                 .accessibilityLabel("New channel")
             }
         }) {
+            if searching {
+                TextField("Search people and channels", text: $query)
+                    .font(.system(size: 16)).foregroundColor(Ts.title)
+                    .autocapitalization(.none).disableAutocorrection(true)
+                    .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                    .padding(.horizontal, 12).padding(.top, 10)
+            }
             ScrollView {
                 LazyVStack(spacing: 8) {
-                    ForEach(flatten(session.tree), id: \.channel.id) { row in
+                    if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty, shownRows.isEmpty {
+                        Text("Nobody and no channel by that name").font(.system(size: 13)).foregroundColor(Ts.muted).padding(.top, 20)
+                    }
+                    ForEach(shownRows, id: \.channel.id) { row in
                         ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) })
                     }
                 }
@@ -287,6 +327,8 @@ struct ServerView: View {
             }
         }
     }
+
+    private var shownRows: [Row] { ChannelSearch.filter(flatten(session.tree), query: searching ? query : "") }
 
     struct Row {
         let channel: ServerModel.Channel
@@ -296,6 +338,19 @@ struct ServerView: View {
 
     private func flatten(_ nodes: [ServerModel.Node], depth: Int = 0) -> [Row] {
         nodes.flatMap { [Row(channel: $0.channel, clients: $0.clients, depth: depth)] + flatten($0.children, depth: depth + 1) }
+    }
+}
+
+/// Search over the channel list: channels by name (with everyone in them), people by nickname (with their channel).
+enum ChannelSearch {
+    static func filter(_ rows: [ServerView.Row], query: String) -> [ServerView.Row] {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        if q.isEmpty { return rows }
+        return rows.compactMap { row in
+            if row.channel.name.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil { return row }
+            let people = row.clients.filter { $0.nickname.range(of: q, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
+            return people.isEmpty ? nil : ServerView.Row(channel: row.channel, clients: people, depth: row.depth)
+        }
     }
 }
 

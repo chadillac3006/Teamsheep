@@ -8,13 +8,13 @@ import AVFoundation
 /// All state changes happen on the main queue; WebRTC's callbacks are moved there.
 final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     @Published var watching = 0 { didSet { keepAwake() } }           // client id being watched (0 = none)
-    @Published var status = ""
+    @Published var status = "" { didSet { if !status.isEmpty, status != oldValue { DebugLog.shared.add("Stream: \(status)") } } }
     @Published var videoTrack: RTCVideoTrack?
     @Published var soundOn = false
     @Published var sharing = false { didSet { keepAwake() } }         // a share is being set up or is running
     @Published var shareLive = false        // the server has our stream going
     @Published var viewerCount = 0
-    @Published var shareNote: String?
+    @Published var shareNote: String? { didSet { if let n = shareNote, n != oldValue { DebugLog.shared.add("Share: \(n)") } } }
 
     /// The screen doesn't lock while a stream is on.
     var keepAwakeAlways = false { didSet { keepAwake() } }

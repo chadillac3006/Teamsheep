@@ -33,11 +33,14 @@ targets:
         NSCameraUsageDescription: Teamsheep uses the camera when you choose to share it with the channel.
         NSMicrophoneUsageDescription: Teamsheep uses the microphone to send your voice to the channel you are in.
         ITSAppUsesNonExemptEncryption: false
+        CFBundleURLTypes:
+          - CFBundleURLName: dev.teamsheep.app.link
+            CFBundleURLSchemes: [ts3server]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app
         MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "18"
+        CURRENT_PROJECT_VERSION: "19"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
