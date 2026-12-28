@@ -144,6 +144,8 @@ struct SettingsView: View {
     @State private var forgot = false
     @State private var showLog = false
     @State private var showIdentities = false
+    @State private var privilegeKey = ""
+    @State private var keyUsed = false
     @State private var picking = false
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
@@ -221,6 +223,7 @@ struct SettingsView: View {
             if !session.avatarStatus.isEmpty { Text(session.avatarStatus).font(.system(size: 13)).foregroundColor(Ts.muted) }
             check("Away", Binding(get: { session.away }, set: { session.setAway($0) }), "Shows you as away to the others.")
             check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone is muted while a phone call has the audio, and back on when it ends.")
+            check("Pause streams during calls", $session.settings.pauseStreamsInCalls, "A stream you are watching stops showing and playing while a phone call has the audio, and carries on when it ends.")
             check("Keep the screen on", $session.settings.keepScreenOn, "Keeps the screen from locking while you are connected. It always stays on while you share or watch.")
             about
         }
@@ -354,6 +357,23 @@ struct SettingsView: View {
                     .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
             }
             .buttonStyle(.plain)
+            if session.phase == .connected {
+                heading("Privilege key")
+                Text("A key from the server (for becoming an administrator) is entered here. The server says whether it worked.")
+                    .font(.system(size: 13)).foregroundColor(Ts.muted)
+                HStack(spacing: 10) {
+                    TextField("", text: $privilegeKey)
+                        .foregroundColor(.white).autocapitalization(.none).disableAutocorrection(true)
+                        .placeholder(when: privilegeKey.isEmpty) { Text("Paste the key").foregroundColor(Ts.placeholder) }
+                        .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+                    Button(action: { session.usePrivilegeKey(privilegeKey); keyUsed = true; privilegeKey = "" }) {
+                        Text(keyUsed ? "Sent" : "Use").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
+                            .padding(.horizontal, 18).padding(.vertical, 12)
+                            .background(RoundedRectangle(cornerRadius: 10).fill(Ts.accent))
+                    }
+                    .disabled(privilegeKey.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
             heading("Identities")
             Text("Who servers know you as. Make more than one, choose which connects, raise the security level some servers ask for, or move one to another app.")
                 .font(.system(size: 13)).foregroundColor(Ts.muted)

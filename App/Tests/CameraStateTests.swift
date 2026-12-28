@@ -380,3 +380,16 @@ final class FavouritesTests: XCTestCase {
         XCTAssertNil(ChannelMatch.find("", in: all))
     }
 }
+
+final class CallPauseTests: XCTestCase {
+    func testPauseFlagAndSettings() throws {
+        let s = StreamEngine()
+        XCTAssertFalse(s.pausedByCall)
+        s.setPausedByCall(true); XCTAssertTrue(s.pausedByCall)
+        s.setPausedByCall(true)
+        s.setPausedByCall(false); XCTAssertFalse(s.pausedByCall)
+        let v = try JSONDecoder().decode(VoiceSettings.self, from: Data("{}".utf8))
+        XCTAssertTrue(v.pauseStreamsInCalls)
+        XCTAssertEqual(try Commands.parse(Commands.build("tokenuse", ("token", "ab+cd/ef"), ("return_code", "token-use"))).params["token"], "ab+cd/ef")
+    }
+}

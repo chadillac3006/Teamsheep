@@ -318,6 +318,7 @@ final class Session: ObservableObject {
     private func startVoice() {
         voice.onInterruption = { [weak self] began in
             guard let self = self, self.phase == .connected else { return }
+            if self.settings.pauseStreamsInCalls || !began { self.streams.setPausedByCall(began) }
             if began, self.settings.muteInCalls, !self.inputMuted {
                 self.mutedByCall = true
                 self.setInputMuted(true)
@@ -418,6 +419,15 @@ final class Session: ObservableObject {
     func editChannel(_ ch: ServerModel.Channel, _ s: ChannelEdits.Settings) { for e in ChannelEdits.edits(ch, s) { client?.sendCommand(e.line) } }
     func deleteChannel(_ ch: ServerModel.Channel) { client?.sendCommand(ChannelEdits.delete(ch).line) }
     func peopleIn(_ channelId: Int) -> Int { model.clients.values.filter { $0.channel == channelId && $0.type != 1 }.count }
+
+    /// A privilege key from the server (to become an administrator). The server's answer shows as a notice.
+    func usePrivilegeKey(_ key: String) {
+        let t = key.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !t.isEmpty else { return }
+        client?.sendCommand(Commands.build("tokenuse", ("token", t), ("return_code", "token-use")))
+        DebugLog.shared.add("Used a privilege key")
+        notice = "Key sent: the server decides whether it works"
+    }
 
     // Groups
     func liveClient(_ id: Int) -> ServerModel.Client? { model.clients[id] }
@@ -554,6 +564,10 @@ final class Session: ObservableObject {
         if cmd.name == "error", cmd["id"] == "781", lastJoin != 0 {
             saveChannelPassword(nil, lastJoin)
             retryPassword = lastJoin
+            return
+        }
+        if cmd.name == "error", cmd["return_code"] == "token-use", cmd["id"] == "0" {
+            notice = "The privilege key worked"
             return
         }
         if cmd.name == "error", let id = Int(cmd["id"] ?? ""), id != 0, !(cmd["return_code"] ?? "").hasPrefix("quiet") {

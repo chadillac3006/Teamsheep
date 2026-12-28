@@ -137,7 +137,20 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     func setSound(_ on: Bool) {
         soundOn = on
         RTCAudioSession.sharedInstance().isAudioEnabled = on
-        watch?.audio?.isEnabled = on
+        watch?.audio?.isEnabled = on && !pausedByCall
+    }
+
+    /// A phone call has the audio: the stream being watched is switched off (no picture decoded, no sound) and
+    /// comes back when the call ends. The connection stays, so it resumes at once.
+    @Published private(set) var pausedByCall = false
+
+    func setPausedByCall(_ on: Bool) {
+        guard on != pausedByCall else { return }
+        pausedByCall = on
+        guard let w = watch else { return }
+        videoTrack?.isEnabled = !on
+        w.audio?.isEnabled = soundOn && !on
+        DebugLog.shared.add(on ? "Watching paused: a call has the audio" : "Watching resumed")
     }
 
     private func closeWatch(sendLeave: Bool) {

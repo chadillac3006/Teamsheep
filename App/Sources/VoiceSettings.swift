@@ -8,6 +8,7 @@ struct VoiceSettings: Codable, Equatable {
     var voiceVolumeDb = 0            // everyone's voice, -20 to +12 dB
     var micVolume: Float = 1         // the microphone, 0 - 3
     var keepScreenOn = false         // the screen stays on while connected (always while sharing or watching)
+    var pauseStreamsInCalls = true   // a stream being watched pauses while a phone call has the audio
     var muteInCalls = true           // the microphone is muted while a phone call has the audio
     var buttonsAtBottom = false      // the controls and the Channels/Chat switch sit at the bottom of the screen
     var soundsOn = true              // sound notifications
@@ -31,6 +32,7 @@ struct VoiceSettings: Codable, Equatable {
         micVolume = try c.decodeIfPresent(Float.self, forKey: .micVolume) ?? d.micVolume
         keepScreenOn = try c.decodeIfPresent(Bool.self, forKey: .keepScreenOn) ?? d.keepScreenOn
         adminTools = try c.decodeIfPresent(Bool.self, forKey: .adminTools) ?? d.adminTools
+        pauseStreamsInCalls = try c.decodeIfPresent(Bool.self, forKey: .pauseStreamsInCalls) ?? d.pauseStreamsInCalls
         muteInCalls = try c.decodeIfPresent(Bool.self, forKey: .muteInCalls) ?? d.muteInCalls
         buttonsAtBottom = try c.decodeIfPresent(Bool.self, forKey: .buttonsAtBottom) ?? d.buttonsAtBottom
         soundsOn = try c.decodeIfPresent(Bool.self, forKey: .soundsOn) ?? d.soundsOn

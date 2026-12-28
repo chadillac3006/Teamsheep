@@ -4,6 +4,11 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test22
+- New: streams pause during calls (Settings, General, "Pause streams during calls", on by default): a stream you are watching stops showing and playing while a phone call has the audio, and carries on when it ends.
+- New: privilege key (Settings, Advanced, while connected): paste a key from the server to become an administrator; the server says whether it worked.
+- Tested in CI: the pause flag, the setting, the key command. Device-only: a real call interrupting a stream.
+
 ## v0.3.0-test21
 - New: favourites in folders (Connect screen, pencil, then the pencil on a favourite): give it a folder name (favourites are listed under their folders) and a channel to join after connecting (its name, or "Parent/Child"), with that channel's password if it has one (kept in the Keychain). Up to 30 favourites are kept now (it was 6). Favourites you already had keep working as before.
 - Tested in CI: old favourites load, folder and channel survive reconnecting, grouping, channel name and path matching. Device-only: joining the channel on a real server after connecting.

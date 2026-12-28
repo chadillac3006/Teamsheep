@@ -22,7 +22,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Files through S3 storage (1.11) | done | |
 | Pictures in chat | done | |
 | Sound notifications, 39 events (1.9) | partial | 13 events, no sound packs |
-| Mute during calls, streams pause (1.4) | partial | mic mute done, stream pause todo |
+| Mute during calls, streams pause (1.4) | done | test22 (watching pauses; a share keeps going) |
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode |
 | Settings in sections (1.11), settings search | partial | tabs done, search todo |
@@ -33,7 +33,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Server and channel groups menu (1.9) | done | test19 |
 | New channel below, permanent/temporary (1.9) | done | test19 |
 | Channel info window (1.4) | done | test19 |
-| Privilege key entry (1.5) | todo | |
+| Privilege key entry (1.5) | done | test22 |
 | ts3server:// links, TeamSpeak invite links (1.4, 1.5) | partial | test18: ts3server:// links open the app; web invite links (https) can't be claimed without our own domain |
 | TSDNS with a typed port, web-link addresses (1.10) | done | |
 | Server nicknames (1.4) | done | |
