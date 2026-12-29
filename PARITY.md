@@ -55,5 +55,13 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Layout for a phone held sideways (1.10) | done | test35 |
 | Save and share a chat picture (1.1) | done | test35 |
 | Dragging channels into another order (1.3) | todo | |
+| Chat history, kept encrypted | done | test37 |
+| Favourite's own name, nickname, connecting when the app opens | done | test37 |
+| Telling when a newer version is out | done | test37 |
+| A favourite's own file transfer port | todo | |
+| Several pictures at once, taking a photo in the chat (1.1) | partial | up to five from the photos; taking one is todo |
+| Both cameras at once, ring light (1.6) | todo | |
+| Headset button as push-to-talk | todo | |
+| The server's banner picture | todo | |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |
 | Android 10/11 and headset crash fixes (1.9.1, 1.11.1) | n/a | Android-only; the iPhone audio code has its own recovery tests |

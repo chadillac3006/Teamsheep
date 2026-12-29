@@ -14,6 +14,8 @@ struct RootView: View {
         .tsScheme()
         // The phone's own dark mode can have changed (Control Center makes the app inactive for a moment)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in session.readPhoneTheme() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in session.saveHistory() }
+        .onAppear { session.startUp() }
     }
 }
 
@@ -21,6 +23,7 @@ struct RootView: View {
 
 struct ConnectView: View {
     @EnvironmentObject var session: Session
+    @ObservedObject var updates = UpdateCheck.shared
     @AppStorage("address") private var address = ""
     @AppStorage("nickname") private var nickname = ""
     @State private var password = ""
@@ -54,6 +57,7 @@ struct ConnectView: View {
             AppHeader { HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true } }
             ScrollView {
                 VStack(spacing: 14) {
+                    if let new = updates.available { updateCard(new) }
                     if !recents.isEmpty { favourites }
                     VStack(spacing: 0) {
                         HStack(spacing: 4) {
@@ -110,6 +114,21 @@ struct ConnectView: View {
             recents = RecentServers.load()
             if password.isEmpty, !address.isEmpty { password = RecentServers.password(for: address) }
         }
+    }
+
+    private func updateCard(_ new: UpdateCheck.Release) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Teamsheep \(new.tag) is out").font(.ts(16, weight: .bold)).foregroundColor(Ts.title)
+            Text("Install it the way you installed this one (\(UpdateCheck.ownTag)). Your settings, favourites and identities stay.")
+                .font(.ts(13)).foregroundColor(Ts.muted)
+            HStack(spacing: 20) {
+                Button("Download") { if let url = URL(string: new.page) { UIApplication.shared.open(url) } }.foregroundColor(Ts.accent)
+                Button("Not now") { updates.dismiss() }.foregroundColor(Ts.muted)
+                Spacer()
+            }
+            .font(.ts(15, weight: .bold))
+        }
+        .padding(16).tsCard(Ts.panel, radius: 16, border: Ts.accent.opacity(0.5))
     }
 
     private func tabButton(_ title: String, _ index: Int) -> some View {
@@ -181,7 +200,11 @@ struct ConnectView: View {
                             HStack(spacing: 10) {
                                 Button(action: { pick(r) }) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(r.address).font(.ts(18, weight: .bold)).foregroundColor(Ts.bright)
+                                        HStack(spacing: 6) {
+                                            Text(r.title).font(.ts(18, weight: .bold)).foregroundColor(Ts.bright).lineLimit(1)
+                                            if r.auto { Image(systemName: "bolt.fill").font(.ts(12)).foregroundColor(Ts.amber).accessibilityLabel("Connects when the app opens") }
+                                        }
+                                        if !r.name.isEmpty { Text(r.address).font(.ts(12)).foregroundColor(Ts.muted).lineLimit(1) }
                                         if !r.channel.isEmpty {
                                             Text("Joins \(r.channel)").font(.ts(12)).foregroundColor(Ts.muted)
                                         }
@@ -294,7 +317,7 @@ struct ServerView: View {
             HeaderButton(icon: "folder.fill", label: "Files") { files = true }
             Menu {
                 ForEach(RecentServers.load()) { r in
-                    Button(r.address) { session.switchTo(r) }
+                    Button(r.title) { session.switchTo(r) }
                 }
             } label: {
                 Image(systemName: "star.fill").font(.ts(18)).foregroundColor(Ts.text).frame(width: 40, height: 40)
@@ -755,6 +778,9 @@ struct FavouriteSheet: View {
     @State private var channelPassword = ""
     @State private var hadPassword = false
     @State private var identity = ""
+    @State private var name = ""
+    @State private var nickname = ""
+    @State private var auto = false
     private let identities = IdentityBook.shared.entries
 
     var body: some View {
@@ -769,7 +795,7 @@ struct FavouriteSheet: View {
                     Button("Save") {
                         RecentServers.update(address: server.address, folder: folder, channel: channel,
                                              channelPassword: channelPassword.isEmpty && hadPassword ? nil : channelPassword,
-                                             identity: identity)
+                                             identity: identity, name: name, nickname: nickname, auto: auto)
                         presentation.wrappedValue.dismiss()
                     }.font(.ts(17, weight: .semibold)).foregroundColor(Ts.accent)
                 }
@@ -777,6 +803,10 @@ struct FavouriteSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(server.address).font(.ts(16, weight: .bold)).foregroundColor(Ts.title)
+                        label("NAME IN YOUR LISTS"); field(server.address, $name)
+                        label("YOUR NICKNAME ON THIS SERVER"); field("Nickname", $nickname)
+                        Toggle(isOn: $auto) { Text("Connect automatically when the app opens").font(.ts(15, weight: .semibold)).foregroundColor(Ts.title) }
+                            .tint(Ts.accent)
                         label("FOLDER"); field("Folder (optional)", $folder)
                         label("CHANNEL TO JOIN"); field("Channel name, or Parent/Child", $channel)
                         label("CHANNEL PASSWORD"); secure("Leave blank to keep the saved one", $channelPassword)
@@ -798,6 +828,7 @@ struct FavouriteSheet: View {
         .tsScheme()
         .onAppear {
             folder = server.folder; channel = server.channel; identity = server.identity
+            name = server.name; nickname = server.nickname; auto = server.auto
             hadPassword = !RecentServers.password(for: RecentServers.favouriteChannelKey(server.address)).isEmpty
         }
     }

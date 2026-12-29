@@ -14,6 +14,8 @@ enum SettingsIndex {
         Item(title: "Mute during phone calls", words: "call microphone", tab: .general),
         Item(title: "Pause streams during calls", words: "call watch video", tab: .general),
         Item(title: "Keep the screen on", words: "lock sleep awake display", tab: .general),
+        Item(title: "Check for updates", words: "newer version download github", tab: .general),
+        Item(title: "Chat history", words: "messages saved clear delete encrypted", tab: .general),
         Item(title: "Allow joining spacer channels", words: "spacer line title afk", tab: .general),
         Item(title: "About", words: "version licence license credits pocketts", tab: .general),
         Item(title: "Audio in use", words: "route output input bluetooth", tab: .playback),

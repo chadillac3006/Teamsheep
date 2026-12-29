@@ -21,6 +21,9 @@ final class Session: ObservableObject {
     private var files: FileTransfer?
     private let model = ServerModel()
     private let chatLog = Chat()
+    private let history = ChatHistoryStore()
+    private var historyServer: String?           // whose history is loaded (nil: none is, so nothing is saved)
+    private var historySave: DispatchWorkItem?
     private(set) var ownId = 0
     let streams = StreamEngine()
     private let voice = VoiceEngine()
@@ -190,6 +193,8 @@ final class Session: ObservableObject {
         streams.stopWatching()
         streams.keepAwakeAlways = false
         voice.stop()
+        saveHistory()
+        historyServer = nil
         talkTimer?.invalidate(); talkTimer = nil
         lastHeard.removeAll()
         inputMuted = false; pushing = false
@@ -624,11 +629,67 @@ final class Session: ObservableObject {
             self.waitingForOld = false
             self.error = nil
             self.startVoice()
+            self.restoreHistory()
             if self.deafened { self.client?.sendCommand(Commands.build("clientupdate", ("client_output_muted", true))) }
             if self.inputMuted { self.client?.sendCommand(Commands.build("clientupdate", ("client_input_muted", true))) }
             for (i, cmd) in ["servergrouplist", "channelgrouplist", "servergetvariables"].enumerated() {
                 self.client?.sendCommand(Commands.build(cmd, ("return_code", "quiet-\(i)")))
             }
+        }
+    }
+
+    // MARK: Chat history
+
+    /// The lines from earlier connections to this server go ahead of today's (once: a reconnect keeps the chat).
+    private func restoreHistory() {
+        guard historyServer == nil, settings.keepHistory, let t = target, let server = ChatHistory.serverKey(t.address) else { return }
+        let mine = attempt
+        DispatchQueue.global(qos: .userInitiated).async { [weak self, history] in
+            let kept = history.load(server, now: Int64(Date().timeIntervalSince1970 * 1000))
+            DispatchQueue.main.async {
+                guard let self = self, self.attempt == mine, self.phase == .connected, self.historyServer == nil else { return }
+                self.chatLog.restore(kept)
+                self.historyServer = server
+                if !kept.isEmpty { self.refreshChat() }
+            }
+        }
+    }
+
+    private func saveHistorySoon() {
+        guard historyServer != nil, historySave == nil else { return }
+        let job = DispatchWorkItem { [weak self] in self?.saveHistory() }
+        historySave = job
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10, execute: job)
+    }
+
+    /// Writes the chat as it is now (also when the app goes to the background: iOS may end it there).
+    func saveHistory() {
+        historySave?.cancel(); historySave = nil
+        guard let server = historyServer, settings.keepHistory else { return }
+        history.save(server, chatLog.keys().map { ($0, chatLog.entries($0)) }, now: Int64(Date().timeIntervalSince1970 * 1000))
+    }
+
+    /// Every server's saved chat, and the lines on screen now.
+    func clearHistory() {
+        historySave?.cancel(); historySave = nil
+        history.clear()
+        chatLog.clearLines()
+        refreshChat()
+    }
+
+    // MARK: At the start
+
+    var openedByLink = false
+    private var startedUp = false
+
+    /// When the app opens: the favourite marked for it connects by itself (not when a link opened the app).
+    func startUp() {
+        guard !startedUp, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
+        startedUp = true
+        if settings.checkUpdates { UpdateCheck.shared.start() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+            guard let self = self, !self.openedByLink, self.phase == .idle, let r = RecentServers.load().first(where: { $0.auto }) else { return }
+            self.connect(address: r.address, nickname: r.nickname, password: RecentServers.password(for: r.address))
         }
     }
 
@@ -701,7 +762,7 @@ final class Session: ObservableObject {
         }
         if result.poke != nil { eventSound(.poke) }
         if let poke = result.poke { pokeText = poke.text.isEmpty ? "\(poke.fromName) poked you" : "\(poke.fromName) poked you: \(poke.text)" }
-        if !result.changed.isEmpty { refreshChat() }
+        if !result.changed.isEmpty { refreshChat(); saveHistorySoon() }
     }
 
     /// Who is in our channel, and who of them streams (to tell what changed).

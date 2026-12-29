@@ -1,6 +1,7 @@
 import XCTest
 import AVFoundation
 import WebRTC
+import CryptoKit
 import TSProto
 @testable import Teamsheep
 
@@ -983,5 +984,127 @@ final class SoundPackTests: XCTestCase {
         XCTAssertFalse(SoundPlayer.hasSound(.poke, pack: p))
         XCTAssertFalse(SoundPlayer.hasSound(.awayOn, pack: nil))
         XCTAssertTrue(SoundPlayer.hasSound(.poke, pack: nil))
+    }
+}
+
+
+final class ChatHistoryTests: XCTestCase {
+    private let day: Int64 = 86_400_000
+    private func line(_ text: String, _ time: Int64) -> Chat.Entry { Chat.Entry(id: 1, time: time, senderId: 4, senderName: "Alex", senderUid: "a", text: text) }
+    private func folder() -> URL { FileManager.default.temporaryDirectory.appendingPathComponent("chat-\(UUID().uuidString)") }
+
+    func testServerKeys() {
+        XCTAssertEqual(ChatHistory.serverKey("TS.Example.com"), "ts.example.com")
+        XCTAssertEqual(ChatHistory.serverKey("ts.example.com:9987"), "ts.example.com")
+        XCTAssertEqual(ChatHistory.serverKey("ts.example.com:9990"), "ts.example.com:9990")
+    }
+
+    func testTrim() {
+        let now = 1000 * day
+        let old = line("old", now - 91 * day)
+        var many = [Chat.Entry]()
+        for i in 0..<310 { many.append(line("\(i)", now - Int64(310 - i))) }
+        let kept = ChatHistory.trim([(.channel(1), [old]), (.channel(2), many), (.privateChat("a"), [old, line("new", now)])], now: now)
+        XCTAssertEqual(kept.count, 2)
+        XCTAssertEqual(kept[0].0, .privateChat("a"), "the latest first")
+        XCTAssertEqual(kept[0].1.map { $0.text }, ["new"])
+        XCTAssertEqual(kept[1].1.count, 300)
+        XCTAssertEqual(kept[1].1.first?.text, "10")
+    }
+
+    func testSavedEncryptedAndReadBack() throws {
+        let secret = SymmetricKey(size: .bits256)
+        let dir = folder()
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let store = ChatHistoryStore(directory: dir, key: { secret })
+        let now = 1000 * day
+        var mine = line("hello there", now)
+        mine.outgoing = true
+        let event = Chat.Entry(id: 2, time: now, event: [Chat.Part(text: "Alex", bold: true), Chat.Part(text: " connected")])
+        store.save("ts.example.com", [(.channel(3), [mine, event])], now: now)
+        store.finish()
+
+        let files = try FileManager.default.contentsOfDirectory(at: dir, includingPropertiesForKeys: nil)
+        XCTAssertEqual(files.count, 1)
+        let bytes = try Data(contentsOf: files[0])
+        XCTAssertNil(bytes.range(of: Data("hello".utf8)), "the text isn't readable in the file")
+        XCTAssertFalse(files[0].lastPathComponent.contains("example"), "nor is the server in its name")
+
+        let back = store.load("ts.example.com", now: now)
+        XCTAssertEqual(back.count, 1)
+        XCTAssertEqual(back[0].0, .channel(3))
+        XCTAssertEqual(back[0].1[0].text, "hello there")
+        XCTAssertTrue(back[0].1[0].outgoing)
+        XCTAssertEqual(back[0].1[1].event, event.event)
+        XCTAssertTrue(store.load("other.example.com", now: now).isEmpty)
+
+        // Another key can't open it, and the file is let go
+        let stranger = ChatHistoryStore(directory: dir, key: { SymmetricKey(size: .bits256) })
+        XCTAssertTrue(stranger.load("ts.example.com", now: now).isEmpty)
+        XCTAssertTrue(store.load("ts.example.com", now: now).isEmpty)
+    }
+
+    func testNothingIsSavedWithoutAKeyAndClearRemovesAll() {
+        let dir = folder()
+        let none = ChatHistoryStore(directory: dir, key: { nil })
+        none.save("a", [(.channel(1), [line("x", 5)])], now: 5)
+        none.finish()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path))
+        let secret = SymmetricKey(size: .bits256)
+        let store = ChatHistoryStore(directory: dir, key: { secret })
+        store.save("a", [(.channel(1), [line("x", 5)])], now: 5)
+        store.clear()
+        store.finish()
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dir.path))
+    }
+}
+
+final class UpdateCheckTests: XCTestCase {
+    func testNewer() {
+        XCTAssertTrue(UpdateCheck.newer("v0.3.0-test38", "v0.3.0-test37"))
+        XCTAssertTrue(UpdateCheck.newer("v0.3.0-test100", "v0.3.0-test99"))
+        XCTAssertFalse(UpdateCheck.newer("v0.3.0-test37", "v0.3.0-test37"))
+        XCTAssertFalse(UpdateCheck.newer("v0.3.0-test9", "v0.3.0-test37"))
+        XCTAssertTrue(UpdateCheck.newer("v0.3.0", "v0.3.0-test37"), "the finished version comes after its tests")
+        XCTAssertTrue(UpdateCheck.newer("v0.4.0-test1", "v0.3.0"))
+        XCTAssertFalse(UpdateCheck.newer("nonsense", "v0.3.0"))
+        XCTAssertFalse(UpdateCheck.newer("v0.3.0-test38", ""), "a build that doesn't know itself offers nothing")
+    }
+
+    func testAnswerOfferAndNotNow() throws {
+        let page = "https://github.com/chadillac3006/Teamsheep/releases/tag/v0.3.0-test40"
+        let r = try XCTUnwrap(UpdateCheck.read(Data("[{\"tag_name\":\"v0.3.0-test40\",\"html_url\":\"\(page)\"}]".utf8)))
+        XCTAssertEqual(r.page, page)
+        XCTAssertEqual(UpdateCheck.read(Data(#"[{"tag_name":"v1.0.0","html_url":"https://evil.example/x"}]"#.utf8))?.page, "https://github.com/chadillac3006/Teamsheep/releases")
+        XCTAssertNil(UpdateCheck.read(Data("{}".utf8)))
+        let d = UserDefaults(suiteName: "upd-\(UUID().uuidString)")!
+        let c = UpdateCheck(defaults: d, own: "v0.3.0-test37")
+        c.took(r, now: Date())
+        XCTAssertEqual(c.available, r)
+        c.dismiss()
+        XCTAssertNil(c.available)
+        c.took(r, now: Date())
+        XCTAssertNil(c.available, "not offered again")
+    }
+
+    func testTheAppKnowsItsRelease() {
+        XCTAssertTrue(UpdateCheck.ownTag.hasPrefix("v0."), UpdateCheck.ownTag)
+    }
+}
+
+final class FavouriteNameTests: XCTestCase {
+    func testNameNicknameAndOnlyOneAutomatic() {
+        let d = UserDefaults(suiteName: "favname-\(UUID().uuidString)")!
+        for a in ["a.example", "b.example"] { RecentServers.remember(RecentServer(address: a, nickname: "Me"), in: d) }
+        XCTAssertEqual(RecentServers.load(d)[0].title, "b.example")
+        RecentServers.update(address: "a.example", folder: "", channel: "", channelPassword: nil, name: " Friends ", nickname: "Al", auto: true, in: d)
+        RecentServers.update(address: "b.example", folder: "", channel: "", channelPassword: nil, auto: true, in: d)
+        var a = RecentServers.load(d).first { $0.address == "a.example" }
+        XCTAssertEqual(a?.title, "Friends")
+        XCTAssertEqual(a?.nickname, "Al")
+        XCTAssertEqual(RecentServers.load(d).filter { $0.auto }.map { $0.address }, ["b.example"])
+        RecentServers.remember(RecentServer(address: "a.example", nickname: "Al"), in: d)
+        a = RecentServers.load(d).first
+        XCTAssertEqual(a?.title, "Friends", "connecting keeps its name")
     }
 }

@@ -8,7 +8,7 @@ struct TeamsheepApp: App {
         WindowGroup {
             RootView().environmentObject(session)
                 .onOpenURL { url in
-                    if let link = ServerLink.from(url) { session.incomingLink = link }
+                    if let link = ServerLink.from(url) { session.openedByLink = true; session.incomingLink = link }
                 }
         }
     }

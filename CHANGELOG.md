@@ -4,6 +4,13 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test37
+- New: chat history. Channel and private chats are kept on the phone and shown again the next time you connect to that server: the last 90 days, at most 300 lines a conversation. They are encrypted with a key in the phone's Keychain and left out of backups. Settings, General: clear it, or turn it off.
+- New: favourites can have a name of their own and a nickname for that server, and one can connect by itself when the app opens (Connect screen, pencil, then the pencil on a favourite).
+- New: Teamsheep tells you when a newer version is out, with a button to its download page. It asks GitHub at most once a day and sends nothing about you. Settings, General, "Check for updates" turns it off.
+- Settings now also shows the release's name, such as v0.3.0-test37.
+- Tested in CI: the history is encrypted, trimmed, read back and cleared; which version counts as newer; favourites. Device-only: the Keychain on a sideloaded install.
+
 ## v0.3.0-test36
 - New: sound packs (Settings, Playback, Sound pack): import a TeamSpeak 3, 5 or 6 sound pack as a folder or a .zip, and its sounds play in place of the tones. At most 20 MB, and 5 MB a file. The files stay on the phone; Teamsheep comes with none and downloads none.
 - New: 14 more events that only sound with a pack, as in PocketTS: someone whispers to you, away on and off, talk power and groups given or taken, something you aren't allowed to do, and channels created, changed, moved or deleted. Each has its own switch.

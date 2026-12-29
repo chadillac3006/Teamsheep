@@ -153,6 +153,8 @@ struct SettingsView: View {
     @State private var picking = false
     @State private var wallpaper = false
     @State private var relayPassword = ""
+    @State private var askClear = false
+    @State private var historyCleared = false
     @State private var pack = SoundPack.shared.pack
     @State private var choosingPack = false
     @State private var packNote = ""
@@ -278,6 +280,8 @@ struct SettingsView: View {
             check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone is muted while a phone call has the audio, and back on when it ends.")
             check("Pause streams during calls", $session.settings.pauseStreamsInCalls, "A stream you are watching stops showing and playing while a phone call has the audio, and carries on when it ends.")
             check("Allow joining spacer channels", $session.settings.joinSpacers, "Tapping a spacer (a divider line or title in the channel list) joins it like any channel. Some servers use one as their AFK channel. Off, spacers can't be joined by a stray tap.")
+            check("Check for updates", $session.settings.checkUpdates, "Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.")
+            historySection
             check("Keep the screen on", $session.settings.keepScreenOn, "Keeps the screen from locking while you are connected. It always stays on while you share or watch.")
             about
         }
@@ -514,6 +518,22 @@ struct SettingsView: View {
         }
     }
 
+    private var historySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            check("Chat history", Binding(get: { session.settings.keepHistory }, set: { on in
+                session.settings.keepHistory = on
+                if !on { session.clearHistory() }
+            }), "Channel chats, private chats and who joined or left are kept on this phone, encrypted, and shown again when you connect to the same server: the last 90 days, at most 300 lines per conversation. Pokes aren't kept. Turning this off deletes what was kept.")
+            if session.settings.keepHistory {
+                Button(historyCleared ? "Cleared." : "Clear chat history") { askClear = true }.font(.ts(15, weight: .bold)).foregroundColor(Ts.redText)
+            }
+        }
+        .alert(isPresented: $askClear) {
+            Alert(title: Text("Clear chat history?"), message: Text("Every server's saved chat is removed from this phone, and the chat on screen now."),
+                  primaryButton: .destructive(Text("Clear")) { session.clearHistory(); historyCleared = true }, secondaryButton: .cancel())
+        }
+    }
+
     private var relaySection: some View {
         VStack(alignment: .leading, spacing: 10) {
             heading("Video connection")
@@ -620,7 +640,7 @@ struct SettingsView: View {
     private var about: some View {
         VStack(alignment: .leading, spacing: 6) {
             heading("About")
-            Text("Teamsheep \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""))")
+            Text("Teamsheep \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")), \(UpdateCheck.ownTag)")
                 .font(.ts(14)).foregroundColor(Ts.text)
             Text("Includes RNNoise by Xiph.Org (BSD licence) for the AI noise removal.")
                 .font(.ts(13)).foregroundColor(Ts.muted)

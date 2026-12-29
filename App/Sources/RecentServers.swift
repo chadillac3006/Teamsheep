@@ -9,10 +9,14 @@ struct RecentServer: Codable, Equatable, Identifiable {
     var folder = ""      // the favourites folder it is listed under ("" = none)
     var channel = ""     // the channel to join after connecting (its name, or "Parent/Child"); "" = the default one
     var identity = ""    // the identity to connect with (an IdentityBook id); "" = whichever one is active
+    var name = ""        // what the lists call it ("" = its address)
+    var auto = false     // connects when the app opens (one at most)
     var id: String { address }
+    var title: String { name.isEmpty ? address : name }
 
-    init(address: String, nickname: String, folder: String = "", channel: String = "", identity: String = "") {
+    init(address: String, nickname: String, folder: String = "", channel: String = "", identity: String = "", name: String = "", auto: Bool = false) {
         self.address = address; self.nickname = nickname; self.folder = folder; self.channel = channel; self.identity = identity
+        self.name = name; self.auto = auto
     }
 
     // Favourites saved by an earlier version have no folder or channel
@@ -23,6 +27,8 @@ struct RecentServer: Codable, Equatable, Identifiable {
         folder = try c.decodeIfPresent(String.self, forKey: .folder) ?? ""
         channel = try c.decodeIfPresent(String.self, forKey: .channel) ?? ""
         identity = try c.decodeIfPresent(String.self, forKey: .identity) ?? ""
+        name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
+        auto = try c.decodeIfPresent(Bool.self, forKey: .auto) ?? false
     }
 }
 
@@ -62,6 +68,7 @@ enum RecentServers {
         var entry = s
         if let before = old.first(where: { $0.address.lowercased() == s.address.lowercased() }) {
             entry.folder = before.folder; entry.channel = before.channel; entry.identity = before.identity
+            entry.name = before.name; entry.auto = before.auto
         }
         var list = old.filter { $0.address.lowercased() != s.address.lowercased() }
         list.insert(entry, at: 0)
@@ -69,12 +76,19 @@ enum RecentServers {
     }
 
     /// Changes a favourite's folder and channel (the channel's password goes to the Keychain).
-    static func update(address: String, folder: String, channel: String, channelPassword: String?, identity: String? = nil, in defaults: UserDefaults = .standard) {
+    static func update(address: String, folder: String, channel: String, channelPassword: String?, identity: String? = nil,
+                       name: String? = nil, nickname: String? = nil, auto: Bool? = nil, in defaults: UserDefaults = .standard) {
         var list = load(defaults)
         guard let i = list.firstIndex(where: { $0.address == address }) else { return }
         list[i].folder = folder.trimmingCharacters(in: .whitespaces)
         list[i].channel = channel.trimmingCharacters(in: .whitespaces)
         if let identity = identity { list[i].identity = identity }
+        if let name = name { list[i].name = name.trimmingCharacters(in: .whitespaces) }
+        if let nickname = nickname { list[i].nickname = nickname.trimmingCharacters(in: .whitespaces) }
+        if let auto = auto {
+            if auto { for j in list.indices { list[j].auto = false } }   // only one can be first
+            list[i].auto = auto
+        }
         save(list, defaults)
         if let p = channelPassword { setPassword(p.isEmpty ? nil : p, for: favouriteChannelKey(address)) }
     }

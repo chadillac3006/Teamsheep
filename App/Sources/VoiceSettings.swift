@@ -21,6 +21,8 @@ struct VoiceSettings: Codable, Equatable {
     var aiNoiseRemoval = false       // RNNoise on the microphone, in addition
     var noiseRemoval = false         // the phone's noise removal and echo cancellation on the microphone
     var adminTools = false           // the person sheet offers move, kick and ban (the server decides who may)
+    var keepHistory = true           // the chat is kept on the phone, encrypted, and shown again at the next connect
+    var checkUpdates = true          // asks GitHub once a day whether a newer version is out
     var joinSpacers = false          // tapping a spacer (a line or title in the channel list) joins it
     var relayUrl = ""                // a TURN server for streams (its password is in the Keychain)
     var relayUser = ""
@@ -73,6 +75,8 @@ struct VoiceSettings: Codable, Equatable {
         useHeadphones = try c.decodeIfPresent(Bool.self, forKey: .useHeadphones) ?? d.useHeadphones
         aiNoiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .aiNoiseRemoval) ?? d.aiNoiseRemoval
         noiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .noiseRemoval) ?? d.noiseRemoval
+        keepHistory = try c.decodeIfPresent(Bool.self, forKey: .keepHistory) ?? d.keepHistory
+        checkUpdates = try c.decodeIfPresent(Bool.self, forKey: .checkUpdates) ?? d.checkUpdates
         joinSpacers = try c.decodeIfPresent(Bool.self, forKey: .joinSpacers) ?? d.joinSpacers
         relayUrl = try c.decodeIfPresent(String.self, forKey: .relayUrl) ?? d.relayUrl
         relayUser = try c.decodeIfPresent(String.self, forKey: .relayUser) ?? d.relayUser
