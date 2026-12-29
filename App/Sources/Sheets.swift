@@ -435,8 +435,21 @@ struct SettingsView: View {
                 Slider(value: Binding(get: { Double(session.settings.pictureShow) }, set: { session.settings.pictureShow = Int($0) }), in: 0...30, step: 5).tint(Ts.accent)
             }
             }
-            check("Buttons at the bottom", $session.settings.buttonsAtBottom,
-                  "The microphone, sound, share and camera buttons and the Channels/Chat switch sit at the bottom of the screen, within reach of your thumb.")
+            heading("Buttons")
+            ForEach(VoiceSettings.Buttons.allCases, id: \.self) { b in
+                Button(action: { session.settings.buttons = b }) {
+                    HStack(spacing: 14) {
+                        Image(systemName: session.settings.buttons == b ? "largecircle.fill.circle" : "circle")
+                            .font(.ts(24)).foregroundColor(session.settings.buttons == b ? Ts.accent : Ts.muted)
+                        Text(b.title).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
+                        Spacer()
+                    }
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+            Text("Where the microphone, sound and share buttons are. At the bottom, they and the Channels/Chat switch are within reach of your thumb. In the header, they take the place of the app's name, leaving more room for the channels and the chat. With the phone held sideways they are in a column on the left.")
+                .font(.ts(13)).foregroundColor(Ts.muted)
             check("Show admin functions", $session.settings.adminTools,
                   "A person's menu also offers moving them to another channel, kicking them from the channel or the server, and banning them. The server decides whether you're allowed: without the permission it says no.")
         }

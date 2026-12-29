@@ -50,6 +50,19 @@ final class ServerImages {
         return directory.appendingPathComponent(h)
     }
 
+    /// A copy of an already loaded picture, with a name and an ending other apps understand (nil: it isn't kept here).
+    func copyToShare(_ file: ServerFile, _ done: @escaping (URL?) -> Void) {
+        let disk = diskName(file.key)
+        work.async {
+            var out: URL?
+            if let data = try? Data(contentsOf: disk) {
+                let url = FileManager.default.temporaryDirectory.appendingPathComponent("Teamsheep picture.\(PictureFile.ending(data))")
+                if (try? data.write(to: url)) != nil { out = url }
+            }
+            DispatchQueue.main.async { done(out) }
+        }
+    }
+
     /// The picture for [file], on the main queue; nil when it isn't there (not asked again for ten minutes) or can't be drawn.
     func load(_ file: ServerFile, _ done: @escaping (UIImage?) -> Void) {
         let key = "\(server)|\(file.key)" as NSString

@@ -15,8 +15,7 @@ final class ScreenshotTests: XCTestCase {
         "notifytextmessage targetmode=2 msg=give\\sme\\sten\\sminutes invokerid=7 invokername=Sam invokeruid=s",
     ]
 
-    private func shot(_ name: String, _ view: AnyView, dark: Bool = false) throws {
-        let size = CGSize(width: 393, height: 852)
+    private func shot(_ name: String, _ view: AnyView, dark: Bool = false, size: CGSize = CGSize(width: 393, height: 852)) throws {
         // A window that belongs to the running app's scene, or nothing is drawn
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: .zero)
@@ -96,6 +95,16 @@ final class ScreenshotTests: XCTestCase {
         s.settings.pictureShow = 30
         try shot("13-picture", AnyView(RootView().environmentObject(s)))
         Wallpaper.remove()
+        // The buttons in other places, and the phone held sideways
+        s.settings = VoiceSettings()
+        s.settings.buttons = .allBottom
+        try shot("14-all-bottom", AnyView(RootView().environmentObject(s)))
+        s.settings.buttons = .underHeader
+        s.streams.watching = 7
+        s.streams.status = "Waiting for the picture…"
+        try shot("15-sideways", AnyView(RootView().environmentObject(s).environment(\.verticalSizeClass, .compact)), size: CGSize(width: 852, height: 393))
+        s.streams.watching = 0
+        s.streams.status = ""
         s.settings = before
         func clients(_ nodes: [ServerModel.Node]) -> [ServerModel.Client] { nodes.flatMap { $0.clients + clients($0.children) } }
         let sam = try XCTUnwrap(clients(s.tree).first { $0.nickname == "Sam" })

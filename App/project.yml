@@ -8,7 +8,7 @@ options:
 settings:
   base:
     MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "35"
+    CURRENT_PROJECT_VERSION: "36"
 packages:
   TSProto:
     path: ../TSProto
@@ -44,6 +44,7 @@ targets:
         UIBackgroundModes: [audio]
         NSCameraUsageDescription: Teamsheep uses the camera when you choose to share it with the channel.
         NSMicrophoneUsageDescription: Teamsheep uses the microphone to send your voice to the channel you are in.
+        NSPhotoLibraryAddUsageDescription: Teamsheep saves a picture to your photos when you choose Save Image.
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleURLName: dev.teamsheep.app.link

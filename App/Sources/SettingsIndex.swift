@@ -30,7 +30,7 @@ enum SettingsIndex {
         Item(title: "Theme", words: "dark light automatic colours colors appearance", tab: .ui),
         Item(title: "Size", words: "text font larger smaller bigger scale", tab: .ui),
         Item(title: "Background picture", words: "wallpaper photo image", tab: .ui),
-        Item(title: "Buttons at the bottom", words: "layout toolbar position", tab: .ui),
+        Item(title: "Buttons", words: "layout toolbar position bottom header thumb", tab: .ui),
         Item(title: "Show admin functions", words: "kick ban groups administrator", tab: .ui),
         Item(title: "Channel passwords", words: "saved remembered", tab: .advanced),
         Item(title: "Privilege key", words: "token administrator admin", tab: .advanced),

@@ -34,7 +34,13 @@ struct WatchCard: View {
     @State private var dragFrom: CGFloat?
 
     private var screen: CGFloat { UIScreen.main.bounds.height }
-    private var height: CGFloat { WatchHeight.shown(chosen: CGFloat(chosen), width: width, aspect: streams.videoAspect, screen: screen) }
+    @Environment(\.verticalSizeClass) private var tall
+    /// Held sideways there is less height: the picture takes what it can get of it.
+    private var highest: CGFloat { WatchHeight.most(width: width, aspect: streams.videoAspect, screen: tall == .compact ? screen * 0.6 : screen) }
+    private var height: CGFloat {
+        if tall == .compact { return chosen > 0 ? min(max(CGFloat(chosen), WatchHeight.least), highest) : highest }
+        return WatchHeight.shown(chosen: CGFloat(chosen), width: width, aspect: streams.videoAspect, screen: screen)
+    }
 
     var body: some View {
         VStack(spacing: 6) {
@@ -73,7 +79,6 @@ struct WatchCard: View {
                 .onChanged { d in
                     let from = dragFrom ?? height
                     dragFrom = from
-                    let highest = WatchHeight.most(width: width, aspect: streams.videoAspect, screen: screen)
                     chosen = Double(min(max(from + d.translation.height, WatchHeight.least), highest))
                 }
                 .onEnded { _ in dragFrom = nil })
@@ -185,29 +190,35 @@ struct ZoomableVideoView: UIViewRepresentable {
     final class Coordinator { var track: RTCVideoTrack? }
     func makeCoordinator() -> Coordinator { Coordinator() }
 
-    func makeUIView(context: Context) -> ZoomScroll { ZoomScroll(frame: .zero) }
+    func makeUIView(context: Context) -> ZoomScroll {
+        let video = RTCMTLVideoView(frame: .zero)
+        video.videoContentMode = .scaleAspectFit
+        return ZoomScroll(video)
+    }
 
     func updateUIView(_ view: ZoomScroll, context: Context) {
         view.onTap = onTap
-        if context.coordinator.track === track { return }
-        context.coordinator.track?.remove(view.video)
-        track?.add(view.video)
+        guard context.coordinator.track !== track, let video = view.content as? RTCMTLVideoView else { return }
+        context.coordinator.track?.remove(video)
+        track?.add(video)
         context.coordinator.track = track
     }
 
     static func dismantleUIView(_ view: ZoomScroll, coordinator: Coordinator) {
-        coordinator.track?.remove(view.video)
+        if let video = view.content as? RTCMTLVideoView { coordinator.track?.remove(video) }
         coordinator.track = nil
     }
 }
 
+/// Something that can be pinched larger, double-tapped and dragged about.
 final class ZoomScroll: UIScrollView, UIScrollViewDelegate {
     static let doubleTapZoom: CGFloat = 2.5
-    let video = RTCMTLVideoView(frame: .zero)
+    let content: UIView
     var onTap: (() -> Void)?
     private var laidOut = CGSize.zero
 
-    override init(frame: CGRect) {
+    init(_ content: UIView, frame: CGRect = .zero) {
+        self.content = content
         super.init(frame: frame)
         backgroundColor = .black
         minimumZoomScale = 1
@@ -216,8 +227,7 @@ final class ZoomScroll: UIScrollView, UIScrollViewDelegate {
         showsVerticalScrollIndicator = false
         contentInsetAdjustmentBehavior = .never
         delegate = self
-        video.videoContentMode = .scaleAspectFit
-        addSubview(video)
+        addSubview(content)
         let twice = UITapGestureRecognizer(target: self, action: #selector(tappedTwice(_:)))
         twice.numberOfTapsRequired = 2
         let once = UITapGestureRecognizer(target: self, action: #selector(tappedOnce))
@@ -234,11 +244,11 @@ final class ZoomScroll: UIScrollView, UIScrollViewDelegate {
         guard bounds.size != laidOut, bounds.width > 0, bounds.height > 0 else { return }
         laidOut = bounds.size
         zoomScale = 1
-        video.frame = CGRect(origin: .zero, size: laidOut)
+        content.frame = CGRect(origin: .zero, size: laidOut)
         contentSize = laidOut
     }
 
-    func viewForZooming(in scrollView: UIScrollView) -> UIView? { video }
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { content }
 
     /// In to the place [p] (in the picture's own coordinates), or back to the whole picture.
     func toggleZoom(at p: CGPoint, animated: Bool = true) {
@@ -247,6 +257,6 @@ final class ZoomScroll: UIScrollView, UIScrollViewDelegate {
         zoom(to: CGRect(x: p.x - size.width / 2, y: p.y - size.height / 2, width: size.width, height: size.height), animated: animated)
     }
 
-    @objc private func tappedTwice(_ g: UITapGestureRecognizer) { toggleZoom(at: g.location(in: video)) }
+    @objc private func tappedTwice(_ g: UITapGestureRecognizer) { toggleZoom(at: g.location(in: content)) }
     @objc private func tappedOnce() { onTap?() }
 }

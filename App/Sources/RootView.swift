@@ -285,37 +285,66 @@ struct ServerView: View {
     @State private var drafts = Drafts()
     @State private var lastChat: String?
 
+    /// Compact: the phone is held sideways, so height is what there is little of.
+    @Environment(\.verticalSizeClass) private var tall
+
+    private var header: some View {
+        AppHeader(instead: session.settings.buttons.inHeader ? AnyView(ControlsBar(streams: streams, shape: .header)) : nil) {
+            HeaderButton(icon: "rectangle.portrait.and.arrow.right", label: "Disconnect", tint: Ts.red) { session.disconnect() }
+            HeaderButton(icon: "folder.fill", label: "Files") { files = true }
+            Menu {
+                ForEach(RecentServers.load()) { r in
+                    Button(r.address) { session.switchTo(r) }
+                }
+            } label: {
+                Image(systemName: "star.fill").font(.ts(18)).foregroundColor(Ts.text).frame(width: 40, height: 40)
+            }
+            .accessibilityLabel("Servers")
+            HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true }
+        }
+    }
+
+    private var viewSwitch: some View { ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 }) }
+
+    @ViewBuilder private var pane: some View { if chat { ChatPane(message: $message) } else { channelPanel } }
+
+    private var watchCard: some View {
+        WatchCard(streams: streams, title: session.name(of: streams.watching), onFullScreen: { fullStream = true }, drawing: !fullStream)
+    }
+
+    private var upright: some View {
+        let place = session.settings.buttons
+        return VStack(spacing: 12) {
+            if streams.watching != 0 { watchCard }
+            if place == .underHeader { ControlsBar(streams: streams) }
+            if place == .underHeader || place == .header { ControlsNotes(streams: streams); viewSwitch }
+            pane
+            if place == .bottom || place == .allBottom { viewSwitch; ControlsNotes(streams: streams) }
+            if place == .bottom { ControlsBar(streams: streams) }
+        }
+        .padding(15)
+    }
+
+    /// Held sideways: the buttons in a column on the left, a stream beside the channels.
+    private var sideways: some View {
+        HStack(alignment: .top, spacing: 10) {
+            if !session.settings.buttons.inHeader { ControlsBar(streams: streams, shape: .column) }
+            if streams.watching != 0 { watchCard }
+            VStack(spacing: 8) {
+                ControlsNotes(streams: streams)
+                viewSwitch
+                pane
+            }
+        }
+        .padding(10)
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            AppHeader {
-                HeaderButton(icon: "rectangle.portrait.and.arrow.right", label: "Disconnect", tint: Ts.red) { session.disconnect() }
-                HeaderButton(icon: "folder.fill", label: "Files") { files = true }
-                Menu {
-                    ForEach(RecentServers.load()) { r in
-                        Button(r.address) { session.switchTo(r) }
-                    }
-                } label: {
-                    Image(systemName: "star.fill").font(.ts(18)).foregroundColor(Ts.text).frame(width: 40, height: 40)
-                }
-                .accessibilityLabel("Servers")
-                HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true }
-            }
+            if session.settings.buttons != .allBottom { header }
             banners
-            VStack(spacing: 12) {
-                if streams.watching != 0 {
-                    WatchCard(streams: streams, title: session.name(of: streams.watching), onFullScreen: { fullStream = true }, drawing: !fullStream)
-                }
-                if session.settings.buttonsAtBottom {
-                    if chat { ChatPane(message: $message) } else { channelPanel }
-                    ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 })
-                    ControlsBar(streams: streams)
-                } else {
-                    ControlsBar(streams: streams)
-                    ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 })
-                    if chat { ChatPane(message: $message) } else { channelPanel }
-                }
-            }
-            .padding(15)
+            if tall == .compact { sideways } else { upright }
+            if session.settings.buttons == .allBottom { header }
         }
         .id(session.look)
         .fullScreenCover(isPresented: Binding(get: { fullStream && streams.watching != 0 }, set: { fullStream = $0 })) {
@@ -584,14 +613,7 @@ struct ChatPane: View {
         content
             .sheet(isPresented: $photos) { PhotoPicker { session.sendPictures($0, text: message); if !$0.isEmpty { message = "" } } }
             .fullScreenCover(item: $viewing) { p in
-                ZStack(alignment: .topTrailing) {
-                    Color.black.ignoresSafeArea()
-                    ServerImage(file: .picture(p), fit: true).ignoresSafeArea()
-                    Button(action: { viewing = nil }) {
-                        Image(systemName: "xmark.circle.fill").font(.ts(30)).foregroundColor(.white.opacity(0.85)).padding(16)
-                    }
-                    .accessibilityLabel("Close")
-                }
+                PictureViewer(file: .picture(p)) { viewing = nil }
             }
     }
 

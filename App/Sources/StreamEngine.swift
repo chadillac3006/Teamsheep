@@ -116,6 +116,15 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     @Published var lensIndex = 0
     @Published var focusLocked = false
     private var cameraDevice: AVCaptureDevice?
+    private var cameraTurn: TurnLock?     // the capturer holds it weakly
+    @Published private(set) var turnLocked = false
+
+    /// Keeps the picture the way up it is now, however the phone is turned (or lets it follow the phone again).
+    func setTurnLocked(_ on: Bool) {
+        guard let turn = cameraTurn else { return }
+        turn.lock(on)
+        turnLocked = on
+    }
     var cameraSession: AVCaptureSession? { cameraCapturer?.captureSession }
     private var shareBitrateKbps: Int { options.bitrateKbps }
     private var sourceShortSide = 0
@@ -266,7 +275,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             makeShareSound()
             onWantsMicrophone?(true)
         }
-        let cap = RTCCameraVideoCapturer(delegate: source)
+        let turn = TurnLock(to: source)
+        cameraTurn = turn
+        turnLocked = false
+        let cap = RTCCameraVideoCapturer(delegate: turn)
         shareCapturer = cap
         cameraCapturer = cap
         sharing = true
@@ -387,6 +399,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cap.stopCapture { [weak self] in
             DispatchQueue.main.async {
                 guard let self = self, self.cameraOn else { return }
+                self.setTurnLocked(false)   // the other camera sits the other way round
                 self.cameraFront.toggle()
                 self.beginCapture(front: self.cameraFront)
             }
@@ -420,6 +433,8 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cameraCapturer?.stopCapture()
         cameraCapturer = nil
         cameraDevice = nil
+        cameraTurn = nil
+        turnLocked = false
         torchOn = false; torchAvailable = false; lenses = []; zoom = 1; zoomMax = 1; focusLocked = false
         cameraOn = false
         shareTrack = nil; shareSource = nil; shareCapturer = nil
@@ -818,6 +833,27 @@ final class ViewerDelegate: NSObject, RTCPeerConnectionDelegate {
 
 
 /// How a share is sent (the PC app's Go Live settings). Kept on the phone.
+/// Between the camera and the stream: passes the pictures on, turned as the phone is held, or as it was held when locked.
+final class TurnLock: NSObject, RTCVideoCapturerDelegate {
+    private let target: RTCVideoCapturerDelegate
+    private let mutex = NSLock()
+    private var kept: RTCVideoRotation?
+    private var latest = RTCVideoRotation._90   // upright, until the first picture says otherwise
+
+    init(to target: RTCVideoCapturerDelegate) { self.target = target }
+
+    func lock(_ on: Bool) { mutex.lock(); kept = on ? latest : nil; mutex.unlock() }
+
+    func capturer(_ capturer: RTCVideoCapturer, didCapture frame: RTCVideoFrame) {
+        mutex.lock()
+        latest = frame.rotation
+        let turn = kept ?? latest
+        mutex.unlock()
+        target.capturer(capturer, didCapture: turn == frame.rotation ? frame
+                        : RTCVideoFrame(buffer: frame.buffer, rotation: turn, timeStampNs: frame.timeStampNs))
+    }
+}
+
 /// A TURN server for streams (Settings, Advanced).
 struct Relay: Equatable {
     var url: String

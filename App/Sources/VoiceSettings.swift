@@ -10,7 +10,7 @@ struct VoiceSettings: Codable, Equatable {
     var keepScreenOn = false         // the screen stays on while connected (always while sharing or watching)
     var pauseStreamsInCalls = true   // a stream being watched pauses while a phone call has the audio
     var muteInCalls = true           // the microphone is muted while a phone call has the audio
-    var buttonsAtBottom = false      // the controls and the Channels/Chat switch sit at the bottom of the screen
+    var buttons = Buttons.underHeader   // where the microphone, sound and share buttons are
     var soundsOn = true              // sound notifications
     var soundVolume: Float = 0.6
     var soundsOff: [String] = []     // the SoundEvent.Category raw values switched off
@@ -29,6 +29,25 @@ struct VoiceSettings: Codable, Equatable {
     var pictureShow = 15             // how much of it is seen through the boxes, 0 - 30 per cent
     var uiScale = 100                // the size of text and rows, per cent (Look.sizes)
 
+    /// Under the header in their own bar; in that bar at the bottom with the Channels/Chat switch; in the header in
+    /// place of the app's name; or in the header with the header at the bottom too.
+    enum Buttons: String, Codable, CaseIterable {
+        case underHeader, bottom, header, allBottom
+
+        var title: String {
+            switch self {
+            case .underHeader: return "Under the header"
+            case .bottom: return "At the bottom"
+            case .header: return "In the header"
+            case .allBottom: return "Everything at the bottom"
+            }
+        }
+        var inHeader: Bool { self == .header || self == .allBottom }
+    }
+
+    /// Up to test34 there was only "at the bottom", on or off.
+    private enum OldKeys: String, CodingKey { case buttonsAtBottom }
+
     init() {}
 
     // Settings saved by an older version keep their values; new ones start at their defaults
@@ -44,7 +63,9 @@ struct VoiceSettings: Codable, Equatable {
         adminTools = try c.decodeIfPresent(Bool.self, forKey: .adminTools) ?? d.adminTools
         pauseStreamsInCalls = try c.decodeIfPresent(Bool.self, forKey: .pauseStreamsInCalls) ?? d.pauseStreamsInCalls
         muteInCalls = try c.decodeIfPresent(Bool.self, forKey: .muteInCalls) ?? d.muteInCalls
-        buttonsAtBottom = try c.decodeIfPresent(Bool.self, forKey: .buttonsAtBottom) ?? d.buttonsAtBottom
+        let old = try decoder.container(keyedBy: OldKeys.self)
+        let wasBottom = (try? old.decodeIfPresent(Bool.self, forKey: .buttonsAtBottom)) ?? false
+        buttons = try c.decodeIfPresent(Buttons.self, forKey: .buttons) ?? (wasBottom ? .bottom : d.buttons)
         soundsOn = try c.decodeIfPresent(Bool.self, forKey: .soundsOn) ?? d.soundsOn
         soundVolume = try c.decodeIfPresent(Float.self, forKey: .soundVolume) ?? d.soundVolume
         playbackMode = try c.decodeIfPresent(VoiceEngine.PlaybackMode.self, forKey: .playbackMode) ?? d.playbackMode

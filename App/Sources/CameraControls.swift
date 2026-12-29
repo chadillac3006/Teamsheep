@@ -59,6 +59,7 @@ struct CameraPreview: UIViewRepresentable {
 /// The controls under the share bar while the camera is shared.
 struct CameraBar: View {
     @ObservedObject var streams: StreamEngine
+    var flip = false      // with a button for the other camera (when the buttons' own row has none)
 
     var body: some View {
         VStack(spacing: 10) {
@@ -73,15 +74,24 @@ struct CameraBar: View {
                 chip(streams.focusLocked ? "lock.fill" : "scope", streams.focusLocked ? "Focus locked" : "Auto focus", on: streams.focusLocked) {
                     streams.setFocusLocked(!streams.focusLocked)
                 }
-                Spacer()
-                ForEach(Array(streams.lenses.enumerated()), id: \.offset) { i, lens in
-                    Button(action: { streams.selectLens(i) }) {
-                        Text(lens.label).font(.ts(14, weight: .bold))
-                            .foregroundColor(i == streams.lensIndex ? .white : Ts.text)
-                            .padding(.horizontal, 12).padding(.vertical, 8)
-                            .background(RoundedRectangle(cornerRadius: 10).fill(i == streams.lensIndex ? Ts.share : Ts.button))
+                chip(streams.turnLocked ? "lock.rotation" : "arrow.triangle.2.circlepath", streams.turnLocked ? "Turn locked" : "Turns", on: streams.turnLocked) {
+                    streams.setTurnLocked(!streams.turnLocked)
+                }
+                if flip { chip("arrow.triangle.2.circlepath.camera", "Flip", on: false) { streams.flipCamera() } }
+                Spacer(minLength: 0)
+            }
+            if streams.lenses.count > 1 {
+                HStack(spacing: 10) {
+                    ForEach(Array(streams.lenses.enumerated()), id: \.offset) { i, lens in
+                        Button(action: { streams.selectLens(i) }) {
+                            Text(lens.label).font(.ts(14, weight: .bold))
+                                .foregroundColor(i == streams.lensIndex ? .white : Ts.text)
+                                .padding(.horizontal, 12).padding(.vertical, 8)
+                                .background(RoundedRectangle(cornerRadius: 10).fill(i == streams.lensIndex ? Ts.share : Ts.button))
+                        }
+                        .buttonStyle(.plain)
                     }
-                    .buttonStyle(.plain)
+                    Spacer()
                 }
             }
             if streams.zoomMax > 1.01 {
@@ -102,7 +112,7 @@ struct CameraBar: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                Text(text).font(.ts(14, weight: .bold))
+                Text(text).font(.ts(14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundColor(on ? .white : Ts.text)
             .padding(.horizontal, 12).padding(.vertical, 8)

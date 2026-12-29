@@ -4,6 +4,15 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test35
+- New: a layout for the phone held sideways: the microphone, sound and share buttons go into a column on the left, and a stream you watch sits beside the channels.
+- New: places for the buttons (Settings, UI, Buttons): under the header, at the bottom, in the header in place of the app's name, or everything at the bottom. If you had "Buttons at the bottom" on, it stays.
+- New: chat pictures opened on the whole screen can be zoomed, shared, and saved to Photos.
+- New: lock which way up your camera picture is while you share it ("Turns" / "Turn locked").
+- Fixed: the talk and whisper buttons let go by themselves if iOS takes your touch away or you turn the phone while holding them, so the microphone can't stay open by accident.
+- Fixed: choosing Save Image for a picture from the file browser would have closed the app (iOS needs a text explaining why).
+- Tested in CI: the old setting is kept, the camera lock, picture names, and pictures of the new layouts. Device-only: turning a real phone, saving to Photos.
+
 ## v0.3.0-test34
 - New: a camera stream can carry your microphone ("Stream sound" when you share the camera, off at first). It goes quiet while you are muted and while you talk in the channel, so nobody hears you twice.
 - New: your own relay (TURN server) for streams, in Settings, Advanced, Video connection, for networks where a stream won't connect directly. An address that can't be a relay is left out. The password is kept in the Keychain.

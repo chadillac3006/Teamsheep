@@ -614,9 +614,9 @@ final class WatchInAppTests: XCTestCase {
     }
 
     func testZoomInAndOutAndTurning() {
-        let z = ZoomScroll(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        let z = ZoomScroll(UIView(), frame: CGRect(x: 0, y: 0, width: 400, height: 800))
         z.layoutIfNeeded()
-        XCTAssertEqual(z.video.frame.size, CGSize(width: 400, height: 800))
+        XCTAssertEqual(z.content.frame.size, CGSize(width: 400, height: 800))
         z.toggleZoom(at: CGPoint(x: 100, y: 200), animated: false)
         XCTAssertEqual(z.zoomScale, 2.5, accuracy: 0.01)
         z.toggleZoom(at: .zero, animated: false)
@@ -625,7 +625,7 @@ final class WatchInAppTests: XCTestCase {
         z.frame = CGRect(x: 0, y: 0, width: 800, height: 400)
         z.layoutIfNeeded()
         XCTAssertEqual(z.zoomScale, 1, accuracy: 0.01)
-        XCTAssertEqual(z.video.frame.size, CGSize(width: 800, height: 400))
+        XCTAssertEqual(z.content.frame.size, CGSize(width: 800, height: 400))
     }
 
     func testScreenGoesOffOnlyAtTheEar() {
@@ -810,5 +810,55 @@ final class WhisperAndSpacerTests: XCTestCase {
         s.settings.joinSpacers = true
         XCTAssertTrue(s.mayJoin(spacer))
         XCTAssertTrue(s.mayJoin(try XCTUnwrap(s.channel(1))))
+    }
+}
+
+
+final class ButtonsPlaceTests: XCTestCase {
+    func testTheOldSwitchIsKept() throws {
+        let old = try JSONDecoder().decode(VoiceSettings.self, from: Data(#"{"buttonsAtBottom":true}"#.utf8))
+        XCTAssertEqual(old.buttons, .bottom)
+        XCTAssertEqual(try JSONDecoder().decode(VoiceSettings.self, from: Data(#"{"buttonsAtBottom":false}"#.utf8)).buttons, .underHeader)
+        var v = old
+        v.buttons = .allBottom
+        XCTAssertEqual(try JSONDecoder().decode(VoiceSettings.self, from: JSONEncoder().encode(v)).buttons, .allBottom)
+    }
+}
+
+final class TurnLockTests: XCTestCase {
+    private final class Sink: NSObject, RTCVideoCapturerDelegate {
+        var turns = [RTCVideoRotation]()
+        func capturer(_ capturer: RTCVideoCapturer, didCapture frame: RTCVideoFrame) { turns.append(frame.rotation) }
+    }
+
+    func testThePictureStaysTheWayItWasLocked() {
+        let sink = Sink()
+        let turn = TurnLock(to: sink)
+        let capturer = RTCVideoCapturer(delegate: turn)
+        let buffer = RTCCVPixelBuffer(pixelBuffer: makeNV12(width: 64, height: 64, step: 0))
+        func take(_ r: RTCVideoRotation) { turn.capturer(capturer, didCapture: RTCVideoFrame(buffer: buffer, rotation: r, timeStampNs: 1)) }
+        take(._90)
+        take(._0)
+        turn.lock(true)
+        take(._90)
+        take(._180)
+        turn.lock(false)
+        take(._180)
+        XCTAssertEqual(sink.turns, [._90, ._0, ._0, ._0, ._180])
+    }
+}
+
+final class PictureFileTests: XCTestCase {
+    func testEndings() {
+        XCTAssertEqual(PictureFile.ending(Data([0x89, 0x50, 0x4E, 0x47, 0x0D])), "png")
+        XCTAssertEqual(PictureFile.ending(Data("GIF89a".utf8)), "gif")
+        XCTAssertEqual(PictureFile.ending(Data("RIFF....WEBPVP8 ".utf8)), "webp")
+        XCTAssertEqual(PictureFile.ending(Data([0xFF, 0xD8, 0xFF, 0xE0])), "jpg")
+        XCTAssertEqual(PictureFile.ending(Data()), "jpg")
+    }
+
+    /// Without this text iOS closes the app when someone taps Save Image in the share sheet.
+    func testSavingAPictureMayAsk() {
+        XCTAssertNotNil(Bundle(for: StreamEngine.self).object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription"))
     }
 }

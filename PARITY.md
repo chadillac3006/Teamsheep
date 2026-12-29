@@ -27,7 +27,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode; test31: the screen goes off at the ear |
 | Settings in sections (1.11), settings search | done | test30: tabs and a search that jumps to the tab |
-| Buttons at the bottom (1.3), header placement (1.11) | partial | bottom done |
+| Buttons at the bottom (1.3), header placement (1.11) | done | test35: all four places |
 | Favourites in folders, favourite's channel and password (1.7) | done | test21 |
 | Community tab with public servers (1.7) | done | test25 |
 | Multiple identities, default identity (1.9) | done | test20 (test27: a favourite can pick its own identity) |
@@ -47,13 +47,13 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
 | 11+ languages (1.3 to 1.9) | todo | English only |
 | Camera stream with your voice in it (1.6) | done | test34; device-only |
-| Locking which way up the camera picture is (1.6) | todo | |
+| Locking which way up the camera picture is (1.6) | done | test35; device-only |
 | Relay (TURN) server for streams | done | test34; not tried with a real relay |
 | Whisper to a whole channel (1.5) | done | test34 |
 | Server info window (1.5) | done | test34; without the server's banner picture |
 | Joining spacer channels (setting) | done | test34 |
-| Layout for a phone held sideways (1.10) | todo | |
-| Save and share a chat picture (1.1) | partial | files can be shared; chat pictures not checked yet |
+| Layout for a phone held sideways (1.10) | done | test35 |
+| Save and share a chat picture (1.1) | done | test35 |
 | Dragging channels into another order (1.3) | todo | |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |
 | Android 10/11 and headset crash fixes (1.9.1, 1.11.1) | n/a | Android-only; the iPhone audio code has its own recovery tests |
