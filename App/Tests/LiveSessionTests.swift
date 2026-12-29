@@ -16,7 +16,8 @@ final class LiveSessionTests: XCTestCase {
             return XCTFail("LIVE never connected: phase \(s.phase) after \(Int(Date().timeIntervalSince(from))) s, \(Self.kind(s.error))")
         }
         XCTAssertTrue(waitUntil(15) { !s.tree.isEmpty }, "no channels arrived")
-        XCTAssertGreaterThan(s.ownChannelId, 0)
+        // The channels come first, who is in them a moment later
+        XCTAssertTrue(waitUntil(15) { s.ownChannelId > 0 }, "we are in no channel")
         func count(_ n: [ServerModel.Node]) -> Int { n.reduce(0) { $0 + 1 + count($1.children) } }
         // The first one is 1; more means that the network cut a try short
         print("LIVE tries=\(s.earlierTries.count + 1)")
