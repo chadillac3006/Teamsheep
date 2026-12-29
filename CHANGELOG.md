@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test47
+- Tested in CI, really turning the simulator's screen: a wide stream on the full screen turns it sideways, a tall one upright, and leaving turns it back (new in test45). The app itself is as in test46.
+- The README says what the app does now; it still described one of the first builds.
+
 ## v0.3.0-test46
 - New: private messages and pokes come as notifications while the app isn't on screen. Tapping a message opens its chat. iOS asks once whether Teamsheep may show them. They are made on the phone; nothing goes through a push service.
 - Fixed: a second poke replaced the first before you had read it. Up to five stay until you dismiss them.

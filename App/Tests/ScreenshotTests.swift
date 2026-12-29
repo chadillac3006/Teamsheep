@@ -62,6 +62,9 @@ final class ScreenshotTests: XCTestCase {
         let w = StreamEngine()
         w.status = "Connected, waiting for the picture…"
         try shot("6-watching", AnyView(WatchView(streams: w).environmentObject(s)))
+        // The full screen turned the simulator sideways; its view isn't taken away here as the app would
+        ScreenTurn.back()
+        XCTAssertTrue(waitUntil(10) { ScreenTurn.upright }, "the screen didn't turn back")
         s.streams.sharing = false
         s.voiceNote = nil
         s.streams.shareNote = nil

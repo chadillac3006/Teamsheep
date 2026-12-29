@@ -24,6 +24,9 @@ enum ScreenTurn {
         turn(allowed: .allButUpsideDown, to: UIDevice.current.orientation.isLandscape ? .landscape : was)
     }
 
+    /// Whether the screen is upright now.
+    static var upright: Bool { scene?.interfaceOrientation.isPortrait ?? true }
+
     private static var scene: UIWindowScene? {
         let all = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
         return all.first { $0.activationState == .foregroundActive } ?? all.first

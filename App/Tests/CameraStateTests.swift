@@ -1431,10 +1431,18 @@ final class SmallWatchTests: XCTestCase {
         XCTAssertEqual(ScreenTurn.wanted(aspect: 9.0 / 19.5), .portrait)
         XCTAssertNil(ScreenTurn.wanted(aspect: 1))
         XCTAssertEqual(ScreenTurn.allowed, .allButUpsideDown)
+        XCTAssertTrue(ScreenTurn.upright)
         ScreenTurn.show(aspect: 16.0 / 9)
         XCTAssertEqual(ScreenTurn.allowed, .landscape)
+        XCTAssertTrue(waitUntil(10) { !ScreenTurn.upright }, "the screen didn't turn")
+        // Another stream size while it is full: the way before is remembered from the first
+        ScreenTurn.show(aspect: 0.5)
+        XCTAssertTrue(waitUntil(10) { ScreenTurn.upright }, "a tall picture didn't turn it upright")
+        ScreenTurn.show(aspect: 16.0 / 9)
+        XCTAssertTrue(waitUntil(10) { !ScreenTurn.upright })
         ScreenTurn.back()
         XCTAssertEqual(ScreenTurn.allowed, .allButUpsideDown)
+        XCTAssertTrue(waitUntil(10) { ScreenTurn.upright }, "the screen didn't turn back")
     }
 
     func testTheSmallPictureStaysOnTheScreen() {
