@@ -4,6 +4,11 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test43
+- New: a camera you share goes on while you use other apps, in a small floating window that opens by itself when you leave Teamsheep, as a video call does. iOS allows this from iOS 18. On older ones, and when you close the window, the stream is paused until you come back (test42).
+- The share sheet says which of the two your iPhone does.
+- Device-only: the simulator has neither a camera nor floating windows. Tested in CI: that the pictures are drawn upright, and the app's permission to run as a calling app.
+
 ## v0.3.0-test42
 Found by comparing sharing with PocketTS line by line:
 - New: your share pauses the way TeamSpeak's own pause works, so viewers see "Paused" and not a frozen picture. It pauses during a phone call (Settings, "Pause streams during calls"), and while iOS has taken the camera away: when you leave the app, in a call, or when another app uses it. It goes on by itself afterwards. A camera that doesn't come back ends the share with a message.

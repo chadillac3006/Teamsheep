@@ -24,6 +24,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Sound notifications (1.9) | done | test33: all 25 events that have a tone, each with its own switch |
 | Sound packs, with 14 more events (1.9) | done | test36; some .ogg sounds can't be played by iPhones |
 | Mute during calls, streams pause (1.4) | done | test22; test42: a share pauses too, as TeamSpeak pauses one |
+| Camera shared while using other apps (1.3) | done | test43: in a floating window from iOS 18, else paused; device-only |
 | Losing the camera (1.11) | done | test42: paused while iOS has it, ends with a message if it is lost; device-only |
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode; test31: the screen goes off at the ear |
