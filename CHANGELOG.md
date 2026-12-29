@@ -4,6 +4,12 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test36
+- New: sound packs (Settings, Playback, Sound pack): import a TeamSpeak 3, 5 or 6 sound pack as a folder or a .zip, and its sounds play in place of the tones. At most 20 MB, and 5 MB a file. The files stay on the phone; Teamsheep comes with none and downloads none.
+- New: 14 more events that only sound with a pack, as in PocketTS: someone whispers to you, away on and off, talk power and groups given or taken, something you aren't allowed to do, and channels created, changed, moved or deleted. Each has its own switch.
+- iPhones can't play every kind of .ogg file. Sounds the phone can't play are left out when a pack is imported.
+- Tested in CI: reading both kinds of pack, folders and zips, damaged and oversized files, and which sound each server message brings. Device-only: choosing a real pack in the Files window.
+
 ## v0.3.0-test35
 - New: a layout for the phone held sideways: the microphone, sound and share buttons go into a column on the left, and a stream you watch sits beside the channels.
 - New: places for the buttons (Settings, UI, Buttons): under the header, at the bottom, in the header in place of the app's name, or everything at the bottom. If you had "Buttons at the bottom" on, it stays.

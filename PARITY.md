@@ -22,7 +22,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Files through S3 storage (1.11) | done | |
 | Pictures in chat | done | |
 | Sound notifications (1.9) | done | test33: all 25 events that have a tone, each with its own switch |
-| Sound packs, with 14 more events (1.9) | todo | |
+| Sound packs, with 14 more events (1.9) | done | test36; some .ogg sounds can't be played by iPhones |
 | Mute during calls, streams pause (1.4) | done | test22 (watching pauses; a share keeps going) |
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode; test31: the screen goes off at the ear |

@@ -10,10 +10,16 @@ enum SoundEvent: String, CaseIterable {
     case message, privateMessage, messageSent, poke
     case micMuted, micUnmuted, soundMuted, soundUnmuted, whisperOn, whisperOff
     case streamStarted, streamStopped
+    // Only a sound pack has sounds for these
+    case whisperReceived, awayOn, awayOff, talkPowerGranted, talkPowerRevoked, serverGroupAdded, serverGroupRemoved, channelGroupChanged, permissionRefused
+    case channelCreated, channelDeleted, channelEdited, yourChannelEdited, channelMoved
+
+    /// The tones have none for these.
+    var packOnly: Bool { notes.isEmpty }
 
     enum Category: String, CaseIterable {
         case connection = "Connection", people = "People in your channel", chat = "Chat and pokes"
-        case buttons = "Your buttons and status", streams = "Streams"
+        case buttons = "Your buttons and status", streams = "Streams", channels = "Channels"
     }
 
     var category: Category {
@@ -22,12 +28,14 @@ enum SoundEvent: String, CaseIterable {
             return .connection
         case .channelSwitched, .moved, .joined, .someoneConnected, .left, .someoneDisconnected, .someoneLostConnection, .someoneKicked, .someoneKickedServer, .someoneBanned:
             return .people
-        case .message, .privateMessage, .messageSent, .poke:
+        case .message, .privateMessage, .messageSent, .poke, .whisperReceived:
             return .chat
-        case .micMuted, .micUnmuted, .soundMuted, .soundUnmuted, .whisperOn, .whisperOff:
+        case .micMuted, .micUnmuted, .soundMuted, .soundUnmuted, .whisperOn, .whisperOff, .awayOn, .awayOff, .talkPowerGranted, .talkPowerRevoked, .serverGroupAdded, .serverGroupRemoved, .channelGroupChanged, .permissionRefused:
             return .buttons
         case .streamStarted, .streamStopped:
             return .streams
+        case .channelCreated, .channelDeleted, .channelEdited, .yourChannelEdited, .channelMoved:
+            return .channels
         }
     }
 
@@ -62,6 +70,20 @@ enum SoundEvent: String, CaseIterable {
         case .whisperOff: return "Whisper off"
         case .streamStarted: return "Stream started"
         case .streamStopped: return "Stream stopped"
+        case .whisperReceived: return "Someone whispers to you"
+        case .awayOn: return "Away on"
+        case .awayOff: return "Away off"
+        case .talkPowerGranted: return "You may talk"
+        case .talkPowerRevoked: return "You may no longer talk"
+        case .serverGroupAdded: return "You got a server group"
+        case .serverGroupRemoved: return "You lost a server group"
+        case .channelGroupChanged: return "Your channel group changed"
+        case .permissionRefused: return "Not allowed"
+        case .channelCreated: return "Channel created"
+        case .channelDeleted: return "Channel deleted"
+        case .channelEdited: return "Channel changed"
+        case .yourChannelEdited: return "Your channel changed"
+        case .channelMoved: return "Channel moved"
         }
     }
 
@@ -120,6 +142,9 @@ enum SoundEvent: String, CaseIterable {
             return [Note(0, g3, ms: 170, level: 0.36, decay: 6), Note(120, d4, ms: 170, level: 0.34, decay: 6), Note(240, g4, ms: 320, level: 0.3)]
         case .streamStopped:
             return [Note(0, g4, ms: 170, level: 0.34, decay: 6), Note(120, d4, ms: 170, level: 0.34, decay: 6), Note(240, g3, ms: 340, level: 0.32)]
+        case .whisperReceived, .awayOn, .awayOff, .talkPowerGranted, .talkPowerRevoked, .serverGroupAdded, .serverGroupRemoved, .channelGroupChanged, .permissionRefused,
+             .channelCreated, .channelDeleted, .channelEdited, .yourChannelEdited, .channelMoved:
+            return []
         }
     }
 }
@@ -173,6 +198,25 @@ enum SoundCues {
                     }
                 }
             }
+        case "notifyclientupdated":
+            for g in cmd.groups where number(g["clid"]) == me {
+                guard let talker = g["client_is_talker"].map({ $0 == "1" }), let own = model.ownClient, talker != own.isTalker else { continue }
+                out.append(talker ? .talkPowerGranted : .talkPowerRevoked)
+            }
+        case "notifyservergroupclientadded", "notifyservergroupclientdeleted":
+            for g in cmd.groups where number(g["clid"]) == me {
+                out.append(cmd.name == "notifyservergroupclientadded" ? .serverGroupAdded : .serverGroupRemoved)
+            }
+        case "notifyclientchannelgroupchanged":
+            for g in cmd.groups where number(g["clid"]) == me && number(g["cid"]) == here {
+                if let group = number(g["cgid"]), group != model.ownClient?.channelGroup { out.append(.channelGroupChanged) }
+            }
+        case "notifychannelcreated": out.append(.channelCreated)
+        case "notifychanneldeleted": out.append(.channelDeleted)
+        case "notifychannelmoved": out.append(.channelMoved)
+        case "notifychanneledited":
+            // The server also answers a description asked for with an edit, without anyone behind it
+            if cmd["invokerid"] != nil { out.append(number(cmd["cid"]) == here ? .yourChannelEdited : .channelEdited) }
         default: break
         }
         // A crowd coming at once is one sound, not twenty
@@ -232,11 +276,26 @@ final class SoundPlayer {
         return d
     }
 
+    /// Whether the event has a sound now: a pack only has some, the tones have none for `packOnly` events.
+    static func hasSound(_ e: SoundEvent, pack: SoundPack.Pack?) -> Bool { pack != nil ? pack?.file(e) != nil : !e.packOnly }
+
+    /// The pack's sounds instead of the tones (an event it has no sound for is quiet, as in TeamSpeak).
+    func usePack(_ on: Bool) { queue.async { if on != self.fromPack { self.fromPack = on; self.players.removeAll() } } }
+    /// Another pack was imported, or it was removed.
+    func packChanged() { queue.async { self.players.removeAll() } }
+    private var fromPack = false
+
     func play(_ event: SoundEvent, volume: Float) {
         queue.async {
             let player: AVAudioPlayer
             if let p = self.players[event] { player = p } else {
-                guard let p = try? AVAudioPlayer(data: SoundPlayer.wav(event.notes)) else { return }
+                let made: AVAudioPlayer?
+                if self.fromPack, SoundPack.shared.pack != nil {
+                    made = SoundPack.shared.url(event).flatMap { try? AVAudioPlayer(contentsOf: $0) }
+                } else {
+                    made = event.packOnly ? nil : (try? AVAudioPlayer(data: SoundPlayer.wav(event.notes)))
+                }
+                guard let p = made else { return }
                 self.players[event] = p
                 player = p
             }

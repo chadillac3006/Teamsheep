@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import AVFoundation
 import TSProto
 
@@ -152,6 +153,9 @@ struct SettingsView: View {
     @State private var picking = false
     @State private var wallpaper = false
     @State private var relayPassword = ""
+    @State private var pack = SoundPack.shared.pack
+    @State private var choosingPack = false
+    @State private var packNote = ""
     @State private var wallpaperFailed = false
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
@@ -316,6 +320,7 @@ struct SettingsView: View {
                     pill("\(Int(session.settings.soundVolume * 100))%")
                 }
                 Slider(value: Binding(get: { Double(session.settings.soundVolume) }, set: { session.settings.soundVolume = Float($0) }), in: 0...1, step: 0.05).tint(Ts.accent)
+                soundPackSection
                 Button(action: { SoundPlayer.shared.play(.message, volume: session.settings.soundVolume) }) {
                     Text("Play a sound").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
                         .padding(.horizontal, 20).padding(.vertical, 12)
@@ -346,16 +351,69 @@ struct SettingsView: View {
         }
     }
 
+    private var soundPackSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            heading("Sound pack")
+            if let p = pack {
+                choices(["Tones", p.name], selected: session.settings.soundPack ? 1 : 0) { session.settings.soundPack = $0 == 1 }
+                Text("\(p.files.count) of \(SoundEvent.allCases.count) events have a sound").font(.ts(13)).foregroundColor(Ts.muted)
+            }
+            Text("Your own sounds in place of the tones: a TeamSpeak 3, 5 or 6 sound pack, as a folder or a .zip. The files stay on this phone.")
+                .font(.ts(13)).foregroundColor(Ts.muted)
+            HStack(spacing: 12) {
+                Button(action: { choosingPack = true }) {
+                    Text(pack == nil ? "Import" : "Replace").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
+                        .padding(.horizontal, 18).padding(.vertical, 12).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                }
+                .buttonStyle(.plain)
+                if pack != nil {
+                    Button("Remove") {
+                        SoundPack.shared.remove(); pack = nil; packNote = ""
+                        session.settings.soundPack = false
+                        SoundPlayer.shared.packChanged()
+                    }
+                    .foregroundColor(Ts.redText)
+                }
+            }
+            if !packNote.isEmpty { Text(packNote).font(.ts(13)).foregroundColor(Ts.amber) }
+        }
+        .fileImporter(isPresented: $choosingPack, allowedContentTypes: [.folder, .zip, .data]) { result in
+            guard case .success(let url) = result else { return }
+            packNote = "Importing…"
+            DispatchQueue.global(qos: .userInitiated).async {
+                let done = Result { try SoundPack.shared.importPack(from: url) }
+                DispatchQueue.main.async {
+                    pack = SoundPack.shared.pack
+                    SoundPlayer.shared.packChanged()
+                    switch done {
+                    case .success(let p):
+                        packNote = "Imported \(p.name)."
+                        session.settings.soundPack = true
+                    case .failure(let e):
+                        packNote = (e as? SoundPack.Failed)?.why ?? "The pack couldn't be imported."
+                        if pack == nil { session.settings.soundPack = false }
+                    }
+                }
+            }
+        }
+    }
+
     /// One event: a switch for it alone, and a button that plays it.
     private func eventRow(_ e: SoundEvent) -> some View {
         let on = !session.settings.eventsOff.contains(e.rawValue)
+        let heard = SoundPlayer.hasSound(e, pack: session.settings.soundPack ? pack : nil)
         return HStack(spacing: 12) {
             Button(action: {
                 if on { session.settings.eventsOff.append(e.rawValue) } else { session.settings.eventsOff.removeAll { $0 == e.rawValue } }
             }) {
                 HStack(spacing: 12) {
                     Image(systemName: on ? "checkmark.square.fill" : "square").font(.ts(18)).foregroundColor(on ? Ts.accent : Ts.muted)
-                    Text(e.title).font(.ts(14)).foregroundColor(on ? Ts.text : Ts.muted).multilineTextAlignment(.leading)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(e.title).font(.ts(14)).foregroundColor(on && heard ? Ts.text : Ts.muted).multilineTextAlignment(.leading)
+                        if !heard {
+                            Text(session.settings.soundPack && pack != nil ? "Not in this pack" : "Only with a sound pack").font(.ts(11)).foregroundColor(Ts.muted)
+                        }
+                    }
                     Spacer(minLength: 4)
                 }
                 .contentShape(Rectangle())
@@ -365,6 +423,7 @@ struct SettingsView: View {
                 Image(systemName: "play.circle").font(.ts(20)).foregroundColor(Ts.accent).frame(width: 36, height: 30)
             }
             .buttonStyle(.plain)
+            .disabled(!heard).opacity(heard ? 1 : 0.3)
             .accessibilityLabel("Play: \(e.title)")
         }
         .padding(.leading, 8)

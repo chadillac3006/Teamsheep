@@ -30,6 +30,7 @@ final class Session: ObservableObject {
     init() {
         applyLook()
         applyRelay()
+        SoundPlayer.shared.usePack(settings.soundPack)
         streams.onWantsMicrophone = { [weak self] on in
             self?.voice.onMicrophone = on ? { StreamEngine.audioDevice.feed.push($0, rate: AudioFeed.rate) } : nil
         }
@@ -416,6 +417,7 @@ final class Session: ObservableObject {
     }
 
     func setAway(_ on: Bool) {
+        if on != away { sound(on ? .awayOn : .awayOff) }
         away = on
         client?.sendCommand(Commands.build("clientupdate", ("client_away", on), ("client_away_message", "")))
     }
@@ -555,6 +557,7 @@ final class Session: ObservableObject {
     }
 
     func applyVoiceSettings() {
+        SoundPlayer.shared.usePack(settings.soundPack)
         applyRelay()
         voice.configure(activation: settings.activation, threshold: settings.threshold, tailMs: settings.tailMs, micGain: settings.micVolume)
         voice.voiceVolume = settings.voiceGain
@@ -566,6 +569,7 @@ final class Session: ObservableObject {
     /// The microphone button: muted, the server shows the crossed microphone beside our name.
     /// Quiet for the first seconds after connecting, while the server lists who is already there.
     private var soundsFrom = Date.distantPast
+    private var ownNewChannel: (id: Int, until: Date, heard: Bool)?
     private var wasKicked = false   // from the server: its own sound plays, not "disconnected" on top
 
     private func eventSound(_ e: SoundEvent) { if Date() >= soundsFrom { sound(e) } }
@@ -665,13 +669,20 @@ final class Session: ObservableObject {
             return
         }
         if cmd.name == "error", let id = Int(cmd["id"] ?? ""), id != 0, !(cmd["return_code"] ?? "").hasPrefix("quiet") {
+            if id == 2568 { sound(.permissionRefused) }   // "insufficient client permissions"
             let said = cmd["msg"] ?? ""
             notice = said.isEmpty ? "The server refused that (error \(id))." : "The server refused that: \(said)."
             let shown = notice
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.notice == shown { self?.notice = nil } }
         }
         let before = watched()
+        if cmd.name == "notifychannelcreated", cmd["invokerid"].flatMap({ Int($0) }) == ownId, let id = cmd["cid"].flatMap({ Int($0) }) {
+            // Yours: the move into it and your channel group there follow at once, and one sound is enough
+            ownNewChannel = (id, Date().addingTimeInterval(5), settings.soundPack && SoundPack.shared.pack?.file(.channelCreated) != nil && settings.wants(.channelCreated))
+        }
         for e in SoundCues.of(cmd, model) {
+            if let own = ownNewChannel, own.until > Date(), (cmd["ctid"] ?? cmd["cid"]).flatMap({ Int($0) }) == own.id,
+               e == .channelGroupChanged || (own.heard && (e == .channelSwitched || e == .moved)) { continue }
             if e == .kickedServer || e == .banned { wasKicked = true; sound(e) } else { eventSound(e) }
         }
         let changed = model.apply(cmd)
@@ -726,7 +737,10 @@ final class Session: ObservableObject {
                 if self.model.setTalking(v.clientId, false) { self.refresh() }
             } else {
                 self.lastHeard[v.clientId] = Date()
-                if v.whisper { self.whisperFrom[v.clientId] = Date() }
+                if v.whisper {
+                    if self.whisperFrom[v.clientId] == nil { self.eventSound(.whisperReceived) }
+                    self.whisperFrom[v.clientId] = Date()
+                }
                 if self.model.setTalking(v.clientId, true) { self.refresh() }
             }
             self.updateWhisperedBy()

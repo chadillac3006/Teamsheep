@@ -14,6 +14,7 @@ struct VoiceSettings: Codable, Equatable {
     var soundsOn = true              // sound notifications
     var soundVolume: Float = 0.6
     var soundsOff: [String] = []     // the SoundEvent.Category raw values switched off
+    var soundPack = false            // the imported sound pack in place of the tones
     var eventsOff: [String] = []     // single SoundEvents switched off (raw values)
     var playbackMode = VoiceEngine.PlaybackMode.media   // Media, Phone call or At your ear
     var useHeadphones = true         // connected headphones and Bluetooth are used
@@ -80,6 +81,7 @@ struct VoiceSettings: Codable, Equatable {
         picture = try c.decodeIfPresent(Int.self, forKey: .picture) ?? d.picture
         pictureShow = try c.decodeIfPresent(Int.self, forKey: .pictureShow) ?? d.pictureShow
         uiScale = try c.decodeIfPresent(Int.self, forKey: .uiScale) ?? d.uiScale
+        soundPack = try c.decodeIfPresent(Bool.self, forKey: .soundPack) ?? d.soundPack
         eventsOff = try c.decodeIfPresent([String].self, forKey: .eventsOff) ?? d.eventsOff
         soundsOff = try c.decodeIfPresent([String].self, forKey: .soundsOff) ?? d.soundsOff
     }

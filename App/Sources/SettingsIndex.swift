@@ -22,6 +22,7 @@ enum SettingsIndex {
         Item(title: "Voice volume", words: "loudness gain db", tab: .playback),
         Item(title: "Sound notifications", words: "chime beep alert tones events", tab: .playback),
         Item(title: "Sound volume", words: "chime loudness notifications", tab: .playback),
+        Item(title: "Sound pack", words: "import zip teamspeak tones own sounds", tab: .playback),
         Item(title: "Microphone volume", words: "input gain boost", tab: .capture),
         Item(title: "Remove background noise", words: "noise suppression echo voice processing", tab: .capture),
         Item(title: "AI noise removal", words: "rnnoise hiss denoise", tab: .capture),

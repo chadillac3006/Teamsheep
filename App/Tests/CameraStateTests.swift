@@ -61,7 +61,7 @@ final class AvatarPrepTests: XCTestCase {
 
 final class SoundTests: XCTestCase {
     func testEveryEventMakesAValidWav() {
-        for e in SoundEvent.allCases {
+        for e in SoundEvent.allCases where !e.packOnly {
             let d = SoundPlayer.wav(e.notes)
             XCTAssertEqual(String(decoding: d.prefix(4), as: UTF8.self), "RIFF")
             XCTAssertEqual(String(decoding: d[8..<12], as: UTF8.self), "WAVE")
@@ -557,15 +557,28 @@ final class MoreSoundTests: XCTestCase {
         XCTAssertEqual(try cues("notifyclientleftview ctid=0 reasonid=6 clid=5"), [.banned])
     }
 
+    func testEventsOnlyAPackHasSoundsFor() throws {
+        XCTAssertEqual(try cues("notifychannelcreated cid=9 cpid=0 channel_name=New invokerid=6"), [.channelCreated])
+        XCTAssertEqual(try cues("notifychanneledited cid=1 channel_topic=x invokerid=6"), [.yourChannelEdited])
+        XCTAssertEqual(try cues("notifychanneledited cid=2 channel_topic=x invokerid=6"), [.channelEdited])
+        XCTAssertEqual(try cues("notifychanneledited cid=2 channel_description=x"), [], "an answer to a question, nobody's edit")
+        XCTAssertEqual(try cues("notifychanneldeleted cid=2 invokerid=6"), [.channelDeleted])
+        XCTAssertEqual(try cues("notifyservergroupclientadded sgid=6 clid=5"), [.serverGroupAdded])
+        XCTAssertEqual(try cues("notifyservergroupclientadded sgid=6 clid=6"), [], "someone else's")
+        XCTAssertEqual(try cues("notifyclientupdated clid=5 client_is_talker=1"), [.talkPowerGranted])
+        XCTAssertEqual(try cues("notifyclientupdated clid=5 client_is_talker=0"), [], "no change")
+    }
+
     func testACrowdIsOneSound() throws {
         let line = "notifycliententerview ctid=1 reasonid=0 clid=9 client_nickname=A client_type=0|clid=10 client_nickname=B client_type=0"
         XCTAssertEqual(try cues(line), [.someoneConnected])
     }
 
     func testTonesAreHeardAndDontClip() {
-        XCTAssertEqual(SoundEvent.allCases.count, 29)
-        XCTAssertEqual(Set(SoundEvent.allCases.map { $0.title }).count, 29, "every title is different")
-        for e in SoundEvent.allCases {
+        XCTAssertEqual(SoundEvent.allCases.count, 43)
+        XCTAssertEqual(SoundEvent.allCases.filter { $0.packOnly }.count, 14)
+        XCTAssertEqual(Set(SoundEvent.allCases.map { $0.title }).count, 43, "every title is different")
+        for e in SoundEvent.allCases where !e.packOnly {
             let s = SoundPlayer.render(e.notes)
             var peak = 0.0
             for v in s { peak = max(peak, abs(v)) }
@@ -860,5 +873,115 @@ final class PictureFileTests: XCTestCase {
     /// Without this text iOS closes the app when someone taps Save Image in the share sheet.
     func testSavingAPictureMayAsk() {
         XCTAssertNotNil(Bundle(for: StreamEngine.self).object(forInfoDictionaryKey: "NSPhotoLibraryAddUsageDescription"))
+    }
+}
+
+
+final class SoundPackTests: XCTestCase {
+    private var made = [URL]()
+    override func tearDown() { for u in made { try? FileManager.default.removeItem(at: u) }; made = []; super.tearDown() }
+
+    private func folder(_ name: String = "pack") throws -> URL {
+        let top = FileManager.default.temporaryDirectory.appendingPathComponent("sp-\(UUID().uuidString)", isDirectory: true)
+        made.append(top)
+        let u = top.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }
+
+    private func sound() -> Data { SoundPlayer.wav(SoundEvent.poke.notes) }
+
+    func testSettingsIni() {
+        let text = "[info]\r\nname = \"My pack\"\r\n[soundfiles]\r\n; a note\r\nCONNECTION_CONNECTED = play(\"sub\\\\Connected.wav\")\r\nCONNECTION_DISCONNECTED = say(\"bye\")\r\nCLIENT_CONNECTION_CONNECTED_CURRENT_CHANNEL = play(\"${clientType}_in.wav\")"
+        let ini = SoundPackFiles.parseIni(text)
+        XCTAssertEqual(ini.name, "My pack")
+        XCTAssertEqual(ini.files["CONNECTION_CONNECTED"], "connected.wav")
+        XCTAssertEqual(ini.files["CONNECTION_DISCONNECTED"], "", "spoken text is a silent event")
+        XCTAssertEqual(ini.files["CLIENT_CONNECTION_CONNECTED_CURRENT_CHANNEL"], "neutral_in.wav")
+        let m = SoundPackFiles.match(["connected.wav", "neutral_in.wav"], ini)
+        XCTAssertEqual(m[.connected], "connected.wav")
+        XCTAssertNil(m[.disconnected])
+        XCTAssertEqual(m[.someoneConnected], "neutral_in.wav")
+        XCTAssertNil(m[.joined])
+    }
+
+    func testFilesNamedAfterEvents() {
+        let m = SoundPackFiles.match(["connected.ogg", "connected.wav", "client_left.wav", "you_were_poked.mp3", "readme.wav"], nil)
+        XCTAssertEqual(m[.connected], "connected.wav", "the kind every phone plays")
+        XCTAssertEqual(m[.left], "client_left.wav")
+        XCTAssertEqual(m[.someoneBanned], "client_left.wav", "falls back to the broader event")
+        XCTAssertEqual(m[.poke], "you_were_poked.mp3")
+        XCTAssertNil(m[.message])
+    }
+
+    func testImportAFolderThenAZipThenRemove() throws {
+        let source = try folder("Beeps")
+        try sound().write(to: source.appendingPathComponent("Connected.wav"))
+        try sound().write(to: source.appendingPathComponent("client_joined.wav"))
+        try Data("not a sound".utf8).write(to: source.appendingPathComponent("you_were_poked.wav"))
+        try Data("hello".utf8).write(to: source.appendingPathComponent("readme.txt"))
+        let home = try folder("kept")
+        let packs = SoundPack(directory: home)
+        let p = try packs.importPack(from: source)
+        XCTAssertEqual(p.name, "Beeps")
+        XCTAssertEqual(p.file(.connected), "connected.wav")
+        XCTAssertEqual(p.file(.someoneConnected), "client_joined.wav")
+        XCTAssertNil(p.file(.poke), "a file that can't be played is left out")
+        XCTAssertNotNil(try AVAudioPlayer(contentsOf: XCTUnwrap(packs.url(.connected))))
+        // Another start of the app finds it again
+        XCTAssertEqual(SoundPack(directory: home).pack, p)
+
+        // The same folder as iOS itself zips it (deflated)
+        var zipped: URL?
+        var problem: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: source, options: .forUploading, error: &problem) { u in
+            let copy = source.deletingLastPathComponent().appendingPathComponent("Zipped.zip")
+            try? FileManager.default.copyItem(at: u, to: copy)
+            zipped = copy
+        }
+        XCTAssertNil(problem)
+        let z = try packs.importPack(from: XCTUnwrap(zipped))
+        XCTAssertEqual(z.name, "Zipped")
+        XCTAssertEqual(z.file(.joined), "client_joined.wav")
+        XCTAssertEqual(try Data(contentsOf: XCTUnwrap(packs.url(.joined))), sound())
+
+        packs.remove()
+        XCTAssertNil(packs.pack)
+        XCTAssertNil(SoundPack(directory: home).pack)
+    }
+
+    func testBadPacksSayWhyAndKeepTheOldOne() throws {
+        let home = try folder("kept")
+        let packs = SoundPack(directory: home)
+        let good = try folder("Good")
+        try sound().write(to: good.appendingPathComponent("connected.wav"))
+        let kept = try packs.importPack(from: good)
+
+        let empty = try folder("Empty")
+        XCTAssertThrowsError(try packs.importPack(from: empty)) { XCTAssertEqual(($0 as? SoundPack.Failed)?.why, "No sound files were found there.") }
+        let odd = try folder("Odd")
+        try sound().write(to: odd.appendingPathComponent("something.wav"))
+        XCTAssertThrowsError(try packs.importPack(from: odd))
+        let text = odd.appendingPathComponent("a.zip")
+        try Data("this is no zip, only text that goes on for a while".utf8).write(to: text)
+        XCTAssertThrowsError(try packs.importPack(from: text)) { XCTAssertEqual(($0 as? SoundPack.Failed)?.why, "That isn't a folder or a .zip file.") }
+        XCTAssertEqual(packs.pack, kept)
+    }
+
+    func testDamagedZipsAreRefusedNotCrashed() {
+        XCTAssertNil(ZipFile(Data()))
+        XCTAssertNil(ZipFile(Data(repeating: 0, count: 100)))
+        // An end record that points past the end of the file
+        var d = Data([0x50, 0x4B, 0x05, 0x06, 0, 0, 0, 0, 1, 0, 1, 0, 0, 0, 0, 0])
+        d.append(contentsOf: [0xFF, 0xFF, 0xFF, 0x7F, 0, 0])
+        XCTAssertNil(ZipFile(d))
+    }
+
+    func testWhatHasASound() {
+        let p = SoundPack.Pack(name: "x", files: [SoundEvent.awayOn.rawValue: "a.wav"])
+        XCTAssertTrue(SoundPlayer.hasSound(.awayOn, pack: p))
+        XCTAssertFalse(SoundPlayer.hasSound(.poke, pack: p))
+        XCTAssertFalse(SoundPlayer.hasSound(.awayOn, pack: nil))
+        XCTAssertTrue(SoundPlayer.hasSound(.poke, pack: nil))
     }
 }
