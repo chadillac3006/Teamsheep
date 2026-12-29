@@ -62,6 +62,7 @@ struct PersonSheet: View {
                                 tile("Watch", icon: "video.fill", tint: Ts.green) { presentation.wrappedValue.dismiss(); session.watch(client.id) }
                             }
                         }
+                        ConnectionInfoCard(clientId: client.id)
                         if session.settings.adminTools { adminSection }
                         if poking {
                             HStack {
@@ -591,5 +592,67 @@ struct DebugLogView: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? Ts.accent : Ts.button))
         }
         .buttonStyle(.plain)
+    }
+}
+
+
+/// What a person's phone reports about their line (asked from the server when the person's sheet opens).
+struct ConnectionInfoCard: View {
+    @EnvironmentObject var session: Session
+    let clientId: Int
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text("CONNECTION").font(.system(size: 11, weight: .bold)).foregroundColor(Ts.muted)
+                Spacer()
+                Button(action: { session.requestConnectionInfo(clientId) }) {
+                    Image(systemName: "arrow.clockwise").foregroundColor(Ts.accent)
+                }
+                .accessibility(identifier: "connection.refresh")
+            }
+            if let info = session.connectionInfo[clientId] {
+                ForEach(ConnectionRows.rows(info), id: \.0) { row in
+                    HStack {
+                        Text(row.0).font(.system(size: 14)).foregroundColor(Ts.muted)
+                        Spacer()
+                        Text(row.1).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.text)
+                    }
+                }
+            } else {
+                Text("Asking the server…").font(.system(size: 13)).foregroundColor(Ts.muted)
+            }
+        }
+        .padding(16).tsCard(Color.white.opacity(0.04), radius: 16, border: Color.white.opacity(0.1))
+        .onAppear { session.requestConnectionInfo(clientId) }
+    }
+}
+
+/// The lines of the connection card, as (label, value).
+enum ConnectionRows {
+    static func rows(_ i: ConnectionInfo) -> [(String, String)] {
+        var r = [(String, String)]()
+        if let p = i.pingMs { r.append(("Ping", "\(Int(p.rounded())) ms")) }
+        if let l = i.lossPercent { r.append(("Packet loss", String(format: "%.1f %%", l))) }
+        if let t = i.connectedSeconds { r.append(("Connected for", duration(t))) }
+        if let b = i.bandwidthSentPerSecond { r.append(("Sending", rate(b))) }
+        if let b = i.bandwidthReceivedPerSecond { r.append(("Receiving", rate(b))) }
+        if let b = i.bytesSent { r.append(("Sent in total", size(b))) }
+        if let b = i.bytesReceived { r.append(("Received in total", size(b))) }
+        return r
+    }
+
+    static func duration(_ s: Int) -> String {
+        if s >= 3600 { return "\(s / 3600) h \((s % 3600) / 60) min" }
+        if s >= 60 { return "\(s / 60) min \(s % 60) s" }
+        return "\(s) s"
+    }
+
+    static func rate(_ bytes: Int) -> String { size(bytes) + "/s" }
+
+    static func size(_ bytes: Int) -> String {
+        if bytes >= 1_000_000 { return String(format: "%.1f MB", Double(bytes) / 1_000_000) }
+        if bytes >= 1000 { return String(format: "%.1f kB", Double(bytes) / 1000) }
+        return "\(bytes) B"
     }
 }

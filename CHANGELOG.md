@@ -4,6 +4,11 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test28
+- New: connection details of other people: a person's sheet has a "Connection" card with what their phone reports (ping, packet loss, time connected, speeds and totals when the server gives them), asked for when the sheet opens, with a refresh button.
+- New: when the server asks for your details, Teamsheep answers with your ping and packet loss, so others see yours.
+- Tested in CI: the commands and their reading, the card's lines. Device-only/unverified: what a TeamSpeak 6 server really sends back (the fields follow the TeamSpeak 3 protocol), so some lines may stay empty.
+
 ## v0.3.0-test27
 - New: an identity for each server (Connect screen, pencil, then the pencil on a favourite, "Identity"): pick which of your identities connects to that server; "Active identity" keeps using whichever one is active. If the chosen identity is deleted the server falls back to the active one. Switching changes who the server thinks you are, so the note says so.
 - Tested in CI: a server uses its own identity or falls back; the choice survives connecting again. Device-only: seeing it on a real server.

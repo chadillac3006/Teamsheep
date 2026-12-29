@@ -42,7 +42,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Light theme, size slider, background picture (1.11) | todo | |
 | Search people and channels (1.11) | done | test18 |
 | Debug log for bug reports (1.6) | done | test18, with the run before |
-| Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; what others see todo |
+| Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; test28: connection card for other people and our report to the server (unverified on a TS6 server) |
 | RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
 | 11+ languages (1.3 to 1.9) | todo | English only |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |

@@ -500,3 +500,20 @@ final class ServerIdentityTests: XCTestCase {
         XCTAssertEqual(RecentServers.identity(for: "a.example", in: d), "abc")
     }
 }
+
+
+final class ConnectionRowsTests: XCTestCase {
+    func testRows() {
+        var i = ConnectionInfo(clientId: 1)
+        XCTAssertTrue(ConnectionRows.rows(i).isEmpty)
+        i.pingMs = 31.6; i.lossPercent = 2.5; i.connectedSeconds = 3725; i.bytesSent = 1500
+        let r = ConnectionRows.rows(i)
+        XCTAssertEqual(r.map { $0.0 }, ["Ping", "Packet loss", "Connected for", "Sent in total"])
+        XCTAssertEqual(r[0].1, "32 ms")
+        XCTAssertEqual(r[1].1, "2.5 %")
+        XCTAssertEqual(r[2].1, "1 h 2 min")
+        XCTAssertEqual(r[3].1, "1.5 kB")
+        XCTAssertEqual(ConnectionRows.duration(75), "1 min 15 s")
+        XCTAssertEqual(ConnectionRows.rate(12), "12 B/s")
+    }
+}

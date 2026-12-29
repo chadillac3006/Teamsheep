@@ -459,6 +459,13 @@ final class Session: ObservableObject {
 
     func requestDescription(_ id: Int) { client?.sendCommand(ChannelEdits.description(id).line) }
 
+    /// What each client last reported about its line (asked for from the person's sheet).
+    @Published var connectionInfo = [Int: ConnectionInfo]()
+
+    func requestConnectionInfo(_ clientId: Int) {
+        client?.sendCommand(ConnectionInfo.request(clientId: clientId))
+    }
+
     func poke(_ c: ServerModel.Client, _ text: String) {
         client?.sendCommand(Commands.build("clientpoke", ("clid", c.id), ("msg", String(text.prefix(100)))))
     }
@@ -571,6 +578,15 @@ final class Session: ObservableObject {
     }
 
     private func process(_ cmd: Command) {
+        if let info = ConnectionInfo.parse(cmd) {
+            if !info.isEmpty { connectionInfo[info.clientId] = info }
+            return
+        }
+        if ConnectionInfo.isAsking(cmd) {
+            // The server wants our own details for someone who asked
+            client?.sendCommand(ConnectionInfo.report(pingMs: pingMs, lossPercent: lossPercent))
+            return
+        }
         if cmd.name == "error", cmd["id"] == "781", lastJoin != 0 {
             saveChannelPassword(nil, lastJoin)
             retryPassword = lastJoin
