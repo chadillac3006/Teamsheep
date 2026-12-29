@@ -119,7 +119,7 @@ struct ControlsBar: View {
         arranged
             .overlay(BroadcastPicker(box: box).frame(width: 1, height: 1).opacity(0.02), alignment: .bottomTrailing)
             .sheet(item: $sheet) { what in
-                ShareSheet(what: what, options: $streams.options) { w, front in start(w, front: front) }
+                ShareSheet(what: what, options: $streams.options) { w, camera in start(w, camera) }
             }
     }
 
@@ -173,7 +173,7 @@ struct ControlsBar: View {
         if streams.cameraOn, shape != .header {
             gap
             Button(action: { streams.flipCamera() }) {
-                RoundButton(icon: "arrow.triangle.2.circlepath.camera", label: "Flip", fill: Ts.button, border: Ts.buttonBorder, tint: Ts.text)
+                RoundButton(icon: "arrow.triangle.2.circlepath.camera", label: streams.dualCamera ? "Swap the cameras" : "Switch camera", fill: Ts.button, border: Ts.buttonBorder, tint: Ts.text)
             }
         }
         gap
@@ -190,9 +190,9 @@ struct ControlsBar: View {
         if streams.sharing { streams.stopShare(note: "Sharing stopped") } else { sheet = .screen }
     }
 
-    private func start(_ what: ShareSheet.What, front: Bool) {
+    private func start(_ what: ShareSheet.What, _ camera: CameraChoice) {
         if what == .camera {
-            session.prepareCamera(front: front)
+            session.prepareCamera(camera)
         } else {
             session.prepareShare()
             if streams.sharing { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { box.open() } }

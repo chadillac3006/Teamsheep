@@ -61,7 +61,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | A favourite's own file transfer port | done | test38 |
 | Several pictures at once, taking a photo in the chat (1.1) | done | test38; up to five at once |
 | Ring light (1.6) | done | test39 |
-| Both cameras at once (1.6) | todo | |
+| Both cameras at once (1.6) | done | test41; device-only |
 | Headset button as push-to-talk | done | test38; device-only |
 | The server's banner picture | done | test38 |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |

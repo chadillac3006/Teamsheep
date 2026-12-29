@@ -186,7 +186,7 @@ final class Session: ObservableObject {
     /// Starts getting ready to share the screen (the person then starts the broadcast from the system's picker).
     func prepareShare() { streams.prepareShare(name: "\(model.ownClient?.nickname ?? "My") screen") }
 
-    func prepareCamera(front: Bool = true) { streams.prepareCamera(name: "\(model.ownClient?.nickname ?? "My") camera", front: front) }
+    func prepareCamera(_ camera: CameraChoice = .front) { streams.prepareCamera(name: "\(model.ownClient?.nickname ?? "My") camera", camera) }
 
     private func reset() {
         if phase == .connected, !wasKicked { sound(.disconnected) }

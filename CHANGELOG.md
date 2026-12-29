@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test41
+- New: share both cameras at once (Share camera, "Both"), on iPhones that can: the back camera fills the picture and the front one is small in the corner. The button that switches cameras swaps them. It runs at up to 30 pictures a second, held upright, without the flashlight, zoom and focus controls.
+- Tested in CI: how the two pictures are put together. Device-only: the cameras themselves; the simulator has none.
+
 ## v0.3.0-test40
 - New: fifteen languages: English, Finnish, German, Spanish, French, Italian, Portuguese (Brazil), Polish, Turkish, Simplified Chinese, Russian, Ukrainian, Czech, Arabic and Persian. Teamsheep follows the phone's language, or the one chosen in Settings, UI, Language. Arabic and Persian are mirrored, right to left.
 - The translations are PocketTS's own, about 300 texts. What only Teamsheep has (explanations about the iPhone, mostly) is still in English in every language, and so are some messages about errors.

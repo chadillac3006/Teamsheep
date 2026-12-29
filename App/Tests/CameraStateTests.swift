@@ -1328,3 +1328,35 @@ final class LanguageTests: XCTestCase {
         XCTAssertTrue(SettingsIndex.search("noise").contains { $0.title == "AI noise removal" }, "and by the English words")
     }
 }
+
+
+final class DualCameraTests: XCTestCase {
+    /// The brightness (Y) at a point, counted from the top left.
+    private func bright(_ b: CVPixelBuffer, _ x: Int, _ y: Int) -> Int {
+        CVPixelBufferLockBaseAddress(b, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(b, .readOnly) }
+        let base = CVPixelBufferGetBaseAddressOfPlane(b, 0)!.assumingMemoryBound(to: UInt8.self)
+        return Int(base[y * CVPixelBufferGetBytesPerRowOfPlane(b, 0) + x])
+    }
+
+    func testTheSmallPictureIsInTheTopRightCorner() throws {
+        let c = DualCamera.Composer()
+        let dark = makeNV12(width: 720, height: 1280, y: 40)
+        let light = makeNV12(width: 720, height: 1280, y: 200)
+        let out = try XCTUnwrap(c.compose(big: dark, small: light))
+        XCTAssertEqual(CVPixelBufferGetWidth(out), 720)
+        XCTAssertEqual(CVPixelBufferGetHeight(out), 1280)
+        XCTAssertEqual(Double(bright(out, 100, 1000)), 40, accuracy: 25)
+        XCTAssertEqual(Double(bright(out, 600, 150)), 200, accuracy: 25)
+        XCTAssertEqual(Double(bright(out, 100, 150)), 40, accuracy: 25, "not on the left")
+        XCTAssertEqual(Double(bright(out, 600, 1100)), 40, accuracy: 25, "not at the bottom")
+        let alone = try XCTUnwrap(c.compose(big: dark, small: nil))
+        XCTAssertEqual(Double(bright(alone, 600, 150)), 40, accuracy: 25)
+    }
+
+    func testAWidePictureFillsTheFrame() throws {
+        let out = try XCTUnwrap(DualCamera.Composer().compose(big: makeNV12(width: 1280, height: 720, y: 200), small: nil))
+        XCTAssertEqual(Double(bright(out, 5, 5)), 200, accuracy: 25)
+        XCTAssertEqual(Double(bright(out, 715, 1275)), 200, accuracy: 25)
+    }
+}

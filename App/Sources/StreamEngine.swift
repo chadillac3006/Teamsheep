@@ -249,12 +249,12 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     // MARK: Sharing the camera
 
     /// Shares the phone's camera (front or back). Pictures are sent upright: the TeamSpeak app doesn't rotate them.
-    func prepareCamera(name: String, front: Bool = true) {
+    func prepareCamera(name: String, _ camera: CameraChoice = .front) {
         guard !sharing else { return }
         AVCaptureDevice.requestAccess(for: .video) { ok in
             DispatchQueue.main.async {
                 guard ok else { self.shareNote = "Allow the camera in Settings to share it"; return }
-                self.startCamera(name: name, front: front)
+                self.startCamera(name: name, camera)
             }
         }
     }
@@ -273,7 +273,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         StreamEngine.audioDevice.feed.clear()
     }
 
-    private func startCamera(name: String, front: Bool) {
+    private func startCamera(name: String, _ camera: CameraChoice) {
         guard !sharing else { return }
         shareName = name
         shareKind = .camera
@@ -285,6 +285,8 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             makeShareSound()
             onWantsMicrophone?(true)
         }
+        if camera == .both { startBoth(source); return }
+        let front = camera == .front
         let turn = TurnLock(to: source)
         cameraTurn = turn
         turnLocked = false
@@ -298,6 +300,39 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cameraFront = front
         shareNote = "Starting the camera…"
         beginCapture(front: front)
+    }
+
+    // MARK: Both cameras
+
+    private var dual: DualCamera?
+    /// Both cameras are in the picture being shared.
+    @Published private(set) var dualCamera = false
+    /// Our own picture, to look at while sharing (both cameras: there is no single camera to preview).
+    var ownTrack: RTCVideoTrack? { shareTrack }
+
+    private func startBoth(_ source: RTCVideoSource) {
+        let cameras = DualCamera()
+        dual = cameras
+        let capturer = RTCVideoCapturer(delegate: source)
+        shareCapturer = capturer
+        sourceShortSide = Int(DualCamera.size.width)
+        sharing = true
+        shareLive = false
+        announced = false
+        cameraOn = true
+        cameraFront = false
+        dualCamera = true
+        shareNote = "Starting the camera…"
+        cameras.onPicture = { picture in
+            source.capturer(capturer, didCapture: RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: picture), rotation: ._0,
+                                                                timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000)))
+        }
+        cameras.start(fps: options.fps) { [weak self] ok in
+            guard let self = self, self.dual === cameras else { return }
+            guard ok else { self.stopShare(note: "This phone can't use both cameras at the same time."); return }
+            self.announced = true
+            self.announceShare()
+        }
     }
 
     private func beginCapture(front: Bool, lens: AVCaptureDevice.DeviceType? = nil) {
@@ -404,6 +439,13 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     }
 
     func flipCamera() {
+        if let dual = dual {
+            // Which one is big; the ring light goes with the front camera
+            cameraFront.toggle()
+            if !cameraFront { ringLight = false }
+            dual.setFrontBig(cameraFront)
+            return
+        }
         guard cameraOn, let cap = cameraCapturer else { return }
         if torchOn { setTorch(false) }
         cap.stopCapture { [weak self] in
@@ -443,6 +485,9 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         if torchOn { configure { $0.torchMode = .off } }
         cameraCapturer?.stopCapture()
         cameraCapturer = nil
+        dual?.stop()
+        dual = nil
+        dualCamera = false
         cameraDevice = nil
         cameraTurn = nil
         turnLocked = false

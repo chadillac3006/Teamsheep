@@ -63,8 +63,11 @@ struct CameraBar: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            CameraPreview(session: streams.cameraSession) { streams.focus(at: $0) }
-                .frame(height: 200)
+            if streams.dualCamera {
+                VideoView(track: streams.ownTrack).frame(height: 200).clipShape(RoundedRectangle(cornerRadius: 10))
+            } else {
+                CameraPreview(session: streams.cameraSession) { streams.focus(at: $0) }.frame(height: 200)
+            }
             HStack(spacing: 10) {
                 if streams.torchAvailable {
                     chip(streams.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", streams.torchOn ? "Light on" : "Light", on: streams.torchOn) {
@@ -74,13 +77,15 @@ struct CameraBar: View {
                 if streams.cameraFront {
                     chip(streams.ringLight ? "sun.max.fill" : "sun.max", "Ring light", on: streams.ringLight) { streams.ringLight.toggle() }
                 }
-                chip(streams.focusLocked ? "lock.fill" : "scope", streams.focusLocked ? "Focus locked" : "Auto focus", on: streams.focusLocked) {
-                    streams.setFocusLocked(!streams.focusLocked)
+                if !streams.dualCamera {
+                    chip(streams.focusLocked ? "lock.fill" : "scope", streams.focusLocked ? "Focus locked" : "Auto focus", on: streams.focusLocked) {
+                        streams.setFocusLocked(!streams.focusLocked)
+                    }
+                    chip(streams.turnLocked ? "lock.rotation" : "arrow.triangle.2.circlepath", streams.turnLocked ? "Turn locked" : "Turns", on: streams.turnLocked) {
+                        streams.setTurnLocked(!streams.turnLocked)
+                    }
                 }
-                chip(streams.turnLocked ? "lock.rotation" : "arrow.triangle.2.circlepath", streams.turnLocked ? "Turn locked" : "Turns", on: streams.turnLocked) {
-                    streams.setTurnLocked(!streams.turnLocked)
-                }
-                if flip { chip("arrow.triangle.2.circlepath.camera", "Flip", on: false) { streams.flipCamera() } }
+                if flip { chip("arrow.triangle.2.circlepath.camera", streams.dualCamera ? "Swap the cameras" : "Switch camera", on: false) { streams.flipCamera() } }
                 Spacer(minLength: 0)
             }
             if streams.lenses.count > 1 {
@@ -105,7 +110,7 @@ struct CameraBar: View {
                     Text(String(format: "%.1f×", streams.zoom)).font(.ts(13, weight: .bold)).foregroundColor(Ts.title).frame(width: 44)
                 }
             }
-            Text(tr("Tap the picture to focus there.")).font(.ts(12)).foregroundColor(Ts.muted)
+            if !streams.dualCamera { Text(tr("Tap the picture to focus there.")).font(.ts(12)).foregroundColor(Ts.muted) }
         }
         .padding(12)
         .tsCard()

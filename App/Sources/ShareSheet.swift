@@ -1,5 +1,8 @@
 import SwiftUI
 
+/// Which camera is shared.
+enum CameraChoice: Int { case front, back, both }
+
 /// "Go live": what to share and how (the PC app's Basic and Advanced settings).
 struct ShareSheet: View {
     enum What: String, Identifiable { case camera, screen; var id: String { rawValue } }
@@ -7,10 +10,10 @@ struct ShareSheet: View {
     @Environment(\.presentationMode) private var presentation
     @State var what: What
     @Binding var options: ShareOptions
-    let start: (What, Bool) -> Void
-    @State private var front = true
+    let start: (What, CameraChoice) -> Void
+    @State private var camera = CameraChoice.front
 
-    init(what: What, options: Binding<ShareOptions>, start: @escaping (What, Bool) -> Void) {
+    init(what: What, options: Binding<ShareOptions>, start: @escaping (What, CameraChoice) -> Void) {
         _what = State(initialValue: what)
         _options = options
         self.start = start
@@ -36,7 +39,14 @@ struct ShareSheet: View {
                         segmented(["Camera", "Screen"], selected: what == .camera ? 0 : 1) { what = $0 == 0 ? .camera : .screen }
                         if what == .camera {
                             heading("Camera")
-                            segmented(["Front", "Back"], selected: front ? 0 : 1) { front = $0 == 0 }
+                            segmented(["Front", "Back", "Both"], selected: camera.rawValue, disabled: DualCamera.supported ? [] : [2]) {
+                                camera = CameraChoice(rawValue: $0) ?? .front
+                            }
+                            if camera == .both {
+                                Text(tr("The back camera big, the front one small in the corner. Swap switches them.")).font(.ts(13)).foregroundColor(Ts.muted)
+                            } else if !DualCamera.supported {
+                                Text(tr("This phone can't use both cameras at the same time.")).font(.ts(13)).foregroundColor(Ts.muted)
+                            }
                         }
                         heading("Resolution")
                         segmented(ShareOptions.heights.map { $0 == 0 ? "Source" : "\($0)p" }, selected: ShareOptions.heights.firstIndex(of: options.height) ?? 1) {
@@ -101,7 +111,7 @@ struct ShareSheet: View {
                         HStack {
                             Spacer()
                             Button(tr("Cancel")) { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted).padding(.trailing, 16)
-                            Button(action: { presentation.wrappedValue.dismiss(); start(what, front) }) {
+                            Button(action: { presentation.wrappedValue.dismiss(); start(what, camera) }) {
                                 Text(tr("Go live")).font(.ts(17, weight: .bold)).foregroundColor(.white)
                                     .padding(.horizontal, 28).padding(.vertical, 12)
                                     .background(Capsule().fill(Ts.accentFill))
