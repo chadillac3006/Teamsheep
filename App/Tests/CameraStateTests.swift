@@ -1454,3 +1454,57 @@ final class SmallWatchTests: XCTestCase {
         XCTAssertTrue(WatchHeight.pastTop(0))
     }
 }
+
+
+final class NoticesTests: XCTestCase {
+    private let people = [
+        "initserver virtualserver_name=Demo aclid=5",
+        "channellist cid=1 cpid=0 channel_order=0 channel_name=Lobby",
+        "notifycliententerview ctid=1 clid=5 client_nickname=Me client_type=0 client_unique_identifier=me|clid=6 client_nickname=Alex client_type=0 client_unique_identifier=alexuid",
+    ]
+
+    func testMessagesAndPokesAreNotifiedOnlyWhenAway() {
+        let n = Notices.shared
+        let (away, post) = (n.away, n.post)
+        defer { n.away = away; n.post = post }
+        var got = [Notices.Note]()
+        n.post = { got.append($0) }
+        n.away = { false }
+        let s = Session()
+        s.debugLoad(people)
+        let psst = "notifytextmessage targetmode=1 target=5 msg=[b]psst[\\/b] invokerid=6 invokername=Alex invokeruid=alexuid"
+        s.debugLoad([psst])
+        XCTAssertTrue(got.isEmpty, "on screen: no notification")
+        n.away = { true }
+        s.debugLoad([psst, "notifytextmessage targetmode=2 msg=hello invokerid=6 invokername=Alex invokeruid=alexuid",
+                     "notifyclientpoke invokerid=6 invokername=Alex invokeruid=alexuid msg=wake\\sup",
+                     "notifyclientpoke invokerid=6 invokername=Alex invokeruid=alexuid msg="])
+        XCTAssertEqual(got, [.init(title: "Alex", text: "psst", chat: "alexuid"), .init(title: "Alex poked you", text: "wake up"), .init(title: "Alex poked you", text: "")])
+        XCTAssertEqual(s.pokes.count, 2, "both stay until dismissed")
+
+        n.onOpen?("alexuid")
+        XCTAssertEqual(s.conversation, "alexuid")
+        XCTAssertEqual(s.chatWanted, 1)
+        n.onOpen?("somebody else")
+        XCTAssertEqual(s.chatWanted, 1)
+    }
+}
+
+final class PlainJPEGTests: XCTestCase {
+    func testAColourProfileIsTakenOutAndThePictureStays() throws {
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.preferredRange = .extended
+        let wide = UIGraphicsImageRenderer(size: CGSize(width: 60, height: 40), format: format).image { c in
+            UIColor(displayP3Red: 1, green: 0.1, blue: 0.1, alpha: 1).setFill(); c.fill(CGRect(x: 0, y: 0, width: 60, height: 40))
+        }
+        for jpeg in [PlainJPEG.data(wide, quality: 0.8), PhotoPicker.chatJPEG(wide)] + AvatarPicker.versions(of: wide).map(Optional.some) {
+            let data = try XCTUnwrap(jpeg)
+            XCTAssertNil(data.range(of: Data("ICC_PROFILE".utf8)))
+            XCTAssertNotNil(UIImage(data: data))
+        }
+        XCTAssertEqual(PlainJPEG.withoutProfile(Data([1, 2, 3, 4, 5])), Data([1, 2, 3, 4, 5]))
+        // A made-up one: start, profile, comment, picture data
+        let piece: [UInt8] = [0xff, 0xe2, 0, 15] + Array("ICC_PROFILE".utf8) + [0, 1]
+        let made = Data([0xff, 0xd8] + piece + [0xff, 0xfe, 0, 3, 7] + [0xff, 0xda, 0, 2, 9, 9])
+        XCTAssertEqual(PlainJPEG.withoutProfile(made), Data([0xff, 0xd8, 0xff, 0xfe, 0, 3, 7, 0xff, 0xda, 0, 2, 9, 9]))
+    }
+}

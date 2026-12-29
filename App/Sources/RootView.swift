@@ -454,6 +454,7 @@ struct ServerView: View {
             lastChat = now
         }
         .onChange(of: session.phase) { p in if p == .idle { drafts.removeAll(); message = "" } }
+        .onChange(of: session.chatWanted) { _ in chat = true }
         .onChange(of: session.retryPassword) { id in
             guard id != 0 else { return }
             session.retryPassword = 0
@@ -482,12 +483,12 @@ struct ServerView: View {
                 .font(.ts(13, weight: .semibold)).foregroundColor(Ts.whisper)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.whisper.opacity(0.12))
         }
-        if let poke = session.pokeText {
+        ForEach(session.pokes) { poke in
             HStack {
                 Image(systemName: "hand.point.right.fill")
-                Text(poke).font(.ts(13))
+                Text(poke.text).font(.ts(13))
                 Spacer()
-                Button(tr("OK")) { session.pokeText = nil }
+                Button(tr("OK")) { session.pokes.removeAll { $0.id == poke.id } }
             }
             .foregroundColor(Ts.afk).padding(10).background(Ts.afkBg)
         }
@@ -532,7 +533,7 @@ struct ServerView: View {
                         Text(tr("No matches")).font(.ts(13)).foregroundColor(Ts.muted).padding(.top, 20)
                     }
                     ForEach(shownRows, id: \.channel.id) { row in
-                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) }, onNew: { editing = $0 }, onInfo: { info = $0 }, onMove: { moving = $0 })
+                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) }, onNew: { editing = $0 }, onInfo: { info = $0 }, onMove: { moving = $0 })
                     }
                 }
                 .padding(12)
@@ -574,7 +575,6 @@ struct ChannelBox: View {
     let row: ServerView.Row
     let here: Bool
     let onPerson: (ServerModel.Client) -> Void
-    let onPassword: (ServerModel.Channel) -> Void
     let onEdit: (ServerModel.Channel) -> Void
     var onNew: (EditTarget) -> Void = { _ in }
     var onInfo: (ServerModel.Channel) -> Void = { _ in }
@@ -595,7 +595,7 @@ struct ChannelBox: View {
 
     @ViewBuilder private var title: some View {
         let ch = row.channel
-        Button(action: { if session.tapChannel(ch) { onPassword(ch) } }) {
+        Button(action: { session.tapChannel(ch) }) {
             HStack(spacing: 6) {
                 if let sp = ch.spacer {
                     spacer(sp)

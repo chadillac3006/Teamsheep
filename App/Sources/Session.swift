@@ -34,6 +34,12 @@ final class Session: ObservableObject {
         applyLook()
         applyRelay()
         SoundPlayer.shared.usePack(settings.soundPack)
+        Notices.shared.start()
+        Notices.shared.onOpen = { [weak self] uid in
+            guard let self = self, let uid = uid, self.privateTabs.contains(where: { $0.uid == uid }) else { return }
+            self.selectConversation(uid)
+            self.chatWanted += 1
+        }
         streams.onWantsSpeaker = { [weak self] on in self?.voice.playStream(on ? { StreamEngine.speaker.fetch($0, $1) } : nil) }
         streams.onVolume = { [weak self] v in self?.voice.streamVolume = v }
         voice.onRestart = { StreamEngine.speaker.interrupted() }
@@ -67,7 +73,11 @@ final class Session: ObservableObject {
     @Published var conversation: String?  // nil: the channel's chat; else the other person's identity (private chat)
     @Published var privateTabs: [PrivateTab] = []
     @Published var unread = [String: Int]()
-    @Published var pokeText: String?
+    /// Pokes not dismissed yet, the newest last (at most five).
+    @Published var pokes = [Poke]()
+    struct Poke: Identifiable, Equatable { let id = UUID(); let text: String }
+    /// Counts up when a tapped notification wants the chat shown.
+    @Published var chatWanted = 0
     @Published var whisperList: [Int] = []      // client ids my whisper goes to
     @Published var whisperChannels: [Int] = []  // ... and channel ids: everyone in them
     @Published var whispering = false           // the whisper button is held
@@ -211,7 +221,7 @@ final class Session: ObservableObject {
         client = nil
         model.clear()
         chatLog.clear()
-        conversation = nil; privateTabs = []; unread = [:]; pokeText = nil; notice = nil
+        conversation = nil; privateTabs = []; unread = [:]; pokes = []; notice = nil
         whisperList = []; whisperChannels = []; whispering = false; whisperedBy = []; whisperFrom = [:]; syncWhisper(); retryPassword = 0; lastJoin = 0
         tree = []
         chat = []
@@ -315,18 +325,14 @@ final class Session: ObservableObject {
     /// A spacer is a line or a title, not a place to be, unless Settings says so.
     func mayJoin(_ ch: ServerModel.Channel) -> Bool { ch.spacer == nil || settings.joinSpacers }
 
-    /// Tapping a channel: a protected one asks for its password (once saved, it is sent by itself).
+    /// Tapping a channel. A protected one is tried with the saved password, or without any: some people may skip
+    /// channel passwords (a server admin). Only when the server refuses is it asked for (`retryPassword`).
+    @discardableResult
     func tapChannel(_ ch: ServerModel.Channel) -> Bool {
         if ch.id == ownChannelId { return false }
         if !mayJoin(ch) { return false }
-        if ch.hasPassword {
-            let saved = savedChannelPassword(ch.id)
-            if saved.isEmpty { return true }
-            join(ch.id, password: saved)
-            return false
-        }
-        join(ch.id)
-        return false
+        join(ch.id, password: ch.hasPassword ? savedChannelPassword(ch.id) : nil)
+        return true
     }
 
     func send(_ text: String) {
@@ -401,6 +407,7 @@ final class Session: ObservableObject {
             else { c.sendVoiceStop(codec: self.sendCodec) }
         }
         voice.requestPermission { [weak self] ok in
+            Notices.shared.ask()      // after the microphone's question, not on top of it
             guard let self = self, self.phase == .connected else { return }
             if !ok { self.voiceNote = "Microphone access is off: you can listen but not talk. Turn it on in Settings → Teamsheep." }
             do { try self.voice.start(capture: ok) } catch {
@@ -784,13 +791,20 @@ final class Session: ObservableObject {
         if let m = result.message, case .privateChat(let uid) = m.key, !m.entry.outgoing, conversation != uid {
             unread[uid, default: 0] += 1
         }
+        if let m = result.message, case .privateChat(let uid) = m.key, !m.entry.outgoing, !m.entry.text.isEmpty {
+            Notices.shared.show(.init(title: chatLog.privateNames[uid] ?? tr("Private chat"), text: MessageText.plain(m.entry.text), chat: uid))
+        }
         if let m = result.message, !m.entry.text.isEmpty {
             if m.entry.outgoing { sound(.messageSent) }
             else if case .privateChat = m.key { eventSound(.privateMessage) }
             else { eventSound(.message) }
         }
         if result.poke != nil { eventSound(.poke) }
-        if let poke = result.poke { pokeText = tr("%1$@ poked you", poke.fromName) + (poke.text.isEmpty ? "" : ": \(poke.text)") }
+        if let poke = result.poke {
+            let who = tr("%1$@ poked you", poke.fromName), text = MessageText.plain(poke.text)
+            pokes = Array((pokes + [Poke(text: who + (text.isEmpty ? "" : ": \(text)"))]).suffix(5))
+            Notices.shared.show(.init(title: who, text: text))
+        }
         if !result.changed.isEmpty { refreshChat(); saveHistorySoon() }
     }
 

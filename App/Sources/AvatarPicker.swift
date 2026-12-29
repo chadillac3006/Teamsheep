@@ -38,7 +38,7 @@ struct AvatarPicker: UIViewControllerRepresentable {
     static func versions(of image: UIImage) -> [Data] {
         let steps: [(CGFloat, CGFloat)] = [(320, 0.85), (320, 0.6), (200, 0.6), (128, 0.5)]
         return steps.compactMap { side, quality in
-            square(image, side: side).jpegData(compressionQuality: quality)
+            PlainJPEG.data(square(image, side: side), quality: quality)
         }
     }
 
@@ -46,7 +46,7 @@ struct AvatarPicker: UIViewControllerRepresentable {
         let w = image.size.width, h = image.size.height
         let crop = min(w, h)
         let scale = side / crop
-        let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
+        let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true; format.preferredRange = .standard
         return UIGraphicsImageRenderer(size: CGSize(width: side, height: side), format: format).image { _ in
             image.draw(in: CGRect(x: -(w - crop) / 2 * scale, y: -(h - crop) / 2 * scale, width: w * scale, height: h * scale))
         }
@@ -77,8 +77,8 @@ struct PhotoPicker: UIViewControllerRepresentable {
         let scale = min(1, longSide / big)
         let size = CGSize(width: (image.size.width * scale).rounded(), height: (image.size.height * scale).rounded())
         let format = UIGraphicsImageRendererFormat(); format.scale = 1; format.opaque = true
-        return UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
-            .jpegData(compressionQuality: 0.8)
+        format.preferredRange = .standard
+        return PlainJPEG.data(UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }, quality: 0.8)
     }
 
     final class Coordinator: NSObject, PHPickerViewControllerDelegate {
@@ -125,5 +125,29 @@ struct PhotoTaker: UIViewControllerRepresentable {
             parent.presentation.wrappedValue.dismiss()
         }
         func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.presentation.wrappedValue.dismiss() }
+    }
+}
+
+
+/// JPEGs in plain sRGB colours without an embedded colour profile: the TeamSpeak 6 app doesn't show a profile picture that
+/// has one, and iPhone photos do (Display P3).
+enum PlainJPEG {
+    static func data(_ image: UIImage, quality: CGFloat) -> Data? { image.jpegData(compressionQuality: quality).map(withoutProfile) }
+
+    /// The same JPEG without its colour profile pieces (APP2 "ICC_PROFILE").
+    static func withoutProfile(_ jpeg: Data) -> Data {
+        let b = [UInt8](jpeg)
+        guard b.count > 4, b[0] == 0xff, b[1] == 0xd8 else { return jpeg }
+        let name = Array("ICC_PROFILE".utf8)
+        var out = Data(b[0..<2]), i = 2
+        while i + 4 <= b.count, b[i] == 0xff, b[i + 1] != 0xda {
+            let end = i + 2 + (Int(b[i + 2]) << 8 | Int(b[i + 3]))
+            guard end > i + 3, end <= b.count else { return jpeg }
+            let profile = b[i + 1] == 0xe2 && end - i - 4 >= name.count && Array(b[(i + 4)..<(i + 4 + name.count)]) == name
+            if !profile { out.append(contentsOf: b[i..<end]) }
+            i = end
+        }
+        out.append(contentsOf: b[i...])
+        return out
     }
 }

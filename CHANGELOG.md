@@ -4,6 +4,13 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test46
+- New: private messages and pokes come as notifications while the app isn't on screen. Tapping a message opens its chat. iOS asks once whether Teamsheep may show them. They are made on the phone; nothing goes through a push service.
+- Fixed: a second poke replaced the first before you had read it. Up to five stay until you dismiss them.
+- Fixed: pictures from an iPhone kept a colour profile that the TeamSpeak 6 app can't show for profile pictures. They are saved in plain colours now.
+- Changed: tapping a channel with a password tries without one first, for people who may skip channel passwords (admins). It is asked for only when the server refuses, as in the TeamSpeak app.
+- Tested in CI: when a notification is made and what opens, several pokes, colour profiles, and joining with and without a password. Device-only: the notifications themselves.
+
 ## v0.3.0-test45
 - New: a stream on the full screen turns the way its picture is (wide: sideways, tall: upright), also when the phone's orientation is locked, and turns back when you leave it.
 - New: pull the handle under a stream up past the top and it becomes a small picture over the app. Drag it anywhere; a tap brings the box back.

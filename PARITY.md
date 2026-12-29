@@ -7,7 +7,8 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 |---|---|---|
 | Voice, push-to-talk, voice activation, whisper (1.5) | done | |
 | Private chat, pokes, channel chat, unsent text kept per chat (1.11) | done | test18 |
-| Channel passwords, create/edit/delete channels (1.3) | done | |
+| Channel passwords, create/edit/delete channels (1.3) | done | test46: tried without the password first |
+| Private messages and pokes as notifications (1.0) | done | test46; device-only |
 | Admin: move, kick, ban (1.2) | done | |
 | Avatars and server icons (SVG variants 1.5) | done | SVG: test39 |
 | Profile picture upload | done | |
