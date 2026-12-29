@@ -17,10 +17,10 @@ struct VoiceSettings: Codable, Equatable {
     var soundsOff: [String] = []     // the SoundEvent.Category raw values switched off
     var soundPack = false            // the imported sound pack in place of the tones
     var eventsOff: [String] = []     // single SoundEvents switched off (raw values)
-    var playbackMode = VoiceEngine.PlaybackMode.media   // Media, Phone call or At your ear
+    var playAs = VoiceEngine.PlaybackMode.call   // Media, Phone call (as PocketTS: without echo) or At your ear
     var useHeadphones = true         // connected headphones and Bluetooth are used
     var aiNoiseRemoval = false       // RNNoise on the microphone, in addition
-    var noiseRemoval = false         // the phone's noise removal and echo cancellation on the microphone
+    var noiseRemoval = false         // the phone's noise removal and echo cancellation also while voices play as media
     var adminTools = false           // the person sheet offers move, kick and ban (the server decides who may)
     var headsetPtt = false           // the headset's button starts and stops talking (push-to-talk mode)
     var keepHistory = true           // the chat is kept on the phone, encrypted, and shown again at the next connect
@@ -51,8 +51,8 @@ struct VoiceSettings: Codable, Equatable {
         var inHeader: Bool { self == .header || self == .allBottom }
     }
 
-    /// Up to test34 there was only "at the bottom", on or off.
-    private enum OldKeys: String, CodingKey { case buttonsAtBottom }
+    /// Up to test34 there was only "at the bottom", on or off. Up to test52 voices played as media unless told otherwise.
+    private enum OldKeys: String, CodingKey { case buttonsAtBottom, playbackMode }
 
     init() {}
 
@@ -75,7 +75,8 @@ struct VoiceSettings: Codable, Equatable {
         buttons = try c.decodeIfPresent(Buttons.self, forKey: .buttons) ?? (wasBottom ? .bottom : d.buttons)
         soundsOn = try c.decodeIfPresent(Bool.self, forKey: .soundsOn) ?? d.soundsOn
         soundVolume = try c.decodeIfPresent(Float.self, forKey: .soundVolume) ?? d.soundVolume
-        playbackMode = try c.decodeIfPresent(VoiceEngine.PlaybackMode.self, forKey: .playbackMode) ?? d.playbackMode
+        let before = (try? old.decodeIfPresent(VoiceEngine.PlaybackMode.self, forKey: .playbackMode)) ?? nil
+        playAs = try c.decodeIfPresent(VoiceEngine.PlaybackMode.self, forKey: .playAs) ?? (before == .ear ? .ear : d.playAs)
         useHeadphones = try c.decodeIfPresent(Bool.self, forKey: .useHeadphones) ?? d.useHeadphones
         aiNoiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .aiNoiseRemoval) ?? d.aiNoiseRemoval
         noiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .noiseRemoval) ?? d.noiseRemoval

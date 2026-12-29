@@ -1,0 +1,101 @@
+name: deep
+
+# The slow checks: the tests as the installed app is built (optimised), with the tools that find memory and thread faults, and
+# on an older iOS than the newest. Nothing here talks to a real server. By hand, or by pushing a branch: "deep-all", or
+# "deep-threads" for one of them.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: ["deep-*"]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "One of: release, memory, threads, audio, cold, older (empty: all)"
+        default: ""
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      kinds: ${{ steps.p.outputs.kinds }}
+    steps:
+      - id: p
+        run: |
+          only="${{ inputs.only }}"
+          case "$GITHUB_REF_NAME" in deep-*) only="${GITHUB_REF_NAME#deep-}";; esac
+          case "$only" in
+            release|memory|threads|older) k="[\"$only\"]";;
+            audio) k='["audio","audio-threads"]';;
+            older*) k='["older"]';;
+            cold*) k='["cold"]';;
+            *) k='["release","memory","threads","audio","audio-threads","cold","older"]';;
+          esac
+          echo "kinds=$k" >> "$GITHUB_OUTPUT"
+
+  tests:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: ${{ fromJSON(needs.plan.outputs.kinds) }}
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: |
+          ./scripts/fetch-rnnoise.sh
+          brew install xcodegen
+          cd App && xcodegen generate
+      - name: Tests
+        env:
+          TEST_RUNNER_TSAN_OPTIONS: log_path=/tmp/tsan-report halt_on_error=0
+        run: |
+          set -o pipefail
+          case "${{ matrix.kind }}" in
+            release) FLAGS="-configuration Release ENABLE_TESTABILITY=YES SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG";;
+            memory) FLAGS="-enableAddressSanitizer YES";;
+            threads) FLAGS="-enableThreadSanitizer YES";;
+            # The phone's audio taken and given back, started and stopped, forty times over: what happens now and then shows here
+            audio*)
+              FLAGS="-only-testing:TeamsheepTests/CallOnAPhoneTests/testTheAudioIsTakenAndGivenBack -only-testing:TeamsheepTests/CallWithAMicrophoneTests -test-iterations 40"
+              FLAGS="$FLAGS -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 120"
+              [ "${{ matrix.kind }}" = audio ] || FLAGS="$FLAGS -enableThreadSanitizer YES";;
+            older)
+              FLAGS=""
+              # An iPhone 16 as it was sold: iOS 18
+              xcrun simctl list runtimes | grep -q "iOS 18" || xcodebuild -downloadPlatform iOS -buildVersion 18.5 | tail -3;;
+          esac
+          UDID=$(python3 scripts/pick-simulator.py "${{ matrix.kind }}")
+          xcrun simctl list devices | grep "$UDID"
+          # The microphone and the camera may be used, as on a phone whose owner said yes
+          xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b | tail -1
+          for p in microphone camera; do xcrun simctl privacy "$UDID" grant $p dev.teamsheep.app; done
+          if [ "${{ matrix.kind }}" = cold ]; then scripts/cold-audio.sh "$UDID" 12; exit; fi
+          cd App
+          xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=$UDID" $FLAGS \
+            -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case.*(failed|passed|skipped)|error:|LOOPBACK|MICROPHONE|Executed|\*\* TEST|SUMMARY:" || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" test.log || bad=1
+          [ "${{ matrix.kind }}" != older ] || ../scripts/cold-audio.sh "$UDID" 8 || bad=1
+          [ -z "$bad" ]
+      - name: What went wrong
+        if: always() && matrix.kind != 'cold'
+        working-directory: App
+        run: |
+          echo "--- tests that never ended"
+          python3 - <<'PY'
+          import re
+          s = open("test.log", errors="replace").read()
+          started = re.findall(r"Test Case '-\[(\S+ \S+)\]' started", s); ended = set(re.findall(r"Test Case '-\[(\S+ \S+)\]' (?:passed|failed|skipped)", s))
+          print([t for t in started if t not in ended])
+          PY
+          echo "--- crash reports"; sleep 5; ls ~/Library/Logs/DiagnosticReports | head -20
+          python3 ../scripts/crash-reports.py
+          echo "--- what the tools found"
+          R=$(ls -d build-test/Logs/Test/*.xcresult | head -1)
+          xcrun xcresulttool get test-results summary --path "$R" 2>/dev/null | head -60 || true
+          grep -nE "ThreadSanitizer|AddressSanitizer" test.log | sort | uniq -c | sort -rn | head -40 || true
+          grep -A30 -E "WARNING: ThreadSanitizer|ERROR: AddressSanitizer" test.log | head -600 || true
+          ls -la /tmp/tsan-report* 2>/dev/null && cat /tmp/tsan-report* | grep -E "SUMMARY" | sort | uniq -c | sort -rn | head -40 && cat /tmp/tsan-report* | head -700 || echo "no thread reports"

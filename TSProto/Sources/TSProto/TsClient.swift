@@ -382,6 +382,7 @@ public final class TsClient {
         end = nil
         endDetail = ""
         serverAddress = nil
+        addresses = []
         attempt += 1
         let mine = attempt
 
@@ -390,11 +391,11 @@ public final class TsClient {
         }
         // Looking the name up can take a while: not on the connection's queue
         DispatchQueue.global(qos: .userInitiated).async {
-            let ip = TsClient.resolve(options.host)
+            let all = TsClient.inOrder(TsClient.resolve(options.host))
             self.queue.async {
                 guard self.state == .connecting, self.attempt == mine else { return }
-                if let ip = ip {
-                    self.connected(to: ip, options, mine)
+                if !all.isEmpty {
+                    self.connected(to: all, options)
                 } else {
                     self.couldNotConnect(
                         options, end: .noSuchHost, detail: options.host,
@@ -413,26 +414,67 @@ public final class TsClient {
         listener?.onDisconnected(reason: reason)
     }
 
-    /// The first address the name stands for, as numbers, or nil when it stands for none.
-    private static func resolve(_ host: String) -> String? {
+    /// The addresses in the order they are tried: the one the phone likes best, then one of the other kind (IPv4 or IPv6), as
+    /// it is mostly a whole kind that doesn't get through. No more than four.
+    static func inOrder(_ all: [String]) -> [String] {
+        var left = [String]()
+        for a in all where !left.contains(a) { left.append(a) }
+        guard let first = left.first else { return [] }
+        let v6 = first.contains(":")
+        let other = left.first { $0.contains(":") != v6 }
+        let start = [first] + (other.map { [$0] } ?? [])
+        return Array((start + left.filter { !start.contains($0) }).prefix(4))
+    }
+
+    /// The addresses the name stands for, as numbers.
+    private static func resolve(_ host: String) -> [String] {
         var hints = addrinfo()
         hints.ai_family = AF_UNSPEC
         hints.ai_socktype = SOCK_DGRAM
         var result: UnsafeMutablePointer<addrinfo>?
-        guard getaddrinfo(host, nil, &hints, &result) == 0, let first = result else { return nil }
+        guard getaddrinfo(host, nil, &hints, &result) == 0, result != nil else { return [] }
         defer { freeaddrinfo(result) }
-        var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
-        let status = getnameinfo(first.pointee.ai_addr, first.pointee.ai_addrlen, &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST)
-        guard status == 0 else { return nil }
-        let bytes = buffer.prefix(while: { $0 != 0 }).map { UInt8(bitPattern: $0) }
-        return String(decoding: bytes, as: UTF8.self)
+        var out = [String]()
+        var next = result
+        while let one = next {
+            var buffer = [CChar](repeating: 0, count: Int(NI_MAXHOST))
+            if getnameinfo(one.pointee.ai_addr, one.pointee.ai_addrlen, &buffer, socklen_t(buffer.count), nil, 0, NI_NUMERICHOST) == 0 {
+                out.append(String(decoding: buffer.prefix(while: { $0 != 0 }).map { UInt8(bitPattern: $0) }, as: UTF8.self))
+            }
+            next = one.pointee.ai_next
+        }
+        return out
     }
 
-    private func connected(to ip: String, _ options: Options, _ mine: Int) {
-        serverAddress = ip
+    /// The server's other addresses, tried when nothing at all comes back from the one in use.
+    private var addresses = [String]()
+    private var addressSince: Int64 = 0
+    static let nextAddressMs: Int64 = 3000
+
+    private func connected(to all: [String], _ options: Options) {
         guard let port = NWEndpoint.Port(rawValue: UInt16(options.port)) else {
             return couldNotConnect(options, end: .cantConnect, detail: "Invalid port", reason: "Couldn't connect: invalid port \(options.port)")
         }
+        addresses = Array(all.dropFirst())
+        step("found")
+        // The first command (clientinitiv) travels inside the handshake, but still uses up command id 0.
+        _ = nextOutId(PacketType.command)
+        open(all[0], port)
+        ticker = makeTimer(initialMs: 100, everyMs: 100) { [weak self] in self?.tick() }
+    }
+
+    /// False: there is no other address, or the server has been heard already.
+    private func tryNextAddress() -> Bool {
+        guard state == .connecting, !heardAny, !addresses.isEmpty, let o = opts, let port = NWEndpoint.Port(rawValue: UInt16(o.port)) else { return false }
+        step("next-address")
+        log("Nothing came back: trying the server's next address")
+        open(addresses.removeFirst(), port)
+        return true
+    }
+
+    private func open(_ ip: String, _ port: NWEndpoint.Port) {
+        serverAddress = ip
+        connection?.cancel()
         let conn = NWConnection(host: NWEndpoint.Host(ip), port: port, using: .udp)
         connection = conn
         conn.stateUpdateHandler = { [weak self] st in
@@ -442,12 +484,9 @@ public final class TsClient {
         conn.start(queue: queue)
         receiveNext(conn)
 
-        step("found")
         lastHeard = now()
         lastTick = lastHeard
-        ticker = makeTimer(initialMs: 100, everyMs: 100) { [weak self] in self?.tick() }
-        // The first command (clientinitiv) travels inside the handshake, but still uses up command id 0.
-        _ = nextOutId(PacketType.command)
+        addressSince = lastHeard
         sendInit(init0())
     }
 
@@ -465,6 +504,7 @@ public final class TsClient {
     }
 
     private func networkError(_ error: NWError) {
+        if tryNextAddress() { return }
         // Nothing listens on that port (the computer said so before the server ever answered)
         var noServer = false
         if case .posix(let code) = error, code == .ECONNREFUSED { noServer = true }
@@ -511,9 +551,11 @@ public final class TsClient {
         if pause > 0 {
             step("busy\(pause)")
             lastHeard += pause
+            addressSince += pause
             initPending?.first += pause
             for p in pending.values { p.first += pause }
         }
+        if t - addressSince > TsClient.nextAddressMs, tryNextAddress() { return }
         if let p = initPending {
             if t - p.first > TsClient.giveUpMs {
                 if heardAny { fail("The server didn't answer", .serverSilent) } else { fail(TsClient.noAnswer, .noAnswer) }

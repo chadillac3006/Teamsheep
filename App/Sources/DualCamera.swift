@@ -1,5 +1,5 @@
+import Accelerate
 import AVFoundation
-import CoreImage
 import UIKit
 
 /// Both cameras in one picture: one fills it, the other is small in the corner. They swap at a tap. Only newer iPhones
@@ -26,6 +26,8 @@ final class DualCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     /// Sets both cameras up and starts them; [done] says (on the main thread) whether they run.
     func start(fps: Int, _ done: @escaping (Bool) -> Void) {
         queue.async {
+            // The sound is the voice engine's: the cameras leave it alone
+            self.session.automaticallyConfiguresApplicationAudioSession = false
             // More than the phone can carry at once (cost over 1): iOS would refuse to run it
             let ok = Self.supported && self.setUp(fps: fps) && self.session.hardwareCost <= 1
             if ok { self.session.startRunning() }
@@ -39,7 +41,7 @@ final class DualCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
 
     override init() {
         super.init()
-        again = NotificationCenter.default.addObserver(forName: .AVCaptureSessionRuntimeError, object: session, queue: .main) { [weak self] _ in self?.startAgain() }
+        again = NotificationCenter.default.addObserver(forName: .AVCaptureSessionRuntimeError, object: session, queue: nil) { [weak self] _ in self?.startAgain() }
     }
 
     deinit { if let again = again { NotificationCenter.default.removeObserver(again) } }
@@ -93,12 +95,29 @@ final class DualCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
         if let done = composer.compose(big: picture, small: latestSmall) { onPicture?(done) }
     }
 
-    /// Puts two pictures into one.
+    /// Puts two pictures into one. Without the graphics chip: iOS keeps that from an app in the background, and the cameras
+    /// go on there in the small floating window.
     final class Composer {
-        private let context = CIContext(options: [.cacheIntermediates: false])
         private var pool: CVPixelBufferPool?
-        static let margin: CGFloat = 24
-        static let smallWidth: CGFloat = 200
+        static let margin = 24, edge = 4
+        static let smallWidth = 200
+
+        /// A part of a picture, counted from the top left. Even numbers: the colours are kept for every second point.
+        struct Place: Equatable { var x: Int, y: Int, width: Int, height: Int }
+
+        /// Where the small one goes: top right.
+        static var small: Place {
+            let height = smallWidth * Int(DualCamera.size.height) / Int(DualCamera.size.width) / 2 * 2
+            return Place(x: Int(DualCamera.size.width) - smallWidth - margin, y: margin, width: smallWidth, height: height)
+        }
+
+        /// The middle part of a [width] x [height] picture that has the shape of [place] (what doesn't fit is cut off evenly).
+        static func middle(width: Int, height: Int, for place: Place) -> Place {
+            let k = max(Double(place.width) / Double(width), Double(place.height) / Double(height))
+            let w = min(width, max(2, Int((Double(place.width) / k).rounded()))) / 2 * 2
+            let h = min(height, max(2, Int((Double(place.height) / k).rounded()))) / 2 * 2
+            return Place(x: (width - w) / 4 * 2, y: (height - h) / 4 * 2, width: w, height: h)
+        }
 
         private func buffer() -> CVPixelBuffer? {
             if pool == nil {
@@ -112,27 +131,47 @@ final class DualCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             return out
         }
 
-        /// [picture] made to cover [frame] (what doesn't fit is cut off evenly).
-        private func fill(_ picture: CVPixelBuffer, _ frame: CGRect) -> CIImage {
-            let image = CIImage(cvPixelBuffer: picture)
-            let k = max(frame.width / image.extent.width, frame.height / image.extent.height)
-            let sized = image.transformed(by: CGAffineTransform(scaleX: k, y: k))
-            let moved = sized.transformed(by: CGAffineTransform(translationX: frame.midX - sized.extent.midX, y: frame.midY - sized.extent.midY))
-            return moved.cropped(to: frame)
+        /// A plane's part as vImage takes it ([halved]: the colours, two bytes for every second point).
+        private func part(_ b: CVPixelBuffer, _ plane: Int, _ p: Place) -> vImage_Buffer? {
+            guard let base = CVPixelBufferGetBaseAddressOfPlane(b, plane) else { return nil }
+            let row = CVPixelBufferGetBytesPerRowOfPlane(b, plane)
+            let y = plane == 0 ? p.y : p.y / 2, height = plane == 0 ? p.height : p.height / 2, width = plane == 0 ? p.width : p.width / 2
+            // p.x bytes in both planes: x points of brightness, or x / 2 pairs of colour
+            return vImage_Buffer(data: base + y * row + p.x, height: vImagePixelCount(height), width: vImagePixelCount(width), rowBytes: row)
+        }
+
+        private func draw(_ picture: CVPixelBuffer, _ out: CVPixelBuffer, _ place: Place) {
+            guard CVPixelBufferGetPlaneCount(picture) == 2, CVPixelBufferLockBaseAddress(picture, .readOnly) == kCVReturnSuccess else { return }
+            defer { CVPixelBufferUnlockBaseAddress(picture, .readOnly) }
+            let from = Self.middle(width: CVPixelBufferGetWidth(picture), height: CVPixelBufferGetHeight(picture), for: place)
+            for plane in 0..<2 {
+                guard var a = part(picture, plane, from), var b = part(out, plane, place) else { return }
+                if a.width == b.width, a.height == b.height {
+                    for r in 0..<Int(a.height) { memcpy(b.data + r * b.rowBytes, a.data + r * a.rowBytes, place.width) }
+                } else if plane == 0 {
+                    vImageScale_Planar8(&a, &b, nil, vImage_Flags(kvImageNoFlags))
+                } else {
+                    vImageScale_CbCr8(&a, &b, nil, vImage_Flags(kvImageNoFlags))
+                }
+            }
+        }
+
+        private func white(_ out: CVPixelBuffer, _ place: Place) {
+            for plane in 0..<2 {
+                guard let b = part(out, plane, place) else { return }
+                for r in 0..<Int(b.height) { memset(b.data + r * b.rowBytes, plane == 0 ? 255 : 128, place.width) }
+            }
         }
 
         func compose(big: CVPixelBuffer, small: CVPixelBuffer?) -> CVPixelBuffer? {
-            guard let out = buffer() else { return nil }
-            let all = CGRect(origin: .zero, size: DualCamera.size)
-            var image = fill(big, all)
+            guard let out = buffer(), CVPixelBufferLockBaseAddress(out, []) == kCVReturnSuccess else { return nil }
+            defer { CVPixelBufferUnlockBaseAddress(out, []) }
+            draw(big, out, Place(x: 0, y: 0, width: Int(DualCamera.size.width), height: Int(DualCamera.size.height)))
             if let small = small {
-                // Top right, with a thin white edge (Core Image counts from the bottom)
-                let w = Self.smallWidth, h = w * DualCamera.size.height / DualCamera.size.width
-                let place = CGRect(x: all.maxX - w - Self.margin, y: all.maxY - h - Self.margin, width: w, height: h)
-                image = CIImage(color: .white).cropped(to: place.insetBy(dx: -3, dy: -3)).composited(over: image)
-                image = fill(small, place).composited(over: image)
+                let p = Self.small, e = Self.edge
+                white(out, Place(x: p.x - e, y: p.y - e, width: p.width + 2 * e, height: p.height + 2 * e))
+                draw(small, out, p)
             }
-            context.render(image, to: out, bounds: all, colorSpace: CGColorSpaceCreateDeviceRGB())
             return out
         }
     }

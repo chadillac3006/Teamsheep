@@ -114,11 +114,13 @@ struct ControlsBar: View {
     var shape = Shape.bar
     @State private var box = PickerBox()
     @State private var sheet: ShareSheet.What?
+    @State private var pick = false
 
     var body: some View {
         arranged
             .overlay(BroadcastPicker(box: box).frame(width: 1, height: 1).opacity(0.02), alignment: .bottomTrailing)
-            .sheet(item: $sheet) { what in
+            // iOS's own sheet comes once ours is gone: two can't be shown at a time
+            .sheet(item: $sheet, onDismiss: { if pick { pick = false; choose() } }) { what in
                 ShareSheet(what: what, options: $streams.options) { w, camera in start(w, camera) }
             }
     }
@@ -193,10 +195,18 @@ struct ControlsBar: View {
     private func start(_ what: ShareSheet.What, _ camera: CameraChoice) {
         if what == .camera {
             session.prepareCamera(camera)
+        } else if ScreenPart.identifier() == nil {
+            streams.shareNote = "Screen sharing was left out when Teamsheep was installed. Install it again and keep the app extensions."
         } else {
             session.prepareShare()
-            if streams.sharing { DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { box.open() } }
+            pick = streams.sharing
         }
+    }
+
+    /// iOS's sheet, where the person starts the recording.
+    private func choose() {
+        guard streams.sharing, !box.open() else { return }
+        streams.shareNote = "Open Control Center, hold the recording button and choose “Teamsheep Screen”"
     }
 }
 

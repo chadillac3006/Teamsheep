@@ -90,7 +90,7 @@ Mikrofon başlatılamadı (%1$@): dinleyebilirsin ama konuşamazsın.
 Mikrofon her zaman açık (düğmesiyle kapat).
 Mikrofon yalnızca konuşma düğmesini basılı tutarken açılır.
 Mikrofon konuşunca açılır. Konuşma düğmesi de çalışır.
-Telefonun mikrofon için kendi gürültü giderme, yankı önleme ve kazanç denetimi. Bir sonraki bağlantında geçerli olur.
+Telefonun mikrofon için kendi gürültü giderme, yankı önleme ve kazanç denetimi.
 Yapıp yapamayacağına sunucu karar verir.
 Sunucu bunu reddetti: %1$@
 Sunucunun afişi
@@ -110,3 +110,12 @@ Fısıltı açık
 Bir dakika…
 Kilitli ekranda göster
 Bağlıyken mikrofon, ses ve bağlantıyı kesme düğmeleri kilitli ekranda ve Dynamic Island'da bulunur (iOS 17 ve sonrası). Kestirmeler'de, Denetim Merkezi'nde ve Eylem düğmesinde de vardır.
+Sesler telefon görüşmesi gibi çalarken telefon mikrofondaki gürültüyü ve yankıyı kendisi giderir (Çalma).
+Teamsheep yüklenirken ekran paylaşımı dışarıda bırakılmış. Yeniden yükle ve uygulama eklentilerini koru.
+Denetim Merkezi'ni aç, kayıt düğmesini basılı tut ve “Teamsheep Screen” seç
+Önce Teamsheep'i aç ve yayını orada başlat.
+Paylaşım sona erdi.
+Teamsheep, kamerayı kanalla paylaşmayı veya sohbet için fotoğraf çekmeyi seçtiğinde kullanır.
+Teamsheep, sesini bulunduğun kanala göndermek için mikrofonu kullanır.
+Teamsheep kendi ağındaki TeamSpeak sunucularına bağlanır ve yayınları aynı Wi-Fi ağındaki kişilere doğrudan gönderir.
+Teamsheep, Görüntüyü Kaydet'i seçtiğinde resmi fotoğraflarına kaydeder.

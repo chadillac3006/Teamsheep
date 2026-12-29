@@ -17,6 +17,37 @@ enum CameraControls {
         return out.count > 1 ? out : []
     }
 
+    /// Every camera there is with one lens. (WebRTC's own list has only the main one of each side.)
+    static func cameras() -> [AVCaptureDevice] {
+        AVCaptureDevice.DiscoverySession(deviceTypes: [.builtInWideAngleCamera, .builtInUltraWideCamera, .builtInTelephotoCamera],
+                                         mediaType: .video, position: .unspecified).devices
+    }
+
+    /// A form a camera can give its pictures in. An iPhone has dozens, several of every size.
+    struct Form {
+        var width = 0, height = 0
+        var fps = 30.0
+        var plain = true        // 8 bits a colour, which is what streams have
+
+        init(width: Int, height: Int, fps: Double, plain: Bool = true) { self.width = width; self.height = height; self.fps = fps; self.plain = plain }
+
+        init(_ f: AVCaptureDevice.Format) {
+            let d = CMVideoFormatDescriptionGetDimensions(f.formatDescription)
+            let kind = CMFormatDescriptionGetMediaSubType(f.formatDescription)
+            self.init(width: Int(d.width), height: Int(d.height), fps: f.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 30,
+                      plain: kind == kCVPixelFormatType_420YpCbCr8BiPlanarFullRange || kind == kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange)
+        }
+
+        /// How badly it fits (the smallest is taken): the size chosen first (Source: the largest up to 4K, not the photo sizes),
+        /// then as many pictures a second as chosen, then the wide shape, then nothing more than needed.
+        func cost(_ o: ShareOptions) -> Double {
+            let size = Double(abs(height - (o.height == 0 ? 2160 : o.height))) * 1000
+            let slow = max(0, Double(o.fps) - fps) * 10
+            let shape = width * 9 == height * 16 ? 0.0 : 100
+            return size + slow + (plain ? 0 : 200) + shape + max(0, fps - Double(o.fps)) * 0.01
+        }
+    }
+
     /// Zoom stops at 10× however much the camera could (past that the picture is mush).
     static func maxZoom(_ available: CGFloat) -> Double { max(1, min(10, Double(available))) }
 

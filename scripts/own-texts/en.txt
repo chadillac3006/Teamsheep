@@ -90,7 +90,7 @@ The microphone couldn't start (%1$@): you can listen but not talk.
 The microphone is always open (mute it with its button).
 The microphone opens only while you hold the talk button.
 The microphone opens when you speak. The talk button also works.
-The phone's own noise removal, echo cancellation and gain control on the microphone. Takes effect the next time you connect.
+The phone's own noise removal, echo cancellation and gain control on the microphone.
 The server decides whether you may.
 The server refused that: %1$@
 The server's banner
@@ -110,3 +110,12 @@ Whisper on
 Working…
 Show on the lock screen
 While you're connected, buttons for the microphone, the sound and disconnecting are on the lock screen and in the Dynamic Island (iOS 17 and later). Shortcuts, Control Center and the Action button have them too.
+The phone removes noise and echo from the microphone by itself while voices play like a phone call (Playback).
+Screen sharing was left out when Teamsheep was installed. Install it again and keep the app extensions.
+Open Control Center, hold the recording button and choose “Teamsheep Screen”
+Open Teamsheep first and tap Go live there.
+Sharing has stopped.
+Teamsheep uses the camera when you choose to share it with the channel or take a photo for the chat.
+Teamsheep uses the microphone to send your voice to the channel you are in.
+Teamsheep connects to TeamSpeak servers on your own network, and sends streams straight to people on the same Wi-Fi.
+Teamsheep saves a picture to your photos when you choose Save Image.

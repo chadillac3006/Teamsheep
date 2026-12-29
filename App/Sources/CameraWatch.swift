@@ -9,17 +9,22 @@ final class CameraWatch {
     func start(_ session: AVCaptureSession, _ on: @escaping (Event) -> Void) {
         stop()
         let mine = round
-        let center = NotificationCenter.default
-        tokens.append(center.addObserver(forName: .AVCaptureSessionWasInterrupted, object: session, queue: .main) { note in
+        // Not with "queue: .main": the camera would wait for the main thread, which may be waiting for the camera (see VoiceEngine)
+        func hear(_ name: Notification.Name, _ what: @escaping (Notification) -> Void) {
+            tokens.append(NotificationCenter.default.addObserver(forName: name, object: session, queue: nil) { [weak self] note in
+                DispatchQueue.main.async { if self?.round == mine { what(note) } }
+            })
+        }
+        hear(.AVCaptureSessionWasInterrupted) { note in
             let why = (note.userInfo?[AVCaptureSessionInterruptionReasonKey] as? NSNumber)?.intValue ?? 0
             DebugLog.shared.add("Camera interrupted (\(why))")
             on(.away)
-        })
-        tokens.append(center.addObserver(forName: .AVCaptureSessionInterruptionEnded, object: session, queue: .main) { _ in
+        }
+        hear(.AVCaptureSessionInterruptionEnded) { _ in
             DebugLog.shared.add("Camera back")
             on(.back)
-        })
-        tokens.append(center.addObserver(forName: .AVCaptureSessionRuntimeError, object: session, queue: .main) { [weak self, weak session] note in
+        }
+        hear(.AVCaptureSessionRuntimeError) { [weak self, weak session] note in
             let code = (note.userInfo?[AVCaptureSessionErrorKey] as? NSError)?.code ?? 0
             DebugLog.shared.add("Camera error \(code)")
             // It may come round by itself (the capturer starts it again): only a camera still off a little later is lost
@@ -27,7 +32,7 @@ final class CameraWatch {
                 guard self?.round == mine, let session = session, !session.isRunning, !session.isInterrupted else { return }
                 on(.lost)
             }
-        })
+        }
     }
 
     func stop() {

@@ -90,7 +90,7 @@ Mikrofoni ei käynnistynyt (%1$@): voit kuunnella mutta et puhua.
 Mikrofoni on aina auki (mykistä se sen painikkeella).
 Mikrofoni on auki vain, kun pidät puhepainiketta painettuna.
 Mikrofoni avautuu, kun puhut. Myös puhepainike toimii.
-Puhelimen oma kohinanpoisto, kaiunpoisto ja tason säätö mikrofonille. Tulee voimaan, kun yhdistät seuraavan kerran.
+Puhelimen oma kohinanpoisto, kaiunpoisto ja tason säätö mikrofonille.
 Palvelin päättää, saatko tehdä tämän.
 Palvelin ei sallinut sitä: %1$@
 Palvelimen banneri
@@ -110,3 +110,12 @@ Kuiskaus päälle
 Hetki…
 Näytä lukitulla näytöllä
 Kun olet yhteydessä, mikrofonin, äänen ja yhteyden katkaisun painikkeet ovat lukitulla näytöllä ja Dynamic Islandissa (iOS 17 ja uudemmat). Ne ovat myös Pikakomennoissa, Ohjauskeskuksessa ja toimintopainikkeessa.
+Puhelin poistaa itse kohinan ja kaiun mikrofonista, kun äänet toistetaan kuin puhelussa (Toisto).
+Näytön jakaminen jätettiin pois, kun Teamsheep asennettiin. Asenna se uudelleen ja säilytä sovelluksen laajennukset.
+Avaa Ohjauskeskus, pidä tallennuspainiketta painettuna ja valitse ”Teamsheep Screen”
+Avaa ensin Teamsheep ja aloita jako siellä.
+Jakaminen on päättynyt.
+Teamsheep käyttää kameraa, kun jaat sen kanavalle tai otat kuvan keskusteluun.
+Teamsheep käyttää mikrofonia lähettääkseen äänesi kanavalle, jolla olet.
+Teamsheep yhdistää oman verkkosi TeamSpeak-palvelimiin ja lähettää striimit suoraan samassa Wi-Fi-verkossa oleville.
+Teamsheep tallentaa kuvan kuviisi, kun valitset Tallenna kuva.
