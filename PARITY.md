@@ -9,7 +9,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Private chat, pokes, channel chat, unsent text kept per chat (1.11) | done | test18 |
 | Channel passwords, create/edit/delete channels (1.3) | done | |
 | Admin: move, kick, ban (1.2) | done | |
-| Avatars and server icons (SVG variants 1.5) | partial | SVG can't be drawn |
+| Avatars and server icons (SVG variants 1.5) | done | SVG: test39 |
 | Profile picture upload | done | |
 | Screen sharing and watching | done | |
 | Camera streaming (1.6) | done | |
@@ -35,7 +35,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | New channel below, permanent/temporary (1.9) | done | test19 |
 | Channel info window (1.4) | done | test19 |
 | Privilege key entry (1.5) | done | test22 |
-| ts3server:// links, TeamSpeak invite links (1.4, 1.5) | partial | test18: ts3server:// links open the app; web invite links (https) can't be claimed without our own domain |
+| ts3server:// links, TeamSpeak invite links (1.4, 1.5) | done | test18, test39; a tapped tmspk.gg web link opens Safari first (iOS only gives web links to their owner's app): paste it instead |
 | TSDNS with a typed port, web-link addresses (1.10) | done | |
 | Server nicknames (1.4) | done | |
 | Security level raising (1.2) | done | test20 |
@@ -43,7 +43,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Light theme, size, background picture (1.11) | done | test32; test38: choosing which part shows |
 | Search people and channels (1.11) | done | test18 |
 | Debug log for bug reports (1.6) | done | test18, with the run before |
-| Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; test28: connection card for other people and our report to the server (unverified on a TS6 server) |
+| Connection info others see: ping, loss, bandwidth (1.11) | done | test39 (test28 did not work); not checked with another TeamSpeak app yet |
 | RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
 | 11+ languages (1.3 to 1.9) | todo | English only |
 | Camera stream with your voice in it (1.6) | done | test34; device-only |
@@ -54,13 +54,14 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Joining spacer channels (setting) | done | test34 |
 | Layout for a phone held sideways (1.10) | done | test35 |
 | Save and share a chat picture (1.1) | done | test35 |
-| Dragging channels into another order (1.3) | todo | |
+| Moving channels (1.3) | done | test39: by choosing the place, not by dragging |
 | Chat history, kept encrypted | done | test37 |
 | Favourite's own name, nickname, connecting when the app opens | done | test37 |
 | Telling when a newer version is out | done | test37 |
 | A favourite's own file transfer port | done | test38 |
 | Several pictures at once, taking a photo in the chat (1.1) | done | test38; up to five at once |
-| Both cameras at once, ring light (1.6) | todo | |
+| Ring light (1.6) | done | test39 |
+| Both cameras at once (1.6) | todo | |
 | Headset button as push-to-talk | done | test38; device-only |
 | The server's banner picture | done | test38 |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |

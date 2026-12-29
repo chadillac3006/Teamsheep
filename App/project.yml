@@ -8,8 +8,8 @@ options:
 settings:
   base:
     MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "39"
-    RELEASE_TAG: v0.3.0-test38
+    CURRENT_PROJECT_VERSION: "40"
+    RELEASE_TAG: v0.3.0-test39
 packages:
   TSProto:
     path: ../TSProto
@@ -50,7 +50,7 @@ targets:
         ITSAppUsesNonExemptEncryption: false
         CFBundleURLTypes:
           - CFBundleURLName: dev.teamsheep.app.link
-            CFBundleURLSchemes: [ts3server]
+            CFBundleURLSchemes: [ts3server, teamspeak]
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app

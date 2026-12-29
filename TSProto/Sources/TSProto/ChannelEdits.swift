@@ -89,6 +89,14 @@ public enum ChannelEdits {
         return out
     }
 
+    /// [ch] to come after [after] (0 = first) among its siblings.
+    public static func reorder(_ ch: ServerModel.Channel, after: Int) -> Edit { edit("channeledit", [("cid", ch.id), ("channel_order", after)]) }
+
+    /// [ch] into another parent (a channelmove can't stay in the same one), after [after] there.
+    public static func move(_ ch: ServerModel.Channel, parent: Int, after: Int) -> Edit {
+        edit("channelmove", [("cid", ch.id), ("cpid", parent), ("order", after)])
+    }
+
     /// Deleted, with its sub-channels; the people in them go to the default channel.
     public static func delete(_ ch: ServerModel.Channel) -> Edit { edit("channeldelete", [("cid", ch.id), ("force", 1)]) }
 

@@ -57,7 +57,7 @@ final class Session: ObservableObject {
     @Published var deafened = false
     @Published var pingMs: Int?                 // the line to the server: round trip of the last ping
     @Published var lossPercent = 0              // ... and the share of recent pings unanswered
-    @Published var incomingLink: ServerLink?   // a ts3server:// link was opened (the connect screen takes it)
+    @Published var incomingLink: JoinLink?   // a TeamSpeak link was opened (the connect screen takes it)
     @Published var voiceNote: String? { didSet { if let n = voiceNote { DebugLog.shared.add("Voice: \(LogPrivacy.text(n))") } } }
     @Published var reconnecting = 0     // > 0: the connection dropped and we are trying again (the try's number)
     @Published var waitingForOld = false // ... because the server still has our old connection
@@ -82,6 +82,7 @@ final class Session: ObservableObject {
     private struct Target { var address: String; var nickname: String; var password: String }
     private var target: Target?
     private var favouriteChannel: (name: String, password: String)?   // joined once, when its channel is in the list
+    private var linkKey: String?    // a link's privilege key, used once after connecting
     private var reconnect = Reconnect()
     private var wasConnected = false
     private var attempt = 0
@@ -91,7 +92,8 @@ final class Session: ObservableObject {
 
     // MARK: Connecting
 
-    func connect(address: String, nickname: String, password: String) {
+    /// [link]: the link the form was filled in from, with its channel and privilege key (used only if the person said so).
+    func connect(address: String, nickname: String, password: String, link: JoinLink? = nil, useKey: Bool = false) {
         guard phase == .idle else { return }
         guard ServerAddress.parse(address) != nil else {
             error = "That doesn't look like a server address."
@@ -102,6 +104,11 @@ final class Session: ObservableObject {
         if let fav = RecentServers.load().first(where: { $0.address.lowercased() == address.lowercased() }), !fav.channel.isEmpty {
             favouriteChannel = (fav.channel, RecentServers.password(for: RecentServers.favouriteChannelKey(fav.address)))
         } else { favouriteChannel = nil }
+        linkKey = nil
+        if let l = link, l.address.lowercased() == address.lowercased() {
+            if !l.channel.isEmpty { favouriteChannel = (l.channel, l.channelPassword) }
+            if useKey, !l.token.isEmpty { linkKey = l.token }
+        }
         let name = nickname.trimmingCharacters(in: .whitespaces)
         target = Target(address: address, nickname: name.isEmpty ? "Teamsheep" : name, password: password)
         reconnect = Reconnect()
@@ -471,6 +478,10 @@ final class Session: ObservableObject {
 
     func createChannel(_ s: ChannelEdits.Settings) { client?.sendCommand(ChannelEdits.create(s).line) }
     func editChannel(_ ch: ServerModel.Channel, _ s: ChannelEdits.Settings) { for e in ChannelEdits.edits(ch, s) { client?.sendCommand(e.line) } }
+    func moveChannel(_ ch: ServerModel.Channel, to spot: ChannelMove.Spot) {
+        guard let p = ChannelMove.place(spot, of: ch, in: tree) else { return }
+        client?.sendCommand((p.parent == ch.parent ? ChannelEdits.reorder(ch, after: p.after) : ChannelEdits.move(ch, parent: p.parent, after: p.after)).line)
+    }
     func deleteChannel(_ ch: ServerModel.Channel) { client?.sendCommand(ChannelEdits.delete(ch).line) }
     func peopleIn(_ channelId: Int) -> Int { model.clients.values.filter { $0.channel == channelId && $0.type != 1 }.count }
 
@@ -645,6 +656,7 @@ final class Session: ObservableObject {
             self.error = nil
             self.startVoice()
             self.restoreHistory()
+            if let key = self.linkKey { self.linkKey = nil; self.usePrivilegeKey(key) }
             if self.deafened { self.client?.sendCommand(Commands.build("clientupdate", ("client_output_muted", true))) }
             if self.inputMuted { self.client?.sendCommand(Commands.build("clientupdate", ("client_input_muted", true))) }
             for (i, cmd) in ["servergrouplist", "channelgrouplist", "servergetvariables"].enumerated() {
@@ -728,11 +740,6 @@ final class Session: ObservableObject {
     private func process(_ cmd: Command) {
         if let info = ConnectionInfo.parse(cmd) {
             if !info.isEmpty { connectionInfo[info.clientId] = info }
-            return
-        }
-        if ConnectionInfo.isAsking(cmd) {
-            // The server wants our own details for someone who asked
-            client?.sendCommand(ConnectionInfo.report(pingMs: pingMs, lossPercent: lossPercent))
             return
         }
         if cmd.name == "error", cmd["id"] == "781", lastJoin != 0 {

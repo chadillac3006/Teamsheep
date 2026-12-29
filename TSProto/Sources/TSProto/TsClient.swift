@@ -219,6 +219,7 @@ public final class TsClient {
     private var ticker: DispatchSourceTimer?
     private var pinger: DispatchSourceTimer?
     private var lastPingSent: Date?
+    private let stats = ConnectionStats()
     private var lastPingMs: Int?
     private var pingWindow = [Bool]()   // the recent pings: answered (true) or not
     static let pingWindowSize = 30
@@ -344,6 +345,7 @@ public final class TsClient {
         guard state == .disconnected else { return }
         opts = options
         state = .connecting
+        stats.reset()
         lostConnection = false
         clientId = 0
         cryptoReady = false
@@ -545,10 +547,10 @@ public final class TsClient {
         queue.asyncAfter(deadline: .now() + .milliseconds(Int(wait)), execute: item)
     }
 
-    private func sendCommandNow(_ cmd: String) {
+    private func sendCommandNow(_ cmd: String, _ type: Int = PacketType.command) {
         let data = Bytes(cmd.utf8)
         if data.count <= TsClient.maxContent {
-            sendOutgoing(data, PacketType.command)
+            sendOutgoing(data, type)
             return
         }
         // Too big for one packet: fragments, flagged on the first and the last
@@ -559,7 +561,7 @@ public final class TsClient {
             i += TsClient.maxContent
         }
         for (n, chunk) in chunks.enumerated() {
-            sendOutgoing(chunk, PacketType.command, extraFlags: (n == 0 || n == chunks.count - 1) ? TsClient.flagFragmented : 0)
+            sendOutgoing(chunk, type, extraFlags: (n == 0 || n == chunks.count - 1) ? TsClient.flagFragmented : 0)
         }
     }
 
@@ -608,6 +610,8 @@ public final class TsClient {
 
     private func sendRaw(_ raw: Bytes) {
         guard let conn = connection else { return }
+        // Every datagram that leaves counts, the resends too (they cost the same on the wire)
+        stats.outgoing(type: Int(raw[TsClient.mac + 4] & 0x0f), bytes: raw.count)
         conn.send(content: Data(raw), completion: .contentProcessed { [weak self] error in
             if let error = error { self?.log("Send failed: \(error)") }
         })
@@ -643,6 +647,7 @@ public final class TsClient {
         }
         lastHeard = now()
         heardAny = true
+        stats.incoming(type: type, id: id, gen: gen, bytes: raw.count)
 
         switch type {
         case PacketType.initial:
@@ -655,12 +660,13 @@ public final class TsClient {
             if data.count >= 2 {
                 let acked = (Int(data[0]) << 8) | Int(data[1])
                 let ackedType = type == PacketType.ack ? PacketType.command : PacketType.commandLow
-                pending.removeValue(forKey: (ackedType << 16) | acked)
+                // A first-try ack tells the round trip; a resent packet's would flatter it
+                if let p = pending.removeValue(forKey: (ackedType << 16) | acked), p.last == p.first { stats.addRtt(Double(now() - p.first)) }
             }
         case PacketType.pong:
             if let sent = lastPingSent {
                 let ms = Int(Date().timeIntervalSince(sent) * 1000)
-                if ms >= 0 && ms < 10_000 { lastPingMs = ms }
+                if ms >= 0 && ms < 10_000 { lastPingMs = ms; stats.addRtt(Double(ms)) }
                 lastPingSent = nil
                 pingWindow.append(true)
             }
@@ -770,6 +776,10 @@ public final class TsClient {
         case "initivexpand": initIvExpand(cmd)
         case "initivexpand2": initIvExpand2(cmd)
         case "initserver": initServer(cmd)
+        case "notifyconnectioninforequest":
+            // Someone looks at this client's connection info: the server asks for our figures, and the answer goes out
+            // right away on the low channel, the way the official client sends it
+            sendCommandNow(stats.setConnectionInfo(), PacketType.commandLow)
         case "notifyclientleftview":
             if ownDeparture { noteDeparture(cmd) }
         case "error":
@@ -934,6 +944,7 @@ public final class TsClient {
         log("Connected, client id \(clientId)")
         pinger = makeTimer(initialMs: 1000, everyMs: 1000) { [weak self] in
             guard let self = self, self.state == .connected else { return }
+            self.stats.secondPassed()
             // An unanswered ping (none came back within the second) counts as lost
             if self.lastPingSent != nil { self.pingWindow.append(false); self.lastPingMs = nil }
             if self.pingWindow.count > TsClient.pingWindowSize { self.pingWindow.removeFirst(self.pingWindow.count - TsClient.pingWindowSize) }

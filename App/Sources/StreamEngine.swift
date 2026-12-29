@@ -119,6 +119,16 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     private var cameraTurn: TurnLock?     // the capturer holds it weakly
     @Published private(set) var turnLocked = false
 
+    /// A bright white frame round the screen lights your face for the front camera (the back one has the flashlight).
+    @Published var ringLight = false {
+        didSet {
+            guard ringLight != oldValue else { return }
+            if ringLight { brightnessBefore = UIScreen.main.brightness; UIScreen.main.brightness = 1 }
+            else if let b = brightnessBefore { UIScreen.main.brightness = b; brightnessBefore = nil }
+        }
+    }
+    private var brightnessBefore: CGFloat?
+
     /// Keeps the picture the way up it is now, however the phone is turned (or lets it follow the phone again).
     func setTurnLocked(_ on: Bool) {
         guard let turn = cameraTurn else { return }
@@ -399,6 +409,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cap.stopCapture { [weak self] in
             DispatchQueue.main.async {
                 guard let self = self, self.cameraOn else { return }
+                self.ringLight = false
                 self.setTurnLocked(false)   // the other camera sits the other way round
                 self.cameraFront.toggle()
                 self.beginCapture(front: self.cameraFront)
@@ -435,6 +446,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cameraDevice = nil
         cameraTurn = nil
         turnLocked = false
+        ringLight = false
         torchOn = false; torchAvailable = false; lenses = []; zoom = 1; zoomMax = 1; focusLocked = false
         cameraOn = false
         shareTrack = nil; shareSource = nil; shareCapturer = nil

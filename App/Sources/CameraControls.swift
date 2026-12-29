@@ -71,6 +71,9 @@ struct CameraBar: View {
                         streams.setTorch(!streams.torchOn)
                     }
                 }
+                if streams.cameraFront {
+                    chip(streams.ringLight ? "sun.max.fill" : "sun.max", "Ring light", on: streams.ringLight) { streams.ringLight.toggle() }
+                }
                 chip(streams.focusLocked ? "lock.fill" : "scope", streams.focusLocked ? "Focus locked" : "Auto focus", on: streams.focusLocked) {
                     streams.setFocusLocked(!streams.focusLocked)
                 }
@@ -119,5 +122,14 @@ struct CameraBar: View {
             .background(RoundedRectangle(cornerRadius: 10).fill(on ? Ts.share : Ts.button))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// The ring light: a white frame over the edges of the screen (touches go through it).
+struct RingLight: View {
+    var body: some View {
+        RoundedRectangle(cornerRadius: 44, style: .continuous).strokeBorder(Color.white, lineWidth: 34)
+            .background(Rectangle().strokeBorder(Color.white, lineWidth: 20))
+            .ignoresSafeArea().allowsHitTesting(false).accessibilityHidden(true)
     }
 }

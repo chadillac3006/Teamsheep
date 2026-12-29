@@ -75,23 +75,33 @@ final class ServerImages {
         work.async {
             var image: UIImage?
             var found = false
-            if let data = try? Data(contentsOf: disk) {
+            var svg: Data?
+            func take(_ data: Data) {
                 image = UIImage(data: data); found = true
+                if image == nil, Pictures.kind(Array(data.prefix(4096)), extra: true) == .svg { svg = data }
+            }
+            if let data = try? Data(contentsOf: disk) {
+                take(data)
             } else if let transfer = transfer {
                 for path in file.paths {
                     guard let bytes = try? transfer.download(cid: file.cid, name: path, maxBytes: file.maxBytes),
                           Pictures.kind(bytes, extra: true) != nil else { continue }
                     let data = Data(bytes)
                     try? data.write(to: disk)
-                    image = UIImage(data: data); found = true
+                    take(data)
                     break
                 }
             }
-            DispatchQueue.main.async {
+            let there = found
+            func finish(_ image: UIImage?) {
                 if let image = image { self.memory.setObject(image, forKey: key) }
-                if !found { self.missing[key as String] = Date().addingTimeInterval(600) }
+                if !there { self.missing[key as String] = Date().addingTimeInterval(600) }
                 let callbacks = self.waiting.removeValue(forKey: key as String) ?? []
                 for cb in callbacks { cb(image) }
+            }
+            let drawn = image, vector = svg
+            DispatchQueue.main.async {
+                if let vector = vector { SvgPicture.shared.draw(vector, finish) } else { finish(drawn) }
             }
         }
     }

@@ -14,7 +14,10 @@ struct RootView: View {
         .tsScheme()
         // The phone's own dark mode can have changed (Control Center makes the app inactive for a moment)
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in session.readPhoneTheme() }
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in session.saveHistory() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
+            session.saveHistory()
+            session.streams.ringLight = false   // the phone's own brightness comes back before another app shows
+        }
         .onAppear { session.startUp() }
     }
 }
@@ -34,22 +37,66 @@ struct ConnectView: View {
     @State private var editing = false
     @State private var editFavourite: RecentServer?
     @State private var tab = 0
+    @State private var link: JoinLink?
+    @State private var linkNote = ""
+    @State private var useKey = false
 
     var body: some View {
         content
             .onAppear(perform: takeLink)
-            .onReceive(session.$incomingLink) { _ in takeLink() }
+            // Told just before the link is there, so it is taken a moment later
+            .onReceive(session.$incomingLink) { l in if l != nil { DispatchQueue.main.async { takeLink() } } }
             .sheet(item: $editFavourite, onDismiss: { recents = RecentServers.load() }) { r in FavouriteSheet(server: r) }
     }
 
-    /// A ts3server:// link fills in the form (the person taps Connect).
+    /// A TeamSpeak link fills in the form (the person taps Connect). An invite's server is looked up first.
     private func takeLink() {
-        guard let link = session.incomingLink else { return }
+        guard let l = session.incomingLink else { return }
         session.incomingLink = nil
-        address = link.address
-        if let n = link.nickname { nickname = n }
-        password = link.password ?? ""
-        DebugLog.shared.add("Opened a link to \(LogPrivacy.server(link.address))")
+        tab = 0
+        useKey = false
+        if l.invite.isEmpty { fill(l); return }
+        linkNote = "Looking up the invite…"
+        DispatchQueue.global(qos: .userInitiated).async {
+            let answer = Result { try Invites.resolve(l) }
+            DispatchQueue.main.async {
+                switch answer {
+                case .success(let found?): fill(found)
+                case .success(.none): linkNote = "This invite has expired or doesn't exist. Ask for a new one, or for the server's address."
+                case .failure: linkNote = "Couldn't look up the invite. Check the connection and try again."
+                }
+            }
+        }
+    }
+
+    private func fill(_ l: JoinLink) {
+        link = l
+        address = l.address
+        if !l.nickname.isEmpty { nickname = l.nickname }
+        password = l.password.isEmpty ? RecentServers.password(for: l.address) : l.password
+        var said = l.serverName.isEmpty ? "From a TeamSpeak link." : "\(l.serverName), from a TeamSpeak invite."
+        let room = l.channelName.isEmpty ? (l.channel.hasPrefix("/") ? "" : l.channel) : l.channelName
+        if !room.isEmpty { said += " Joins \(room)." }
+        linkNote = said
+        DebugLog.shared.add("Opened a link to \(LogPrivacy.server(l.address))")
+    }
+
+    @ViewBuilder private var linkCard: some View {
+        if !linkNote.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .top) {
+                    Image(systemName: "link").foregroundColor(Ts.accent)
+                    Text(linkNote).font(.ts(14)).foregroundColor(Ts.text)
+                    Spacer(minLength: 0)
+                    Button(action: { linkNote = ""; link = nil }) { Image(systemName: "xmark").foregroundColor(Ts.muted) }.accessibilityLabel("Dismiss")
+                }
+                if let l = link, !l.token.isEmpty {
+                    Toggle(isOn: $useKey) { Text("Use the privilege key in the link").font(.ts(15, weight: .semibold)).foregroundColor(Ts.title) }.tint(Ts.accent)
+                    Text("It gives you rights on this server, such as admin. Use it only if you trust who sent the link.").font(.ts(12)).foregroundColor(Ts.muted)
+                }
+            }
+            .padding(14).tsCard(Ts.panel, radius: 14, border: Ts.accent.opacity(0.5))
+        }
     }
 
     private var content: some View {
@@ -58,6 +105,7 @@ struct ConnectView: View {
             ScrollView {
                 VStack(spacing: 14) {
                     if let new = updates.available { updateCard(new) }
+                    linkCard
                     if !recents.isEmpty { favourites }
                     VStack(spacing: 0) {
                         HStack(spacing: 4) {
@@ -252,8 +300,15 @@ struct ConnectView: View {
 
 
     private func connect() {
+        // A link pasted into the address field is read first
+        if JoinLink.isLink(address), address.contains("?") || !address.lowercased().hasPrefix("ts3server://") {
+            guard let l = JoinLink.parse(address) else { linkNote = "That link doesn't name a server."; return }
+            session.incomingLink = l
+            return
+        }
         RecentServers.setPassword(remember ? password : nil, for: address)
-        session.connect(address: address, nickname: nickname, password: password)
+        session.connect(address: address, nickname: nickname, password: password, link: link, useKey: useKey)
+        link = nil; linkNote = ""; useKey = false   // it was for this one time
     }
 
     @ViewBuilder private func field(_ label: String, text: Binding<String>, secure: Bool = false, url: Bool = false) -> some View {
@@ -294,6 +349,8 @@ struct ServerView: View {
     @EnvironmentObject var session: Session
     @ObservedObject var streams: StreamEngine   // a stream's box comes and goes with it
     @State private var fullStream = false
+    @State private var askLeave = false
+    @State private var moving: ServerModel.Channel?
     @State private var serverInfo = false
     @State private var chat = false
     @State private var message = ""
@@ -370,14 +427,22 @@ struct ServerView: View {
             if session.settings.buttons == .allBottom { header }
         }
         .id(session.look)
+        .overlay { if streams.ringLight { RingLight() } }
         .fullScreenCover(isPresented: Binding(get: { fullStream && streams.watching != 0 }, set: { fullStream = $0 })) {
             WatchView(streams: streams, onSmaller: { fullStream = false }).environmentObject(session)
         }
         .onChange(of: streams.watching) { id in if id == 0 { fullStream = false } }
+        .onReceive(session.$incomingLink) { l in if l != nil { askLeave = true } }
+        .background(Color.clear.alert(isPresented: $askLeave) {
+            Alert(title: Text("Open the TeamSpeak link?"), message: Text("You'll leave \(session.serverName.isEmpty ? "this server" : session.serverName) first."),
+                  primaryButton: .default(Text("Leave and open")) { session.disconnect() },   // the connect screen takes the link
+                  secondaryButton: .cancel { session.incomingLink = nil })
+        })
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
         .sheet(isPresented: $files) { FileBrowserView().environmentObject(session) }
         .sheet(isPresented: $serverInfo) { ServerInfoSheet().environmentObject(session) }
         .sheet(item: $info) { ch in ChannelInfoSheet(channelId: ch.id).environmentObject(session) }
+        .sheet(item: $moving) { ch in MoveChannelSheet(channel: ch).environmentObject(session) }
         .sheet(item: $editing) { t in ChannelEditSheet(target: t).environmentObject(session) }
         .sheet(item: $askPassword) { ch in ChannelPasswordSheet(channel: ch).environmentObject(session) }
         .onChange(of: session.conversation) { now in
@@ -464,7 +529,7 @@ struct ServerView: View {
                         Text("Nobody and no channel by that name").font(.ts(13)).foregroundColor(Ts.muted).padding(.top, 20)
                     }
                     ForEach(shownRows, id: \.channel.id) { row in
-                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) }, onNew: { editing = $0 }, onInfo: { info = $0 })
+                        ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) }, onNew: { editing = $0 }, onInfo: { info = $0 }, onMove: { moving = $0 })
                     }
                 }
                 .padding(12)
@@ -510,6 +575,7 @@ struct ChannelBox: View {
     let onEdit: (ServerModel.Channel) -> Void
     var onNew: (EditTarget) -> Void = { _ in }
     var onInfo: (ServerModel.Channel) -> Void = { _ in }
+    var onMove: (ServerModel.Channel) -> Void = { _ in }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -555,6 +621,7 @@ struct ChannelBox: View {
             }
             if session.settings.adminTools {
                 Button(action: { onEdit(ch) }) { Label("Edit the channel", systemImage: "pencil") }
+                Button(action: { onMove(ch) }) { Label("Move the channel", systemImage: "arrow.up.arrow.down") }
                 Button(action: { onNew(EditTarget(channel: nil, parent: ch.parent, after: ch.id)) }) { Label("New channel below", systemImage: "plus.rectangle.on.rectangle") }
                 Button(action: { onNew(EditTarget(channel: nil, parent: ch.id)) }) { Label("New sub-channel", systemImage: "arrow.turn.down.right") }
             }

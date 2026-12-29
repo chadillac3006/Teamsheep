@@ -4,6 +4,16 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test39
+- Fixed: other people can now see your ping, packet loss and traffic in their TeamSpeak app. test28 said they could, but it listened for the wrong message, so the server never got an answer and they saw zeros. It now answers as PocketTS does, with the same figures in the same order.
+- Fixed: packet loss in another person's Connection card. It looked for a field servers don't send for people, so the line stayed empty.
+- Fixed: a TeamSpeak link opened while the connect screen was showing did nothing.
+- New: TeamSpeak invites. Paste a tmspk.gg link into the address field and the server is looked up from TeamSpeak's invite service, with the channel the invite is for. teamspeak:// links open the app too. A link can name a channel to join, and a privilege key, which is only used if you switch it on.
+- New: move a channel (admin functions on, hold a channel, "Move the channel"): choose the place, below another channel or inside it.
+- New: a ring light while you share the front camera: a bright white frame round the screen lights your face.
+- New: SVG icons on servers are drawn.
+- Tested in CI: the figures and their order, loss from missing packets, links and invites, where a channel can go, and drawing an SVG. Device-only: another person's TeamSpeak app showing your figures, a real invite, the ring light.
+
 ## v0.3.0-test38
 - New: choose which part of a photo becomes the background: pinch and drag it in a frame shaped like the screen.
 - New: take a photo for the chat with the camera, besides choosing pictures (not while you share the camera).
@@ -74,7 +84,8 @@ a real iPhone and has not been.
 ## v0.3.0-test28
 - New: connection details of other people: a person's sheet has a "Connection" card with what their phone reports (ping, packet loss, time connected, speeds and totals when the server gives them), asked for when the sheet opens, with a refresh button.
 - New: when the server asks for your details, Teamsheep answers with your ping and packet loss, so others see yours.
-- Tested in CI: the commands and their reading, the card's lines. Device-only/unverified: what a TeamSpeak 6 server really sends back (the fields follow the TeamSpeak 3 protocol), so some lines may stay empty.
+- Correction (test39): the second point above never worked, and the tests of the commands were in a folder that isn't run. Both are put right in test39.
+- Tested in CI: the card's lines. Device-only/unverified: what a TeamSpeak 6 server really sends back (the fields follow the TeamSpeak 3 protocol), so some lines may stay empty.
 
 ## v0.3.0-test27
 - New: an identity for each server (Connect screen, pencil, then the pencil on a favourite, "Identity"): pick which of your identities connects to that server; "Active identity" keeps using whichever one is active. If the chosen identity is deleted the server falls back to the active one. Switching changes who the server thinks you are, so the note says so.

@@ -38,6 +38,8 @@ struct RecentServer: Codable, Equatable, Identifiable {
 enum ChannelMatch {
     /// [wanted] is a channel's name, or a path "Parent/Child" (names compared without case or accents).
     static func find(_ wanted: String, in channels: [ServerModel.Channel]) -> ServerModel.Channel? {
+        // "/12": by its id, as links and invites name it
+        if wanted.hasPrefix("/"), let id = Int(wanted.dropFirst()) { return channels.first { $0.id == id } }
         let parts = wanted.split(separator: "/").map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }
         guard let last = parts.last else { return nil }
         func same(_ a: String, _ b: String) -> Bool { a.compare(b, options: [.caseInsensitive, .diacriticInsensitive]) == .orderedSame }

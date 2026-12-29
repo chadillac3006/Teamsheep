@@ -254,14 +254,17 @@ final class DraftsAndLogTests: XCTestCase {
 final class ServerLinkTests: XCTestCase {
     func testLinks() {
         let a = ServerLink.from(URL(string: "ts3server://ts.example.com?port=9988&nickname=Sheep&password=pw%20x")!)
-        XCTAssertEqual(a, ServerLink(address: "ts.example.com:9988", nickname: "Sheep", password: "pw x"))
-        let b = ServerLink.from(URL(string: "ts3server://ts.example.com")!)
-        XCTAssertEqual(b, ServerLink(address: "ts.example.com", nickname: nil, password: nil))
-        let c = ServerLink.from(URL(string: "ts3server://ts.example.com:9990")!)
-        XCTAssertEqual(c?.address, "ts.example.com:9990")
+        XCTAssertEqual(a, JoinLink(address: "ts.example.com:9988", nickname: "Sheep", password: "pw x"))
+        XCTAssertEqual(ServerLink.from(URL(string: "teamspeak://ts.example.com")!)?.address, "ts.example.com")
         XCTAssertNil(ServerLink.from(URL(string: "https://ts.example.com")!))
         XCTAssertNil(ServerLink.from(URL(string: "ts3server://")!))
-        XCTAssertEqual(ServerLink.from(URL(string: "ts3server://h?port=99999")!)?.address, "h")
+    }
+
+    func testAChannelByItsId() {
+        let games = ServerModel.Channel(id: 12, parent: 0, order: 0, name: "Games")
+        XCTAssertEqual(ChannelMatch.find("/12", in: [games])?.id, 12)
+        XCTAssertNil(ChannelMatch.find("/13", in: [games]))
+        XCTAssertEqual(ChannelMatch.find("games", in: [games])?.id, 12)
     }
 }
 
@@ -1186,5 +1189,89 @@ final class HeadsetBannerPortTests: XCTestCase {
         XCTAssertEqual(RecentServers.filePort(for: "a.example", in: d), 30034)
         RecentServers.setFilePort("70000", for: "a.example", in: d)
         XCTAssertNil(RecentServers.filePort(for: "a.example", in: d))
+    }
+}
+
+
+final class MoveChannelTests: XCTestCase {
+    /// Lobby (1), Gaming (2) with Squad A (3) and Squad B (4) in it, Movies (5).
+    private func session() -> Session {
+        let s = Session()
+        s.debugLoad(["initserver virtualserver_name=Demo aclid=9",
+                     "channellist cid=1 cpid=0 channel_order=0 channel_name=Lobby|cid=2 cpid=0 channel_order=1 channel_name=Gaming|cid=3 cpid=2 channel_order=0 channel_name=Squad\\sA|cid=4 cpid=2 channel_order=3 channel_name=Squad\\sB|cid=5 cpid=0 channel_order=2 channel_name=Movies",
+                     "notifycliententerview ctid=1 clid=9 client_nickname=Me client_type=0"])
+        return s
+    }
+
+    private func place(_ spot: ChannelMove.Spot, _ id: Int, _ s: Session) throws -> [Int]? {
+        let ch = try XCTUnwrap(s.channel(id))
+        return ChannelMove.place(spot, of: ch, in: s.tree).map { [$0.parent, $0.after] }
+    }
+
+    func testPlaces() throws {
+        let s = session()
+        XCTAssertEqual(try place(.top, 5, s), [0, 0])
+        XCTAssertEqual(try place(.below(1), 5, s), [0, 1])
+        XCTAssertNil(try place(.below(2), 5, s), "it is there already")
+        XCTAssertEqual(try place(.inside(2), 5, s), [2, 4], "last in it")
+        XCTAssertEqual(try place(.inside(1), 5, s), [1, 0])
+        XCTAssertEqual(try place(.below(3), 5, s), [2, 3])
+        XCTAssertNil(try place(.inside(3), 2, s), "not into its own sub-channel")
+        XCTAssertNil(try place(.inside(2), 2, s))
+        XCTAssertNil(try place(.below(4), 2, s))
+    }
+
+    func testRowsShutItselfAndWhatIsInIt() {
+        let rows = ChannelMove.rows(session().tree, moving: 2)
+        XCTAssertEqual(rows.map { $0.id }, [1, 2, 3, 4, 5])
+        XCTAssertEqual(rows.filter { $0.open }.map { $0.id }, [1, 5])
+        XCTAssertEqual(rows.map { $0.depth }, [0, 0, 1, 1, 0])
+    }
+
+    func testCommands() throws {
+        let s = session()
+        let movies = try XCTUnwrap(s.channel(5))
+        XCTAssertEqual(ChannelEdits.reorder(movies, after: 1).line, "channeledit cid=5 channel_order=1")
+        XCTAssertEqual(ChannelEdits.move(movies, parent: 2, after: 4).line, "channelmove cid=5 cpid=2 order=4")
+    }
+}
+
+final class SvgPictureTests: XCTestCase {
+    private func draw(_ svg: String) -> UIImage? {
+        var out: UIImage?
+        let done = expectation(description: "drawn")
+        SvgPicture.shared.draw(Data(svg.utf8)) { out = $0; done.fulfill() }
+        wait(for: [done], timeout: 20)
+        return out
+    }
+
+    /// Red, green, blue and alpha at a point (0 - 1 each way).
+    private func pixel(_ image: UIImage, _ x: CGFloat, _ y: CGFloat) -> [Int] {
+        guard let cg = image.cgImage else { return [] }
+        var px = [UInt8](repeating: 0, count: 4)
+        let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        let w = CGFloat(cg.width), h = CGFloat(cg.height)
+        ctx?.draw(cg, in: CGRect(x: -x * w, y: -(1 - y) * h, width: w, height: h))
+        return px.map { Int($0) }
+    }
+
+    func testDrawsAnIconWithClearCorners() throws {
+        let circle = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='6' fill='#ff0000'/></svg>"
+        let image = try XCTUnwrap(draw(circle))
+        let middle = pixel(image, 0.5, 0.5)
+        XCTAssertGreaterThan(middle[0], 200, "\(middle)")
+        XCTAssertLessThan(middle[1], 60, "\(middle)")
+        XCTAssertGreaterThan(middle[3], 200, "\(middle)")
+        let corner = pixel(image, 0.02, 0.02)
+        XCTAssertLessThan(corner[3], 20, "the corner is clear: \(corner)")
+    }
+
+    func testOneAfterAnother() {
+        for colour in ["#00ff00", "#0000ff"] {
+            let image = draw("<svg xmlns='http://www.w3.org/2000/svg' width='16' height='16'><rect width='16' height='16' fill='\(colour)'/></svg>")
+            XCTAssertNotNil(image)
+            if let i = image { XCTAssertGreaterThan(pixel(i, 0.5, 0.5)[colour == "#00ff00" ? 1 : 2], 200) }
+        }
     }
 }
