@@ -569,7 +569,7 @@ final class MoreSoundTests: XCTestCase {
             let s = SoundPlayer.render(e.notes)
             var peak = 0.0
             for v in s { peak = max(peak, abs(v)) }
-            XCTAssertGreaterThan(peak, 0.1, e.title)
+            XCTAssertGreaterThan(peak, 0.04, e.title)   // "message sent" is a quiet tap on purpose
             XCTAssertLessThanOrEqual(peak, 0.7001, e.title)
             XCTAssertLessThan(s.count, SoundPlayer.rate * 3 / 2, e.title)
         }
