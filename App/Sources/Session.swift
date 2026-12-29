@@ -369,7 +369,10 @@ final class Session: ObservableObject {
     private func startVoice() {
         voice.onInterruption = { [weak self] began in
             guard let self = self, self.phase == .connected else { return }
-            if self.settings.pauseStreamsInCalls || !began { self.streams.setPausedByCall(began) }
+            if self.settings.pauseStreamsInCalls || !began {
+                self.streams.setPausedByCall(began)
+                self.streams.setSharePaused(began, .call)
+            }
             if began, self.settings.muteInCalls, !self.inputMuted {
                 self.mutedByCall = true
                 self.setInputMuted(true)

@@ -1360,3 +1360,32 @@ final class DualCameraTests: XCTestCase {
         XCTAssertEqual(Double(bright(out, 715, 1275)), 200, accuracy: 25)
     }
 }
+
+
+final class CameraWatchTests: XCTestCase {
+    func testACameraTakenAwayAndGivenBack() {
+        let session = AVCaptureSession(), other = AVCaptureSession()
+        let watch = CameraWatch()
+        var seen = [CameraWatch.Event]()
+        watch.start(session) { seen.append($0) }
+        let c = NotificationCenter.default
+        c.post(name: .AVCaptureSessionWasInterrupted, object: session)
+        c.post(name: .AVCaptureSessionWasInterrupted, object: other)
+        c.post(name: .AVCaptureSessionInterruptionEnded, object: session)
+        XCTAssertTrue(waitUntil(5) { seen.count >= 2 })
+        XCTAssertEqual(seen, [.away, .back])
+        c.post(name: .AVCaptureSessionRuntimeError, object: session)
+        XCTAssertTrue(waitUntil(8) { seen.count >= 3 }, "a camera that stays off is lost")
+        XCTAssertEqual(seen.last, .lost)
+        watch.stop()
+        c.post(name: .AVCaptureSessionWasInterrupted, object: session)
+        _ = waitUntil(0.5) { false }
+        XCTAssertEqual(seen.count, 3)
+    }
+
+    func testPausingWithoutAShareDoesNothing() {
+        let s = StreamEngine()
+        s.setSharePaused(true, .call)
+        XCTAssertFalse(s.sharePaused)
+    }
+}

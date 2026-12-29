@@ -56,7 +56,7 @@ final class ScreenshotTests: XCTestCase {
         s.streams.sharing = true
         s.streams.shareLive = true
         s.streams.viewerCount = 2
-        s.streams.shareNote = "You're sharing your screen"
+        s.streams.shareNote = nil
         try shot("5-sharing", AnyView(RootView().environmentObject(s)))
 
         let w = StreamEngine()

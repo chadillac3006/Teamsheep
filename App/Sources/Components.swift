@@ -222,8 +222,8 @@ struct ControlsNotes: View {
             if streams.cameraOn { CameraBar(streams: streams, flip: inHeader) }
             if streams.sharing || streams.shareNote != nil {
                 HStack(spacing: 6) {
-                    Image(systemName: "circle.fill").font(.ts(8)).foregroundColor(streams.shareLive ? Ts.green : Ts.amber)
-                    Text(streams.shareNote ?? (streams.shareLive ? "Sharing your \(streams.cameraOn ? "camera" : "screen") · \(streams.viewerCount) watching" : "Getting ready…"))
+                    Image(systemName: "circle.fill").font(.ts(8)).foregroundColor(streams.shareLive && !streams.sharePaused ? Ts.green : Ts.amber)
+                    Text(ShareLine.text(streams))
                         .font(.ts(13)).foregroundColor(Ts.muted)
                     Spacer()
                 }
@@ -231,6 +231,17 @@ struct ControlsNotes: View {
             }
         }
         }
+    }
+}
+
+/// What the row under the buttons says about our share.
+enum ShareLine {
+    static func text(_ s: StreamEngine) -> String {
+        if let note = s.shareNote { return tr(note) }
+        guard s.shareLive else { return tr("Getting ready…") }
+        let what = s.cameraOn ? "camera" : "screen"
+        if s.sharePaused { return "Your \(what) is paused for viewers" }
+        return "Sharing your \(what) · \(s.viewerCount) watching"
     }
 }
 

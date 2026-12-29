@@ -12,7 +12,7 @@ final class DualCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     /// Each finished picture (on the cameras' own queue).
     var onPicture: ((CVPixelBuffer) -> Void)?
 
-    private let session = AVCaptureMultiCamSession()
+    let session = AVCaptureMultiCamSession()
     private let queue = DispatchQueue(label: "teamsheep.dual-camera", qos: .userInteractive)
     private let backOut = AVCaptureVideoDataOutput()
     private let frontOut = AVCaptureVideoDataOutput()
@@ -26,12 +26,24 @@ final class DualCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
     /// Sets both cameras up and starts them; [done] says (on the main thread) whether they run.
     func start(fps: Int, _ done: @escaping (Bool) -> Void) {
         queue.async {
-            let ok = Self.supported && self.setUp(fps: fps)
+            // More than the phone can carry at once (cost over 1): iOS would refuse to run it
+            let ok = Self.supported && self.setUp(fps: fps) && self.session.hardwareCost <= 1
             if ok { self.session.startRunning() }
             let running = ok && self.session.isRunning
             DispatchQueue.main.async { done(running) }
         }
     }
+
+    /// Starts it again after an error (the phone's media service restarting).
+    private func startAgain() { queue.async { if self.onPicture != nil, !self.session.isRunning { self.session.startRunning() } } }
+
+    override init() {
+        super.init()
+        again = NotificationCenter.default.addObserver(forName: .AVCaptureSessionRuntimeError, object: session, queue: .main) { [weak self] _ in self?.startAgain() }
+    }
+
+    deinit { if let again = again { NotificationCenter.default.removeObserver(again) } }
+    private var again: NSObjectProtocol?
 
     func stop() {
         onPicture = nil
@@ -57,8 +69,7 @@ final class DualCamera: NSObject, AVCaptureVideoDataOutputSampleBufferDelegate {
             if connection.isVideoOrientationSupported { connection.videoOrientation = .portrait }
             choose(device, fps: fps)
         }
-        // More than the phone can carry at once: iOS would refuse to run it
-        return session.hardwareCost <= 1
+        return true
     }
 
     /// The smallest format two cameras may use together that is still sharp enough for the finished picture.

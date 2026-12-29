@@ -85,6 +85,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         var outgoing = [RTCIceCandidate]()
         var answered = false
         var offerSent = false
+        var toldPaused = false    // what our last offer said
         var original = [String: String]()
         init(id: Int, pc: RTCPeerConnection) { self.id = id; self.pc = pc }
     }
@@ -204,6 +205,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         shareKind = .screen
         cameraOn = false
         sourceShortSide = 0
+        framesShared = 0
         let withSound = sound ?? (options.shareAudio && listen)
         shareFactory = withSound ? StreamEngine.shareFactory : StreamEngine.factory
         let source = shareFactory.videoSource(forScreenCast: true)
@@ -237,7 +239,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                                   timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000))
         source.capturer(capturer, didCapture: frame)
         framesShared += 1
-        if framesShared == 1 { sourceShortSide = min(CVPixelBufferGetWidth(buffer), CVPixelBufferGetHeight(buffer)) }
+        if sourceShortSide == 0 { sourceShortSide = min(CVPixelBufferGetWidth(buffer), CVPixelBufferGetHeight(buffer)) }
         if !announced {
             announced = true
             DispatchQueue.main.async { self.announceShare() }
@@ -277,6 +279,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         guard !sharing else { return }
         shareName = name
         shareKind = .camera
+        sourceShortSide = 0   // the camera is asked for the chosen size, so nothing is left to scale
         shareFactory = options.cameraSound ? StreamEngine.shareFactory : StreamEngine.factory
         let source = shareFactory.videoSource()
         shareSource = source
@@ -299,7 +302,25 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cameraOn = true
         cameraFront = front
         shareNote = "Starting the camera…"
+        watchCamera(cap.captureSession)
         beginCapture(front: front)
+    }
+
+    // MARK: The camera taken away
+
+    private let cameraWatch = CameraWatch()
+
+    /// iOS takes the camera when you leave the app, during a call and when another app uses it, and gives it back
+    /// afterwards. Meanwhile the stream is paused, so viewers aren't left with a frozen picture.
+    private func watchCamera(_ session: AVCaptureSession) {
+        cameraWatch.start(session) { [weak self] event in
+            guard let self = self, self.cameraOn else { return }
+            switch event {
+            case .away: self.setSharePaused(true, .camera)
+            case .back: self.setSharePaused(false, .camera)
+            case .lost: self.stopShare(note: "The camera stopped: a call, another app or the phone took it.")
+            }
+        }
     }
 
     // MARK: Both cameras
@@ -327,6 +348,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             source.capturer(capturer, didCapture: RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: picture), rotation: ._0,
                                                                 timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000)))
         }
+        watchCamera(cameras.session)
         cameras.start(fps: options.fps) { [weak self] ok in
             guard let self = self, self.dual === cameras else { return }
             guard ok else { self.stopShare(note: "This phone can't use both cameras at the same time."); return }
@@ -500,6 +522,9 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         shareFactory = StreamEngine.factory
         sharing = false
         shareLive = false
+        pauseReasons.removeAll()
+        sharePaused = false
+        cameraWatch.stop()
         viewerCount = 0
     }
 
@@ -512,8 +537,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         viewers[clid] = v
         delegates[clid] = delegate
 
+        // Someone who comes while the stream is paused is told so from the start
+        v.toldPaused = sharePaused
         let videoInit = RTCRtpTransceiverInit()
-        videoInit.direction = .sendOnly
+        videoInit.direction = sharePaused ? .inactive : .sendOnly
         videoInit.streamIds = ["share"]
         guard let video = pc.addTransceiver(with: track, init: videoInit) else { dropViewer(clid); return }
         // H.264 first (what the TeamSpeak app prefers)
@@ -527,7 +554,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         try? video.setCodecPreferences(sorted)
         // The sound line: the TeamSpeak app never answers an offer with video only. Ours sends nothing.
         let audioInit = RTCRtpTransceiverInit()
-        audioInit.direction = .sendOnly
+        audioInit.direction = sharePaused ? .inactive : .sendOnly
         if let sound = shareSound {
             // The phone's sound (a screen share's), in the same stream as the picture
             audioInit.streamIds = ["share"]
@@ -557,6 +584,50 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                         for c in v.outgoing { self.sendCandidate(id, clid, c) }
                         v.outgoing.removeAll()
                         self.viewerCount = self.viewers.count
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: Pausing our share
+
+    /// Why our share is paused; it goes on when no reason is left.
+    enum PauseReason { case call, camera }
+    private var pauseReasons = Set<PauseReason>()
+    /// Our stream is paused as the TeamSpeak app pauses one: nothing is sent and viewers are told.
+    @Published private(set) var sharePaused = false
+
+    func setSharePaused(_ on: Bool, _ why: PauseReason) {
+        if on { guard sharing else { return }; pauseReasons.insert(why) } else { pauseReasons.remove(why) }
+        let paused = !pauseReasons.isEmpty
+        guard paused != sharePaused else { return }
+        sharePaused = paused
+        DebugLog.shared.add(paused ? "Share paused" : "Share going on")
+        for v in viewers.values { tellPause(v) }
+    }
+
+    /// A new offer to a viewer with every line `inactive` (paused) or `sendonly` (going on). One who hasn't answered the
+    /// last offer yet is told once they have.
+    private func tellPause(_ v: Viewer) {
+        guard let id = shareId, v.answered, v.toldPaused != sharePaused else { return }
+        let paused = sharePaused
+        v.toldPaused = paused
+        v.answered = false
+        for t in v.pc.transceivers { t.setDirection(paused ? .inactive : .sendOnly, error: nil) }
+        v.pc.offer(for: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)) { [weak self] sdp, error in
+            DispatchQueue.main.async {
+                guard let self = self, self.viewers[v.id] === v else { return }
+                guard let sdp = sdp, error == nil else { return self.dropViewer(v.id) }
+                v.pc.setLocalDescription(sdp) { error in
+                    DispatchQueue.main.async {
+                        guard self.viewers[v.id] === v else { return }
+                        if error != nil { return self.dropViewer(v.id) }
+                        self.applyLimits(v.pc)
+                        let relabel = Streams.relabelShareOfferH264(Streams.withoutVideoOrientation(Streams.withoutStrayPayloadLines(v.pc.localDescription?.sdp ?? sdp.sdp)))
+                        v.original = relabel.original
+                        self.debugOffer = relabel.sdp
+                        self.send?(Streams.renegotiateOffer(streamId: id, viewerId: v.id, sdp: relabel.sdp, rc: self.rc("pause")))
                     }
                 }
             }
@@ -619,6 +690,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                     v.answered = true
                     v.pending.forEach { v.pc.add($0) { _ in } }
                     v.pending.removeAll()
+                    self.tellPause(v)     // paused or going on while the answer was on its way
                 }
             }
         case "iceCandidate":
@@ -662,7 +734,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                 sharePending = false
                 shareId = id
                 shareLive = true
-                shareNote = "You're sharing your screen"
+                shareNote = nil       // the row says what is shared and how many watch
             }
             if let w = watch, w.streamerId == clid, w.streamId == nil {
                 w.streamId = id
@@ -754,13 +826,21 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                                 self.send?(Streams.answer(streamId: streamId, streamerId: w.streamerId, sdp: sdp, rc: self.rc("answer")))
                                 // A new offer on a running stream is the streamer pausing or going on
                                 w.paused = Streams.isPausedOffer(offerSdp)
-                                self.status = w.paused ? "Paused" : "Connecting…"
+                                self.status = self.watchStatus(w)
                             }
                         }
                     }
                 }
             }
         }
+    }
+
+    /// What the player says over the picture: paused, connecting, waiting for the picture, or nothing. Worked out from how
+    /// things are, since a stream going on after a pause is connected already and sends no news of it.
+    private func watchStatus(_ w: Watch) -> String {
+        if w.paused { return "Paused" }
+        if videoTrack == nil { return w.pc?.connectionState == .connected ? "Connected, waiting for the picture…" : "Connecting…" }
+        return w.pc?.connectionState == .connected ? "" : "Connecting…"
     }
 
     /// The person's own relay for networks that direct connections don't get through (nil: none).
@@ -798,7 +878,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         DispatchQueue.main.async {
             guard let w = self.watch, w.pc === peerConnection else { return }
             switch newState {
-            case .connected: self.status = w.paused ? "Paused" : (self.videoTrack == nil ? "Connected, waiting for the picture…" : "")
+            case .connected: self.status = self.watchStatus(w)
             case .failed:
                 self.status = "Connection problem, still trying…"
                 DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
@@ -814,7 +894,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             guard let w = self.watch, w.pc === peerConnection else { return }
             if let v = transceiver.receiver.track as? RTCVideoTrack {
                 self.videoTrack = v
-                self.status = w.paused ? "Paused" : ""
+                self.status = self.watchStatus(w)
             } else if let a = transceiver.receiver.track as? RTCAudioTrack {
                 w.audio = a
                 a.isEnabled = self.soundOn
