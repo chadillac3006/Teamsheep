@@ -29,7 +29,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Buttons at the bottom (1.3), header placement (1.11) | partial | bottom done |
 | Favourites in folders, favourite's channel and password (1.7) | done | test21 |
 | Community tab with public servers (1.7) | done | test25 |
-| Multiple identities, default identity (1.9) | done | test20 (one active for all servers; per-server choice todo) |
+| Multiple identities, default identity (1.9) | done | test20 (test27: a favourite can pick its own identity) |
 | Server and channel groups menu (1.9) | done | test19 |
 | New channel below, permanent/temporary (1.9) | done | test19 |
 | Channel info window (1.4) | done | test19 |

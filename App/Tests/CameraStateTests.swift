@@ -469,3 +469,34 @@ final class FloatingPictureTests: XCTestCase {
         XCTAssertEqual(f.enqueued, 5)
     }
 }
+
+final class ServerIdentityTests: XCTestCase {
+    private final class Mem: SecretStore {
+        var items = [String: String]()
+        func get(_ account: String) -> String? { items[account] }
+        func set(_ account: String, _ value: String?) { items[account] = value }
+    }
+
+    func testServerUsesItsOwnIdentityOrTheActiveOne() throws {
+        let d = UserDefaults(suiteName: "srvid-\(UUID().uuidString)")!
+        let b = IdentityBook(secrets: Mem(), defaults: d)
+        let other = try b.add(name: "Second", level: 0)
+        let first = try b.forServer("")
+        let second = try b.forServer(other.id)
+        XCTAssertNotEqual(first.export(), second.export())
+        // Deleted or unknown ids fall back to the active identity
+        let unknown = try b.forServer("gone")
+        XCTAssertEqual(unknown.export(), first.export())
+    }
+
+    func testFavouriteKeepsItsIdentity() {
+        let d = UserDefaults(suiteName: "srvid2-\(UUID().uuidString)")!
+        RecentServers.remember(RecentServer(address: "a.example", nickname: "Me"), in: d)
+        XCTAssertEqual(RecentServers.identity(for: "a.example", in: d), "")
+        RecentServers.update(address: "a.example", folder: "", channel: "", channelPassword: nil, identity: "abc", in: d)
+        XCTAssertEqual(RecentServers.identity(for: "A.example", in: d), "abc")
+        // Connecting again keeps the choice
+        RecentServers.remember(RecentServer(address: "a.example", nickname: "Me"), in: d)
+        XCTAssertEqual(RecentServers.identity(for: "a.example", in: d), "abc")
+    }
+}

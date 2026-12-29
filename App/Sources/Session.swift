@@ -94,7 +94,7 @@ final class Session: ObservableObject {
         let mine = attempt
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
-                let identity = try IdentityBook.shared.active()
+                let identity = try IdentityBook.shared.forServer(RecentServers.identity(for: t.address))
                 let found = ServerAddress.resolve(typed, dns: DnsClient.srv, nicknames: ServerAddress.myTeamSpeakNicknames)
                 DispatchQueue.main.async {
                     guard let self = self, self.phase == .connecting, self.attempt == mine else { return }

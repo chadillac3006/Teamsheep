@@ -757,6 +757,8 @@ struct FavouriteSheet: View {
     @State private var channel = ""
     @State private var channelPassword = ""
     @State private var hadPassword = false
+    @State private var identity = ""
+    private let identities = IdentityBook.shared.entries
 
     var body: some View {
         ZStack {
@@ -769,7 +771,8 @@ struct FavouriteSheet: View {
                     Spacer()
                     Button("Save") {
                         RecentServers.update(address: server.address, folder: folder, channel: channel,
-                                             channelPassword: channelPassword.isEmpty && hadPassword ? nil : channelPassword)
+                                             channelPassword: channelPassword.isEmpty && hadPassword ? nil : channelPassword,
+                                             identity: identity)
                         presentation.wrappedValue.dismiss()
                     }.font(.body.weight(.semibold)).foregroundColor(Ts.accent)
                 }
@@ -780,6 +783,14 @@ struct FavouriteSheet: View {
                         label("FOLDER"); field("Folder (optional)", $folder)
                         label("CHANNEL TO JOIN"); field("Channel name, or Parent/Child", $channel)
                         label("CHANNEL PASSWORD"); secure("Leave blank to keep the saved one", $channelPassword)
+                        label("IDENTITY")
+                        Picker("Identity", selection: $identity) {
+                            Text("Active identity").tag("")
+                            ForEach(identities) { Text($0.name).tag($0.id) }
+                        }
+                        .pickerStyle(MenuPickerStyle()).accentColor(Ts.accent)
+                        Text("Which identity this server sees you as. Servers remember an identity, so changing it makes you a new person there.")
+                            .font(.system(size: 12)).foregroundColor(Ts.muted)
                         Text("After connecting, Teamsheep joins this channel as soon as the server lists it. Leave it empty to stay in the server's default channel.")
                             .font(.system(size: 12)).foregroundColor(Ts.muted)
                     }
@@ -789,7 +800,7 @@ struct FavouriteSheet: View {
         }
         .preferredColorScheme(.dark)
         .onAppear {
-            folder = server.folder; channel = server.channel
+            folder = server.folder; channel = server.channel; identity = server.identity
             hadPassword = !RecentServers.password(for: RecentServers.favouriteChannelKey(server.address)).isEmpty
         }
     }

@@ -78,9 +78,16 @@ final class IdentityBook {
 
     func identity(_ id: String) -> Identity? { secrets.get(account(id)).flatMap { try? Identity.import($0) } }
 
+    /// The identity a server is set to use, or the active one when none is set (or the set one was deleted).
+    func forServer(_ chosen: String) throws -> Identity {
+        guard !chosen.isEmpty, entries.contains(where: { $0.id == chosen }) else { return try active() }
+        return try identity(of: chosen)
+    }
+
     /// The identity that connects (made on first use).
-    func active() throws -> Identity {
-        let id = activeId
+    func active() throws -> Identity { try identity(of: activeId) }
+
+    private func identity(of id: String) throws -> Identity {
         if let i = identity(id) { return i }
         let made = try Identity.generate()
         secrets.set(account(id), made.export())

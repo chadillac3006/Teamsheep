@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test27
+- New: an identity for each server (Connect screen, pencil, then the pencil on a favourite, "Identity"): pick which of your identities connects to that server; "Active identity" keeps using whichever one is active. If the chosen identity is deleted the server falls back to the active one. Switching changes who the server thinks you are, so the note says so.
+- Tested in CI: a server uses its own identity or falls back; the choice survives connecting again. Device-only: seeing it on a real server.
+
 ## v0.3.0-test26
 - New: floating picture (Picture in Picture) for watching streams: the button at the top of the stream screen lifts the picture into a small window above other apps, and leaving Teamsheep while you watch does it by itself. The stream's sound carries on in the background. Streams that a phone decodes in software (some VP8 ones) don't show in the floating window; the usual H.264 ones do.
 - Tested in CI: pictures become display samples and reach the layer. Device-only: the floating window itself, which iOS only gives to a real phone.
