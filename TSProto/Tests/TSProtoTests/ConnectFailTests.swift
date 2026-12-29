@@ -104,11 +104,11 @@ final class SlowHandshakeTests: XCTestCase {
 
     /// Plays the server: the puzzle is sent [puzzles] times in a row, as it is when the client asked again meanwhile.
     /// [garbage]: once the client's first command could be read, one packet nobody can, and nothing more.
-    private func serve(_ fd: Int32, puzzles: Int, garbage: Bool = false) throws -> Seen {
+    private func serve(_ fd: Int32, puzzles: Int, garbage: Bool = false, patience: Int = 3) throws -> Seen {
         var seen = Seen()
         let me = try Identity.generate(securityLevel: 0)
         var iv = Bytes()
-        var wait = timeval(tv_sec: 3, tv_usec: 0)
+        var wait = timeval(tv_sec: patience, tv_usec: 0)
         setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
         var from = sockaddr_in()
         var fromLength = socklen_t(MemoryLayout<sockaddr_in>.size)
@@ -258,6 +258,27 @@ final class SlowHandshakeTests: XCTestCase {
         let took = Date().timeIntervalSince(from)
         print("  KEYS took \(Int(took * 1000)) ms")
         XCTAssertLessThan(took, 4)
+    }
+
+    /// "localhost" is ::1 first and 127.0.0.1 second, and the stand-in server only has the second: as a server whose name has
+    /// an IPv6 address that nobody opened a port for, which a phone on mobile data tries first.
+    func testTheServersOtherAddress() throws {
+        let (fd, port) = open()
+        defer { close(fd) }
+        let nobody = Nobody()
+        let client = TsClient(listener: nobody)
+        client.connect(TsClient.Options(host: "localhost", port: port, identity: try Identity.generate(securityLevel: 0), nickname: "Teamsheep test"))
+        defer { client.disconnect() }
+        XCTAssertTrue(try serve(fd, puzzles: 1, patience: 8).readable, client.steps)
+        XCTAssertEqual(client.serverAddress, "127.0.0.1")
+        print("  ADDRESS another one was tried: \(client.steps.contains("next-address"))")
+    }
+
+    func testTheOrderOfAddresses() {
+        XCTAssertEqual(TsClient.inOrder([]), [])
+        XCTAssertEqual(TsClient.inOrder(["1.1.1.1", "1.1.1.1"]), ["1.1.1.1"])
+        XCTAssertEqual(TsClient.inOrder(["2001::1", "2001::2", "1.1.1.1", "2.2.2.2"]), ["2001::1", "1.1.1.1", "2001::2", "2.2.2.2"])
+        XCTAssertEqual(TsClient.inOrder(["1.1.1.1", "2.2.2.2", "3.3.3.3", "4.4.4.4", "2001::1"]), ["1.1.1.1", "2001::1", "2.2.2.2", "3.3.3.3"])
     }
 
     func testAnOrdinaryHandshake() throws {

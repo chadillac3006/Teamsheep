@@ -51,9 +51,11 @@ final class CallBanner {
         }
         guard Self.due(state, shown: shown, told: told, now: now) else { return }
         shown = state; told = now
-        let news = content(state, now)
-        Task { await activity.update(news) }
+        let news = content(state, now), before = telling
+        // One after the other: the last news has to be the last to arrive
+        telling = Task { await before?.value; await activity.update(news) }
     }
+    private var telling: Task<Void, Never>?
 
     private func content(_ state: CallState, _ now: Date) -> ActivityContent<CallState> {
         ActivityContent(state: state, staleDate: now.addingTimeInterval(Self.holds))

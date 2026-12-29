@@ -75,10 +75,9 @@ struct WallpaperPicker: UIViewControllerRepresentable {
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             parent.presentation.wrappedValue.dismiss()
             guard let item = results.first?.itemProvider else { return }   // cancelled
-            guard item.canLoadObject(ofClass: UIImage.self) else { parent.picked(nil); return }
-            item.loadObject(ofClass: UIImage.self) { image, _ in
+            SmallPhoto.load(item, longSide: 3000) { image in
                 // Once this window is gone: iOS drops a new one that opens while another is closing
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.parent.picked(image as? UIImage) }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.parent.picked(image) }
             }
         }
     }

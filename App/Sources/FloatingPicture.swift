@@ -35,6 +35,9 @@ final class FloatingPicture: NSObject, ObservableObject, RTCVideoRenderer, AVPic
         }
     }
 
+    /// The window is open or opening (asked on the decoder's thread).
+    @Guarded var open = false
+
     var isActive: Bool { controller?.isPictureInPictureActive ?? false }
 
     func start() {
@@ -48,10 +51,22 @@ final class FloatingPicture: NSObject, ObservableObject, RTCVideoRenderer, AVPic
 
     func setSize(_ size: CGSize) {}
 
+    private let maker = PixelMaker()
+    private var sinceMade = 0
+
     func renderFrame(_ frame: RTCVideoFrame?) {
         guard let frame = frame else { return }
-        guard let pixels = (frame.buffer as? RTCCVPixelBuffer)?.pixelBuffer, let sample = Self.sampleBuffer(from: pixels) else {
-            lock.lock(); _skipped += 1; lock.unlock()   // a software-decoded picture (I420): not shown floating
+        var pixels = (frame.buffer as? RTCCVPixelBuffer)?.pixelBuffer
+        if pixels == nil {
+            // Made by the app itself (VP8, VP9, AV1): put into the form the window takes. While the window is closed one in
+            // ten is enough, for it to open with a picture
+            sinceMade += 1
+            guard open || sinceMade >= 10 else { return }
+            sinceMade = 0
+            pixels = maker.pixels(from: frame.buffer.toI420())
+        }
+        guard let ready = pixels, let sample = Self.sampleBuffer(from: ready) else {
+            lock.lock(); _skipped += 1; lock.unlock()
             return
         }
         if layer.status == .failed { layer.flush() }
@@ -86,16 +101,49 @@ final class FloatingPicture: NSObject, ObservableObject, RTCVideoRenderer, AVPic
 
     // MARK: Window events
 
+    func pictureInPictureControllerWillStartPictureInPicture(_ c: AVPictureInPictureController) { open = true }
     func pictureInPictureControllerDidStartPictureInPicture(_ c: AVPictureInPictureController) {
         DebugLog.shared.add("Floating picture on")
         DispatchQueue.main.async { self.onActive?(true) }
     }
     func pictureInPictureControllerDidStopPictureInPicture(_ c: AVPictureInPictureController) {
+        open = false
         DebugLog.shared.add("Floating picture off")
         DispatchQueue.main.async { self.onActive?(false) }
     }
     func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
+        open = false
         DebugLog.shared.add("Floating picture failed to start")
+    }
+}
+
+/// Turns pictures the app decoded itself (three planes) into the kind iOS's own layers show (two).
+final class PixelMaker {
+    private var pool: CVPixelBufferPool?
+    private var size = (w: 0, h: 0)
+
+    func pixels(from b: RTCI420BufferProtocol) -> CVPixelBuffer? {
+        let w = Int(b.width) / 2 * 2, h = Int(b.height) / 2 * 2
+        guard w > 0, h > 0 else { return nil }
+        if pool == nil || size != (w, h) {
+            let form: [String: Any] = [kCVPixelBufferPixelFormatTypeKey as String: kCVPixelFormatType_420YpCbCr8BiPlanarVideoRange,
+                                       kCVPixelBufferWidthKey as String: w, kCVPixelBufferHeightKey as String: h,
+                                       kCVPixelBufferIOSurfacePropertiesKey as String: [String: Any]()]
+            CVPixelBufferPoolCreate(nil, nil, form as CFDictionary, &pool)
+            size = (w, h)
+        }
+        var made: CVPixelBuffer?
+        guard let pool = pool, CVPixelBufferPoolCreatePixelBuffer(nil, pool, &made) == kCVReturnSuccess, let out = made,
+              CVPixelBufferLockBaseAddress(out, []) == kCVReturnSuccess else { return nil }
+        defer { CVPixelBufferUnlockBaseAddress(out, []) }
+        guard let y = CVPixelBufferGetBaseAddressOfPlane(out, 0), let uv = CVPixelBufferGetBaseAddressOfPlane(out, 1)?.assumingMemoryBound(to: UInt8.self) else { return nil }
+        let yRow = CVPixelBufferGetBytesPerRowOfPlane(out, 0), uvRow = CVPixelBufferGetBytesPerRowOfPlane(out, 1)
+        for r in 0..<h { memcpy(y + r * yRow, b.dataY + r * Int(b.strideY), w) }
+        for r in 0..<(h / 2) {
+            let to = uv + r * uvRow, u = b.dataU + r * Int(b.strideU), v = b.dataV + r * Int(b.strideV)
+            for c in 0..<(w / 2) { to[2 * c] = u[c]; to[2 * c + 1] = v[c] }
+        }
+        return out
     }
 }
 

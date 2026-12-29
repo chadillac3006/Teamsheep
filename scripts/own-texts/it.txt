@@ -90,7 +90,7 @@ Impossibile avviare il microfono (%1$@): puoi ascoltare ma non parlare.
 Il microfono è sempre aperto (disattivalo con il suo pulsante).
 Il microfono si apre solo mentre tieni premuto il pulsante per parlare.
 Il microfono si apre quando parli. Funziona anche il pulsante per parlare.
-Rimozione del rumore, cancellazione dell'eco e controllo del guadagno del telefono per il microfono. Vale dalla prossima connessione.
+Rimozione del rumore, cancellazione dell'eco e controllo del guadagno del telefono per il microfono.
 Il server decide se puoi.
 Il server ha rifiutato: %1$@
 Il banner del server
@@ -110,3 +110,12 @@ Sussurro attivato
 Un momento…
 Mostra nella schermata di blocco
 Mentre sei connesso, i pulsanti per microfono, audio e disconnessione sono nella schermata di blocco e nella Dynamic Island (iOS 17 e successivi). Ci sono anche in Comandi Rapidi, nel Centro di Controllo e per il tasto Azione.
+Il telefono rimuove da solo rumore ed eco dal microfono finché le voci vengono riprodotte come una telefonata (Riproduzione).
+La condivisione dello schermo è stata esclusa durante l'installazione di Teamsheep. Installala di nuovo e mantieni le estensioni dell'app.
+Apri il Centro di Controllo, tieni premuto il pulsante di registrazione e scegli “Teamsheep Screen”
+Apri prima Teamsheep e avvia lì la diretta.
+La condivisione è terminata.
+Teamsheep usa la fotocamera quando scegli di condividerla con il canale o di scattare una foto per la chat.
+Teamsheep usa il microfono per inviare la tua voce al canale in cui ti trovi.
+Teamsheep si collega ai server TeamSpeak della tua rete e invia gli stream direttamente a chi è sulla stessa rete Wi-Fi.
+Teamsheep salva un'immagine nelle tue foto quando scegli Salva immagine.

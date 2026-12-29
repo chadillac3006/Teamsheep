@@ -14,10 +14,10 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Profile picture upload | done | |
 | Screen sharing and watching | done | |
 | Camera streaming (1.6) | done | |
-| Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | done | test17, test45 (pinch, bigger preview); device-only |
+| Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | done | test17, test45 (pinch, bigger preview), test53 (the other lenses are really offered); device-only |
 | Stream quality, frame rate, bitrate, viewer limit | done | |
 | Stream privacy, server connection mode | extra | not in PocketTS; how TeamSpeak asks for them isn't known |
-| Screen share with phone audio (1.3) | done | test16: own audio device, simulator-tested loopback; real ReplayKit sound device-only |
+| Screen share with phone audio (1.3) | done | test16: own audio device, simulator-tested loopback; test53: a still screen, an encoder that gives up; real ReplayKit sound device-only |
 | Full screen turned the way the picture is; small picture inside the app (1.0, 1.3) | done | test45; device-only |
 | A watched stream's sound and volume | done | test44: played by the app's own engine, volume slider |
 | Resizable stream view / floating picture (1.3) | done | test31: in the app with a height handle, full screen with zoom; test26: floating picture |
@@ -29,7 +29,8 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Mute during calls, streams pause (1.4) | done | test22; test42: a share pauses too, as TeamSpeak pauses one |
 | Camera shared while using other apps (1.3) | done | test43: in a floating window from iOS 18, else paused; device-only |
 | Losing the camera (1.11) | done | test42: paused while iOS has it, ends with a message if it is lost; device-only |
-| Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
+| Playback mode: Media / Phone call / At your ear (1.8) | done | test15; test53: phone call from the start, with the echo removed; device-only audio routing |
+| Voices beside a game's or a video's sound | done | test53; device-only |
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode; test31: the screen goes off at the ear |
 | Settings in sections (1.11), settings search | done | test30: tabs and a search that jumps to the tab |
 | Buttons at the bottom (1.3), header placement (1.11) | done | test35: all four places |

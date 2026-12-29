@@ -5,6 +5,7 @@ permissions:
 
 on:
   push:
+    branches-ignore: ["deep-*"]     # those are for deep.yml
   pull_request:
   workflow_dispatch:
     inputs:
@@ -32,7 +33,7 @@ jobs:
         working-directory: TSProto
         run: |
           swift test > ../protocol-test.log 2>&1 || { grep -E "error:|failed" ../protocol-test.log | head -30; exit 1; }
-          grep "KEYS took" ../protocol-test.log || true
+          grep -E "KEYS took|ADDRESS " ../protocol-test.log || true
           tail -n 30 ../protocol-test.log
 
       - name: Fetch RNNoise (checked against its SHA-256)

@@ -94,23 +94,46 @@ final class SoundTests: XCTestCase {
 
 final class PlaybackModeTests: XCTestCase {
     func testSessionSetup() {
-        let media = VoiceEngine.sessionSetup(mode: .media, capture: false, headphones: true, noiseRemoval: false)
+        let media = VoiceEngine.session(for: .init(mode: .media), capture: false)
         XCTAssertEqual(media.0, .playback)
-        let call = VoiceEngine.sessionSetup(mode: .call, capture: true, headphones: true, noiseRemoval: false)
+        let call = VoiceEngine.session(for: .init(mode: .call), capture: true)
         XCTAssertEqual(call.1, .voiceChat)
         XCTAssertTrue(call.2.contains(.defaultToSpeaker))
-        let ear = VoiceEngine.sessionSetup(mode: .ear, capture: true, headphones: false, noiseRemoval: false)
+        let ear = VoiceEngine.session(for: .init(mode: .ear, headphones: false), capture: true)
         XCTAssertFalse(ear.2.contains(.defaultToSpeaker))
         XCTAssertFalse(ear.2.contains(.allowBluetooth))
     }
     func testSettingsDecodeOlder() throws {
         let v = try JSONDecoder().decode(VoiceSettings.self, from: Data("{\"tailMs\":300}".utf8))
-        XCTAssertEqual(v.playbackMode, .media)
+        XCTAssertEqual(v.playAs, .call, "without echo, as PocketTS")
         XCTAssertTrue(v.useHeadphones)
         XCTAssertFalse(v.noiseRemoval)
-        var w = VoiceSettings(); w.playbackMode = .ear
+        // Up to test52 "Media" was what you got without choosing; "At your ear" somebody chose
+        XCTAssertEqual(try JSONDecoder().decode(VoiceSettings.self, from: Data("{\"playbackMode\":\"Media\"}".utf8)).playAs, .call)
+        XCTAssertEqual(try JSONDecoder().decode(VoiceSettings.self, from: Data("{\"playbackMode\":\"At your ear\"}".utf8)).playAs, .ear)
+        var w = VoiceSettings(); w.playAs = .ear
         let r = try JSONDecoder().decode(VoiceSettings.self, from: JSONEncoder().encode(w))
-        XCTAssertEqual(r.playbackMode, .ear)
+        XCTAssertEqual(r.playAs, .ear)
+    }
+
+    /// Another app's sound (a game, a video) must not take the audio from a call, or iOS puts the app to sleep with it.
+    func testOtherAppsSoundGoesOnBesideOurs() {
+        for mode in VoiceEngine.PlaybackMode.allCases {
+            for capture in [true, false] {
+                XCTAssertTrue(VoiceEngine.session(for: .init(mode: mode), capture: capture).2.contains(.mixWithOthers), "\(mode) \(capture)")
+                XCTAssertFalse(VoiceEngine.session(for: .init(mode: mode, mixing: false), capture: capture).2.contains(.mixWithOthers), "the headset's button")
+            }
+        }
+    }
+
+    /// Out of the loudspeaker the others would hear themselves: the phone takes the echo out unless voices play as media.
+    func testTheMicrophoneIsCleanedLikeInAPhoneCall() {
+        XCTAssertTrue(VoiceEngine.Setup().cleansMicrophone)
+        XCTAssertTrue(VoiceEngine.Setup(mode: .ear).cleansMicrophone)
+        XCTAssertFalse(VoiceEngine.Setup(mode: .media).cleansMicrophone)
+        XCTAssertTrue(VoiceEngine.Setup(mode: .media, noiseRemoval: true).cleansMicrophone)
+        XCTAssertEqual(VoiceEngine.session(for: .init(mode: .media, noiseRemoval: true), capture: true).1, .voiceChat)
+        XCTAssertEqual(VoiceEngine.session(for: .init(mode: .media), capture: true).1, .default)
     }
 }
 
@@ -658,7 +681,7 @@ final class VersionTests: XCTestCase {
     /// Builds up to test30 all called themselves 1.0 (build 1), so nobody could tell which one was installed.
     func testTheAppKnowsItsOwnVersion() throws {
         let info = try XCTUnwrap(Bundle(for: StreamEngine.self).infoDictionary)
-        XCTAssertEqual(info["CFBundleShortVersionString"] as? String, "0.3.0")
+        XCTAssertEqual(info["CFBundleShortVersionString"] as? String, "0.3.\(info["CFBundleVersion"] as? String ?? "?")")
         let build = try XCTUnwrap(Int(info["CFBundleVersion"] as? String ?? ""))
         XCTAssertGreaterThanOrEqual(build, 32)
     }

@@ -6,7 +6,10 @@ import TSProto
 protocol SecretStore {
     func get(_ account: String) -> String?
     func set(_ account: String, _ value: String?)
+    /// Something is kept there, or may be, that can't be read just now.
+    func locked(_ account: String) -> Bool
 }
+extension SecretStore { func locked(_ account: String) -> Bool { false } }
 
 struct KeychainSecrets: SecretStore {
     private let service = "dev.teamsheep.app"
@@ -24,6 +27,12 @@ struct KeychainSecrets: SecretStore {
         // Where the Keychain refuses (some unsigned or re-signed installs) the identity was kept beside the settings
         if account == "identity" { return UserDefaults.standard.string(forKey: "identityFallback") }
         return UserDefaults.standard.string(forKey: fallback(account))
+    }
+
+    /// The phone hasn't been unlocked since it started, or its Keychain is busy: not the same as "nothing there".
+    func locked(_ account: String) -> Bool {
+        let status = SecItemCopyMatching(query(account) as CFDictionary, nil)
+        return ![errSecSuccess, errSecItemNotFound, errSecMissingEntitlement, errSecParam].contains(status)
     }
 
     func set(_ account: String, _ value: String?) {
@@ -89,6 +98,8 @@ final class IdentityBook {
 
     private func identity(of id: String) throws -> Identity {
         if let i = identity(id) { return i }
+        // A new one would take the old one's place, and every server would see a stranger
+        if secrets.locked(account(id)) { throw TSProtoError("The phone's Keychain can't be read right now. Unlock the phone and try again.") }
         let made = try Identity.generate()
         secrets.set(account(id), made.export())
         return made

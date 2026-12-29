@@ -86,13 +86,19 @@ final class FileBrowserModel: ObservableObject {
             let data = Data(bytes)
             let dir = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString, isDirectory: true)
             try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-            let url = dir.appendingPathComponent(e.name)
+            let url = dir.appendingPathComponent(Self.ownName(e.name))
             try data.write(to: url)
             DispatchQueue.main.async {
                 if Pictures.kind(bytes) != nil, let img = UIImage(data: data) { self.preview = img }
                 self.shareURL = url
             }
         }
+    }
+
+    /// A server's file name as a name in our own folder: only its last part, and never a way out of the folder.
+    static func ownName(_ name: String) -> String {
+        let last = name.replacingOccurrences(of: "\\", with: "/").split(separator: "/").last.map(String.init) ?? ""
+        return last.isEmpty || last == "." || last == ".." ? "file" : last
     }
 
     func delete(_ e: FileEntry) {

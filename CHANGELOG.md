@@ -4,6 +4,46 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test53
+The whole app read through once more for what only happens on a real iPhone.
+
+Installing
+- New: a source for SideStore and AltStore, so new builds can be installed and updated on the iPhone itself. The address is in the README, with a new install guide. SideStore needs a computer only once.
+- Fixed: SideStore, AltStore and Sideloadly rename the app's parts when they install it, and the screen sharing window looked for the old name. It may not have offered "Teamsheep Screen" at all.
+- New: when the installer left the screen sharing part out, the app says so.
+- Fixed: the app never said why it wants the local network, so iOS could refuse streams from people on the same Wi-Fi. iOS's questions for permission are in all 15 languages now.
+- Changed: the version ends in the build's number (0.3.54), so installers can tell builds apart.
+
+Voice
+- Fixed: a voice arriving during a phone call, or while headphones were connecting, could crash the app.
+- Fixed: a game or video starting to play sound took the audio from Teamsheep. The voices stopped, and iOS then put the app to sleep, along with a screen being shared. Other apps' sound now plays beside the call. (Not with "Headset button is push-to-talk" on: iOS gives that button only to an app that has the audio to itself.)
+- Fixed: after a lost connection the app turned its audio off, so with another app in front iOS put it to sleep before it had connected again.
+- Changed: voices play like a phone call from the start, as in PocketTS, so the others don't hear themselves out of your loudspeaker. "Phone call" now really removes the echo, which it only claimed before. Settings, Playback, Media is as before.
+- Fixed: the microphone could stay off for the rest of the connection after headphones were connected or an audio start failed.
+- Fixed: after the network stood still, everyone could be seconds behind until they stopped talking. Now the app catches up.
+- Fixed: the start of a sentence could be choppy.
+- Fixed: volumes above 100 % may have had no effect. A person who came back after a reconnect could get somebody else's volume.
+- Fixed: a stream or your microphone could stay paused when the connection was lost during a phone call.
+
+Screen, camera and streams
+- Fixed: stopping a share in the app could kill the recording part instead of ending it with a message. Picture and sound could also get mixed up on their way to the app.
+- Changed: the recording part keeps less in memory (iOS ends it at about 50 MB). It sends 30 pictures a second instead of 20 to 24, at 720 lines across instead of about 590.
+- Fixed: someone who started watching while nothing moved on your screen saw nothing until something did.
+- New: when the iPhone's video encoder stops giving pictures, the share goes on with one of the app's own.
+- Fixed: iOS's recording window was opened while the app's own was still closing, which can make it not appear.
+- Fixed: the 0.5x lens was never offered.
+- Fixed: 60 pictures a second from the camera gave 30.
+- Fixed: both cameras at once would have gone black in the floating window.
+- Fixed: a stream in VP8, VP9 or AV1 was black in the floating window.
+
+Other
+- Fixed: a server whose name has an IPv6 address but only an open IPv4 port couldn't be reached from networks that prefer IPv6, as mobile data often does. The app tries the server's next address now.
+- Fixed: sending several photos at once could take more memory than iOS allows, and end the app.
+- Fixed: if the iPhone's Keychain couldn't be read for a moment, your identity was replaced by a new one and servers no longer knew you.
+- Fixed: the lock screen card could show the state before last.
+- Fixed: a few texts in the settings were English in every language.
+- Tested in CI: acted out as far as a simulator can, and the whole test set as the optimised app that is installed, with Apple's memory and thread checkers, and on other iOS versions. A real phone call, real headphones and a real broadcast are device-only.
+
 ## v0.3.0-test52
 - Fixed: working out a connection's encryption keys was far slower than it had to be. In the unoptimised builds the tests use it took 9 to 12 seconds, and past 10 the app took its own pause for a silent server and hung up. This, and nothing about the server or the network, is what made the tests against a real server fail now and then since test47; what test50 says about it below was a wrong guess. The builds you install are optimised, so there it was a delay at most.
 - Changed: the keys are worked out in a quicker way. The same builds take under a second for it now.

@@ -90,7 +90,7 @@ Mikrofon se nepodařilo spustit (%1$@): můžete poslouchat, ale ne mluvit.
 Mikrofon je stále zapnutý (ztlumíte ho jeho tlačítkem).
 Mikrofon je zapnutý, jen když držíte tlačítko pro mluvení.
 Mikrofon se zapne, když promluvíte. Funguje i tlačítko pro mluvení.
-Vlastní odstranění šumu, potlačení ozvěny a řízení zesílení mikrofonu v telefonu. Projeví se při příštím připojení.
+Vlastní odstranění šumu, potlačení ozvěny a řízení zesílení mikrofonu v telefonu.
 O tom, zda smíte, rozhoduje server.
 Server to odmítl: %1$@
 Banner serveru
@@ -110,3 +110,12 @@ Když používáte jiné aplikace, fotoaparát pokračuje v malém plovoucím ok
 Okamžik…
 Zobrazit na zamčené obrazovce
 Když jste připojeni, tlačítka pro mikrofon, zvuk a odpojení jsou na zamčené obrazovce a v Dynamic Islandu (iOS 17 a novější). Jsou také ve Zkratkách, v Ovládacím centru a pro tlačítko Akce.
+Telefon sám odstraňuje šum a ozvěnu z mikrofonu, dokud se hlasy přehrávají jako telefonní hovor (Přehrávání).
+Sdílení obrazovky bylo při instalaci Teamsheep vynecháno. Nainstalujte ho znovu a ponechte rozšíření aplikace.
+Otevřete Ovládací centrum, podržte tlačítko nahrávání a vyberte „Teamsheep Screen“
+Nejdřív otevřete Teamsheep a spusťte vysílání tam.
+Sdílení skončilo.
+Teamsheep používá fotoaparát, když ho sdílíte s kanálem nebo fotíte do chatu.
+Teamsheep používá mikrofon k odesílání vašeho hlasu do kanálu, ve kterém jste.
+Teamsheep se připojuje k serverům TeamSpeak ve vaší síti a posílá streamy přímo lidem na stejné Wi-Fi.
+Teamsheep uloží obrázek do vašich fotek, když zvolíte Uložit obrázek.
