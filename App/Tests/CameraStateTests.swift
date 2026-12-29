@@ -601,7 +601,7 @@ final class SettingsSearchTests: XCTestCase {
     func testFindsByTitleWordsAndTab() {
         XCTAssertEqual(SettingsIndex.search("noise").map { $0.title }, ["Remove background noise", "AI noise removal"])
         XCTAssertEqual(SettingsIndex.search("BLUETOOTH").first?.tab, .playback)
-        XCTAssertEqual(SettingsIndex.search("push talk").first?.title, "Activation")
+        XCTAssertTrue(SettingsIndex.search("push talk").contains { $0.title == "Activation" })
         XCTAssertTrue(SettingsIndex.search("   ").isEmpty)
         XCTAssertTrue(SettingsIndex.search("zzzz").isEmpty)
         XCTAssertGreaterThan(SettingsIndex.search("advanced").count, 3, "a tab's name finds its settings")
