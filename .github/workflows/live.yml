@@ -51,29 +51,21 @@ jobs:
           set -o pipefail
           xcodebuild build-for-testing -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|\*\* TEST" || true
-      - name: The app against the real server
-        working-directory: App
-        env:
-          TEST_RUNNER_TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
-        run: |
-          bad=0
-          for i in $(seq 1 "$TIMES"); do
-            echo "== $i"
-            xcodebuild test-without-building -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
-              -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO -only-testing:TeamsheepTests/LiveSessionTests > live.log 2>&1 || bad=$((bad+1))
-            grep -E "Test Case.*(passed|failed|skipped)|LIVE |LiveSessionTests.swift:[0-9]+: error" live.log | sed 's/.*LiveSessionTests.swift/LiveSessionTests.swift/' | sort -u || true
-          done
-          echo "failed $bad of $TIMES"
-          [ "$bad" = 0 ]
-      - name: The protocol library against the real server, then the app once more
-        if: always()
+      - name: The app and the protocol library against the real server, by turns
         env:
           TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
           TEST_RUNNER_TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
         run: |
-          (cd TSProto && swift test --filter LiveServerTests 2>&1 | grep -E "Test Case.*(passed|failed)")
-          cd App
-          xcodebuild test-without-building -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
-            -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO -only-testing:TeamsheepTests/LiveSessionTests > live.log 2>&1; r=$?
-          grep -E "Test Case.*(passed|failed|skipped)|LIVE |LiveSessionTests.swift:[0-9]+: error" live.log | sed 's/.*LiveSessionTests.swift/LiveSessionTests.swift/' | sort -u || true
-          exit $r
+          bad=0
+          show() { grep -E "Test Case.*(passed|failed|skipped)|LIVE |Live(Session|Server)Tests.swift:[0-9]+: error" "$1" | sed -E 's/.*(Live(Session|Server)Tests.swift)/\1/' | sort -u || true; }
+          (cd TSProto && swift build --build-tests > /dev/null 2>&1) || true
+          for i in $(seq 1 "$TIMES"); do
+            echo "== $i"
+            (cd App && xcodebuild test-without-building -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
+              -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO -only-testing:TeamsheepTests/LiveSessionTests) > live.log 2>&1 || bad=$((bad+1))
+            show live.log
+            (cd TSProto && swift test --filter LiveServerTests) > proto.log 2>&1 || bad=$((bad+1))
+            show proto.log
+          done
+          echo "failed $bad"
+          [ "$bad" = 0 ]
