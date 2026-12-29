@@ -8,8 +8,8 @@ options:
 settings:
   base:
     MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "43"
-    RELEASE_TAG: v0.3.0-test42
+    CURRENT_PROJECT_VERSION: "44"
+    RELEASE_TAG: v0.3.0-test43
 packages:
   TSProto:
     path: ../TSProto
@@ -44,7 +44,7 @@ targets:
         UILaunchScreen: {}
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
-        UIBackgroundModes: [audio]
+        UIBackgroundModes: [audio, voip]
         NSCameraUsageDescription: Teamsheep uses the camera when you choose to share it with the channel or take a photo for the chat.
         NSMicrophoneUsageDescription: Teamsheep uses the microphone to send your voice to the channel you are in.
         NSPhotoLibraryAddUsageDescription: Teamsheep saves a picture to your photos when you choose Save Image.

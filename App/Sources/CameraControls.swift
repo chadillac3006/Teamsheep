@@ -63,11 +63,15 @@ struct CameraBar: View {
 
     var body: some View {
         VStack(spacing: 10) {
-            if streams.dualCamera {
-                VideoView(track: streams.ownTrack).frame(height: 200).clipShape(RoundedRectangle(cornerRadius: 10))
-            } else {
-                CameraPreview(session: streams.cameraSession) { streams.focus(at: $0) }.frame(height: 200)
+            Group {
+                if streams.dualCamera {
+                    VideoView(track: streams.ownTrack).clipShape(RoundedRectangle(cornerRadius: 10))
+                } else {
+                    CameraPreview(session: streams.cameraSession) { streams.focus(at: $0) }
+                }
             }
+            .frame(height: 200)
+            .background(FloatingCameraSource(track: streams.ownTrack))
             HStack(spacing: 10) {
                 if streams.torchAvailable {
                     chip(streams.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", streams.torchOn ? "Light on" : "Light", on: streams.torchOn) {

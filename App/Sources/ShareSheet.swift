@@ -42,6 +42,8 @@ struct ShareSheet: View {
                             segmented(["Front", "Back", "Both"], selected: camera.rawValue, disabled: DualCamera.supported ? [] : [2]) {
                                 camera = CameraChoice(rawValue: $0) ?? .front
                             }
+                            Text(tr(FloatingCamera.supported ? "While you use other apps, the camera goes on in a small floating window. Closing the window pauses it."
+                                    : "While you use other apps, iOS turns the camera off: your stream is paused until you come back.")).font(.ts(13)).foregroundColor(Ts.muted)
                             if camera == .both {
                                 Text(tr("The back camera big, the front one small in the corner. Swap switches them.")).font(.ts(13)).foregroundColor(Ts.muted)
                             } else if !DualCamera.supported {

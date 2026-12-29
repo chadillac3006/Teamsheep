@@ -1389,3 +1389,37 @@ final class CameraWatchTests: XCTestCase {
         XCTAssertFalse(s.sharePaused)
     }
 }
+
+
+final class FloatingCameraTests: XCTestCase {
+    func testATurnedPictureFillsTheWindow() {
+        let v = FloatingCamera.PictureView(AVSampleBufferDisplayLayer(), frame: CGRect(x: 0, y: 0, width: 90, height: 160))
+        v.turn = ._90
+        v.layoutIfNeeded()
+        XCTAssertEqual(v.picture.bounds.size, CGSize(width: 160, height: 90))
+        XCTAssertEqual(v.picture.frame.width, 90, accuracy: 0.01)
+        XCTAssertEqual(v.picture.frame.height, 160, accuracy: 0.01)
+        XCTAssertEqual(v.picture.frame.minX, 0, accuracy: 0.01)
+        v.turn = ._0
+        v.layoutIfNeeded()
+        XCTAssertEqual(v.picture.bounds.size, CGSize(width: 90, height: 160))
+    }
+
+    func testPicturesAreOnlyDrawnWhileTheWindowIsOpen() {
+        let c = FloatingCamera()
+        let frame = RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: makeNV12(width: 64, height: 36, step: 1)), rotation: ._90, timeStampNs: 1)
+        c.renderFrame(frame)
+        XCTAssertEqual(c.shown, 0)
+        c.open = true
+        c.renderFrame(frame)
+        XCTAssertEqual(c.shown, 1)
+        c.close()
+        c.renderFrame(frame)
+        XCTAssertEqual(c.shown, 1)
+    }
+
+    func testTheAppMayRunAsACallingApp() {
+        let modes = Bundle.main.object(forInfoDictionaryKey: "UIBackgroundModes") as? [String] ?? []
+        XCTAssertEqual(Set(modes), ["audio", "voip"])
+    }
+}

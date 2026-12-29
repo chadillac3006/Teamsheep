@@ -310,9 +310,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 
     private let cameraWatch = CameraWatch()
 
-    /// iOS takes the camera when you leave the app, during a call and when another app uses it, and gives it back
+    /// iOS takes the camera when you leave the app (unless it may float: `FloatingCamera`), during a call and when another app uses it, and gives it back
     /// afterwards. Meanwhile the stream is paused, so viewers aren't left with a frozen picture.
     private func watchCamera(_ session: AVCaptureSession) {
+        FloatingCamera.allow(session)
         cameraWatch.start(session) { [weak self] event in
             guard let self = self, self.cameraOn else { return }
             switch event {
