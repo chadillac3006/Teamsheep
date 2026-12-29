@@ -149,6 +149,9 @@ public final class S3UrlSession: NSObject, S3Http, URLSessionTaskDelegate, URLSe
 
     public override init() { super.init() }
 
+    /// Done with it: a URL session holds on to its delegate until it is told.
+    func finish() { session.finishTasksAndInvalidate() }
+
     public func urlSession(_ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
                            newRequest request: URLRequest, completionHandler: @escaping (URLRequest?) -> Void) { completionHandler(nil) }
 

@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Teamsheep, kamerayı kanalla paylaşmayı veya sohbet için fotoğraf çekmeyi seçtiğinde kullanır.";
+"NSMicrophoneUsageDescription" = "Teamsheep, sesini bulunduğun kanala göndermek için mikrofonu kullanır.";
+"NSLocalNetworkUsageDescription" = "Teamsheep kendi ağındaki TeamSpeak sunucularına bağlanır ve yayınları aynı Wi-Fi ağındaki kişilere doğrudan gönderir.";
+"NSPhotoLibraryAddUsageDescription" = "Teamsheep, Görüntüyü Kaydet'i seçtiğinde resmi fotoğraflarına kaydeder.";

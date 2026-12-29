@@ -7,9 +7,10 @@ options:
 # The version of the app and its screen-share extension (they must be the same)
 settings:
   base:
-    MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "53"
-    RELEASE_TAG: v0.3.0-test52
+    # Installers tell two builds apart by this one: it ends in the build's number
+    MARKETING_VERSION: "0.3.$(CURRENT_PROJECT_VERSION)"
+    CURRENT_PROJECT_VERSION: "54"
+    RELEASE_TAG: v0.3.0-test53
 packages:
   TSProto:
     path: ../TSProto
@@ -24,6 +25,7 @@ targets:
       - Sources
       - Shared
       - Controls
+      - Permissions
       - path: Native/compat
       # RNNoise: fetched by scripts/fetch-rnnoise.sh (not part of the repository)
       - path: Native/rnnoise/src
@@ -50,6 +52,7 @@ targets:
         UIBackgroundModes: [audio, voip]
         NSCameraUsageDescription: Teamsheep uses the camera when you choose to share it with the channel or take a photo for the chat.
         NSMicrophoneUsageDescription: Teamsheep uses the microphone to send your voice to the channel you are in.
+        NSLocalNetworkUsageDescription: Teamsheep connects to TeamSpeak servers on your own network, and sends streams straight to people on the same Wi-Fi.
         NSPhotoLibraryAddUsageDescription: Teamsheep saves a picture to your photos when you choose Save Image.
         ITSAppUsesNonExemptEncryption: false
         NSSupportsLiveActivities: true

@@ -23,13 +23,23 @@ final class FrameConverterTests: XCTestCase {
     }
 
     func testNV12ScreenAndShrinking() throws {
-        let c = FrameConverter(longSide: 1280)
+        let c = FrameConverter(shortSide: 1280, longSide: 1280)
         let r = try XCTUnwrap(c.packet(from: makeNV12(width: 3000, height: 2000, y: 100), orientation: nil))
         XCTAssertEqual(r.width, 1280)
         XCTAssertEqual(r.height, 852)  // 2000 * 1280/3000 = 853.3, rounded down to even
         XCTAssertEqual(r.bytes.count, 16 + 1280 * 852 * 3 / 2)
         let p = planes(r.bytes, 1280, 852)
         XCTAssertTrue(p.y.allSatisfy { abs(Int($0) - 100) <= 2 }, "flat luma stays flat")
+    }
+
+    /// An iPhone 16's screen, both ways round, comes out 720 across.
+    func testAPhonesScreen() throws {
+        let up = try XCTUnwrap(FrameConverter().packet(from: makeNV12(width: 1178, height: 2556, y: 90), orientation: .up))
+        XCTAssertEqual(up.width, 720)
+        XCTAssertEqual(up.height, 1562)
+        XCTAssertNotNil(FrameBridge.parseHeader(Array(up.bytes[0..<16])), "the app takes it")
+        let side = try XCTUnwrap(FrameConverter().packet(from: makeNV12(width: 1178, height: 2556, y: 90), orientation: .right))
+        XCTAssertEqual(side.width, 1562); XCTAssertEqual(side.height, 720)
     }
 
     func testTurningUpright() throws {
