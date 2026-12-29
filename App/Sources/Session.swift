@@ -98,7 +98,7 @@ final class Session: ObservableObject {
     private var linkKey: String?    // a link's privilege key, used once after connecting
     private var reconnect = Reconnect()
     private var wasConnected = false
-    private var attempt = 0
+    private(set) var attempt = 0
     private var retryWork: DispatchWorkItem?
     private var monitor: NWPathMonitor?
     private var lastPath: (status: NWPath.Status, interface: String?)?
@@ -864,6 +864,17 @@ final class Session: ObservableObject {
             guard id == self.attempt, self.phase != .idle else { return }
             let c = self.client
             let lost = (c?.lostConnection ?? false) || self.reconnecting > 0
+            if self.target != nil, !self.wasConnected, self.reconnecting == 0, self.reconnect.firstTryAgain(c?.end) {
+                DebugLog.shared.add("The first try ended early: once more")
+                self.attempt += 1
+                let mine = self.attempt
+                self.client = nil
+                self.model.clear()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) {
+                    if self.attempt == mine, self.phase == .connecting { self.start() }
+                }
+                return
+            }
             let decision = self.target == nil
                 ? Reconnect.Decision.giveUp
                 : self.reconnect.ended(lost: lost, wasConnected: self.wasConnected, refusal: c?.refusal)

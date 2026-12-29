@@ -108,3 +108,36 @@ final class SessionTests: XCTestCase {
         XCTAssertTrue(s.away)
     }
 }
+
+
+/// The network changing while the app connects for the first time (Wi-Fi waking up): it tries again by itself.
+final class FirstTryTests: XCTestCase {
+    /// An address set aside for documents (RFC 5737): nothing answers there.
+    private let nowhere = "192.0.2.1:9987"
+
+    func testANetworkChangeWhileConnectingIsNotTheEnd() {
+        let s = Session()
+        s.connect(address: nowhere, nickname: "Test", password: "")
+        let first = s.attempt
+        for round in 1...2 {
+            // Until this try has got as far as a connection to cut
+            XCTAssertTrue(waitUntil(8) { s.debugDropConnection(); return s.attempt == first + round }, "round \(round): phase \(s.phase)")
+            XCTAssertEqual(s.phase, .connecting, "round \(round)")
+            XCTAssertNil(s.error, "round \(round)")
+        }
+        XCTAssertTrue(waitUntil(8) { s.debugDropConnection(); return s.phase == .idle }, "the third time it is told")
+        XCTAssertNotNil(s.error)
+        XCTAssertEqual(s.reconnecting, 0)
+    }
+
+    func testCancellingBetweenTwoTriesStays() {
+        let s = Session()
+        s.connect(address: nowhere, nickname: "Test", password: "")
+        let first = s.attempt
+        XCTAssertTrue(waitUntil(8) { s.debugDropConnection(); return s.attempt == first + 1 })
+        s.disconnect()
+        _ = waitUntil(2) { false }
+        XCTAssertEqual(s.phase, .idle)
+        XCTAssertNil(s.error)
+    }
+}

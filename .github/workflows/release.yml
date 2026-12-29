@@ -54,6 +54,8 @@ jobs:
           [ "$TAG" = "$GOT" ] || { echo "The app says it is $GOT, not $TAG"; exit 1; }
           zip -qry Teamsheep.ipa Payload
           unzip -l Teamsheep.ipa | grep -E 'PlugIns/TeamsheepBroadcast.appex/(Info.plist|TeamsheepBroadcast)$'
+          # What Shortcuts and the Action button read, and the widget part
+          unzip -l Teamsheep.ipa | grep -E 'Teamsheep.app/Metadata.appintents/.*actionsdata'
           unzip -l Teamsheep.ipa | grep -E 'PlugIns/TeamsheepWidgets.appex/(Info.plist|TeamsheepWidgets)$'
       - name: Publish the release
         env:

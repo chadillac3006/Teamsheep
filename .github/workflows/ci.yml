@@ -91,6 +91,9 @@ jobs:
           zip -qry Teamsheep.ipa Payload
           ls -la Teamsheep.ipa
           unzip -l Teamsheep.ipa | grep -E 'PlugIns/TeamsheepBroadcast.appex/(Info.plist|TeamsheepBroadcast)$'
+          # What Shortcuts and the Action button read, and the widget part
+          unzip -l Teamsheep.ipa | grep -E 'Teamsheep.app/Metadata.appintents/.*actionsdata'
+          unzip -l Teamsheep.ipa | grep -E 'PlugIns/TeamsheepWidgets.appex/(Info.plist|TeamsheepWidgets)$'
           unzip -l Teamsheep.ipa | grep -E 'Payload/Teamsheep.app/Assets.car'
       - uses: actions/upload-artifact@v4
         with:

@@ -21,6 +21,23 @@ public struct Reconnect {
     /// Connected: the count starts over.
     public mutating func connected() { retries = 0; oldWaits = 0 }
 
+    public static let maxFirstAgain = 2
+    public private(set) var firstAgain = 0
+
+    /// The very first try ended before the connection was up. True: have another go at once, without a word. That is for
+    /// the network's hiccups (Wi-Fi waking up, a name that couldn't be looked up yet), which are over a second later. A
+    /// server that doesn't answer at all, or refuses, is told right away.
+    public mutating func firstTryAgain(_ end: TsClient.End?) -> Bool {
+        guard firstAgain < Reconnect.maxFirstAgain else { return false }
+        switch end {
+        case .networkGone, .networkError, .noSuchHost, .serverSilent, .lost, .handshake:
+            firstAgain += 1
+            return true
+        default:
+            return false
+        }
+    }
+
     /// A connection ended. [lost]: the network's doing (not a kick, ban or our own leaving) or a failed try while
     /// already reconnecting; [wasConnected]: it had been up; [refusal]: the server's error id if it refused us.
     public mutating func ended(lost: Bool, wasConnected: Bool, refusal: String?) -> Decision {

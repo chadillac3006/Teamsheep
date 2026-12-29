@@ -678,8 +678,8 @@ struct PersonRow: View {
                         }
                         Image(systemName: "video.fill").font(.ts(12)).foregroundColor(Ts.green)
                     }
-                    if c.away { TagLabel(text: "AFK", color: Ts.afk, border: Ts.afkBorder) }
-                    if me { TagLabel(text: "YOU", color: Ts.you, border: Ts.youBorder) }
+                    if c.away { TagLabel(text: tr("AFK"), color: Ts.afk, border: Ts.afkBorder) }
+                    if me { TagLabel(text: Tr.upper("You"), color: Ts.you, border: Ts.youBorder) }
                     ForEach(session.badgeIds(c), id: \.self) { GroupBadge(id: $0) }
                 }
                 .padding(.trailing, 8)

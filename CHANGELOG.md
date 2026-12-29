@@ -4,6 +4,13 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test50
+- Fixed: a network change in the middle of connecting (Wi-Fi waking up, or changing to mobile data) ended the first try with an error, and you had to tap Connect again. Only connections that had been up were tried again. Now the app tries twice more by itself, a second apart, before it says anything. The same goes for a server name that couldn't be looked up at once.
+- A server that doesn't answer, or that refuses you, is still told right away.
+- This may be what made one of the tests against a real server fail once with test47. It hasn't been seen again, so that isn't certain.
+- Fixed: the "YOU" tag next to your name was English in every language.
+- Tested in CI: cutting the first tries short, and cancelling in between.
+
 ## v0.3.0-test49
 - New: while you're connected, a card on the lock screen and in the Dynamic Island shows the server and the channel, with buttons for the microphone, the sound and disconnecting (iOS 17 and later). Settings, General, "Show on the lock screen" turns it off.
 - New: the same three actions are in the Shortcuts app. An iPhone with an Action button (iPhone 15 Pro, 16 and later) can use one: Settings, Action Button, Shortcut, Teamsheep, Microphone. In push-to-talk mode one press starts talking and the next one stops. This is as near as an iPhone gets to PocketTS's hardware talk button.

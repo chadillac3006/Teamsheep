@@ -26,6 +26,21 @@ final class ReconnectTests: XCTestCase {
         XCTAssertEqual(r.ended(lost: true, wasConnected: false, refusal: nil), .giveUp)
     }
 
+    func testAFirstTryTheNetworkCutShortGoesAgainTwice() {
+        for end in [TsClient.End.networkGone, .networkError, .noSuchHost, .serverSilent, .lost, .handshake] {
+            var r = Reconnect()
+            XCTAssertTrue(r.firstTryAgain(end))
+            XCTAssertTrue(r.firstTryAgain(end))
+            XCTAssertFalse(r.firstTryAgain(end), "\(end): then the person is told")
+        }
+        for end in [TsClient.End.noAnswer, .cantConnect, .refused, .banned, .kicked, .shutDown] {
+            var r = Reconnect()
+            XCTAssertFalse(r.firstTryAgain(end), "\(end) is told right away")
+        }
+        var r = Reconnect()
+        XCTAssertFalse(r.firstTryAgain(nil))
+    }
+
     func testTheOldConnectionStillThereWaitsThreeSeconds() {
         var r = Reconnect()
         _ = r.ended(lost: true, wasConnected: true, refusal: nil)

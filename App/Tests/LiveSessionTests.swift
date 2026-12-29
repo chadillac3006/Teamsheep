@@ -18,6 +18,8 @@ final class LiveSessionTests: XCTestCase {
         XCTAssertTrue(waitUntil(15) { !s.tree.isEmpty }, "no channels arrived")
         XCTAssertGreaterThan(s.ownChannelId, 0)
         func count(_ n: [ServerModel.Node]) -> Int { n.reduce(0) { $0 + 1 + count($1.children) } }
+        // The first one is 1; more means that the network cut a try short
+        print("LIVE tries=\(s.attempt)")
         print("LIVE connected: channels=\(count(s.tree)) ownId>0=\(s.ownId > 0) nameKnown=\(!s.serverName.isEmpty)")
 
         // The network fails: the app must notice, say so, and come back by itself
