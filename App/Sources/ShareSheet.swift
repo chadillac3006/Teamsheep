@@ -77,6 +77,21 @@ struct ShareSheet: View {
                             Text("What apps play on the phone goes to the viewers with the picture. Your microphone and the channel's voices are not included.")
                                 .font(.ts(13)).foregroundColor(Ts.muted)
                         }
+                        if what == .camera {
+                            Button(action: { options.cameraSound.toggle() }) {
+                                HStack(spacing: 14) {
+                                    Image(systemName: options.cameraSound ? "checkmark.square.fill" : "square")
+                                        .font(.ts(26)).foregroundColor(options.cameraSound ? Ts.accent : Ts.muted)
+                                    Text("Stream sound").font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
+                                    Spacer()
+                                }
+                            }
+                            .buttonStyle(.plain)
+                            Text(options.cameraSound
+                                 ? "Viewers hear your microphone with the picture. It goes quiet while your microphone is muted and while you talk in the channel, so you're not heard twice."
+                                 : "No sound with the picture: talk in the channel as usual.")
+                                .font(.ts(13)).foregroundColor(Ts.muted)
+                        }
                         heading("Privacy")
                         segmented(["Public", "Contacts", "Private"], selected: 0, disabled: [1, 2]) { _ in }
                         heading("Connection mode")

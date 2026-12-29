@@ -20,6 +20,10 @@ struct VoiceSettings: Codable, Equatable {
     var aiNoiseRemoval = false       // RNNoise on the microphone, in addition
     var noiseRemoval = false         // the phone's noise removal and echo cancellation on the microphone
     var adminTools = false           // the person sheet offers move, kick and ban (the server decides who may)
+    var joinSpacers = false          // tapping a spacer (a line or title in the channel list) joins it
+    var relayUrl = ""                // a TURN server for streams (its password is in the Keychain)
+    var relayUser = ""
+    var relayOnly = false
     var theme = Look.Theme.dark      // the app's colours: dark, light, or as the phone's dark mode is
     var picture = 0                  // the background picture's number (0: none), see Wallpaper
     var pictureShow = 15             // how much of it is seen through the boxes, 0 - 30 per cent
@@ -47,6 +51,10 @@ struct VoiceSettings: Codable, Equatable {
         useHeadphones = try c.decodeIfPresent(Bool.self, forKey: .useHeadphones) ?? d.useHeadphones
         aiNoiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .aiNoiseRemoval) ?? d.aiNoiseRemoval
         noiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .noiseRemoval) ?? d.noiseRemoval
+        joinSpacers = try c.decodeIfPresent(Bool.self, forKey: .joinSpacers) ?? d.joinSpacers
+        relayUrl = try c.decodeIfPresent(String.self, forKey: .relayUrl) ?? d.relayUrl
+        relayUser = try c.decodeIfPresent(String.self, forKey: .relayUser) ?? d.relayUser
+        relayOnly = try c.decodeIfPresent(Bool.self, forKey: .relayOnly) ?? d.relayOnly
         theme = try c.decodeIfPresent(Look.Theme.self, forKey: .theme) ?? d.theme
         picture = try c.decodeIfPresent(Int.self, forKey: .picture) ?? d.picture
         pictureShow = try c.decodeIfPresent(Int.self, forKey: .pictureShow) ?? d.pictureShow

@@ -14,6 +14,7 @@ enum SettingsIndex {
         Item(title: "Mute during phone calls", words: "call microphone", tab: .general),
         Item(title: "Pause streams during calls", words: "call watch video", tab: .general),
         Item(title: "Keep the screen on", words: "lock sleep awake display", tab: .general),
+        Item(title: "Allow joining spacer channels", words: "spacer line title afk", tab: .general),
         Item(title: "About", words: "version licence license credits pocketts", tab: .general),
         Item(title: "Audio in use", words: "route output input bluetooth", tab: .playback),
         Item(title: "Playback mode", words: "media call ear speaker earpiece loud", tab: .playback),
@@ -34,6 +35,7 @@ enum SettingsIndex {
         Item(title: "Channel passwords", words: "saved remembered", tab: .advanced),
         Item(title: "Privilege key", words: "token administrator admin", tab: .advanced),
         Item(title: "Identities", words: "identity security level import export", tab: .advanced),
+        Item(title: "Video connection", words: "relay turn server streams network", tab: .advanced),
         Item(title: "Debug log", words: "problems report support", tab: .advanced),
     ]
 

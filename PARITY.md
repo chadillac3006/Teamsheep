@@ -15,7 +15,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Camera streaming (1.6) | done | |
 | Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | done | test17; pinch zoom is a slider; device-only |
 | Stream quality, frame rate, bitrate, viewer limit | done | |
-| Stream privacy, server connection mode | todo | values not known |
+| Stream privacy, server connection mode | extra | not in PocketTS; how TeamSpeak asks for them isn't known |
 | Screen share with phone audio (1.3) | done | test16: own audio device, simulator-tested loopback; real ReplayKit sound device-only |
 | Resizable stream view / floating picture (1.3) | done | test31: in the app with a height handle, full screen with zoom; test26: floating picture |
 | Channel file browser (1.4) | done | |
@@ -46,11 +46,12 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; test28: connection card for other people and our report to the server (unverified on a TS6 server) |
 | RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
 | 11+ languages (1.3 to 1.9) | todo | English only |
-| Camera stream with your voice in it, turn lock (1.6) | todo | found missing on 28 December |
-| Relay (TURN) server for streams (1.11) | todo | found missing on 28 December; needed on some mobile networks |
-| Whisper to a whole channel (1.5) | todo | whispering to people is done |
-| Server info window (1.5) | todo | |
-| Joining spacer channels (setting) | todo | |
+| Camera stream with your voice in it (1.6) | done | test34; device-only |
+| Locking which way up the camera picture is (1.6) | todo | |
+| Relay (TURN) server for streams | done | test34; not tried with a real relay |
+| Whisper to a whole channel (1.5) | done | test34 |
+| Server info window (1.5) | done | test34; without the server's banner picture |
+| Joining spacer channels (setting) | done | test34 |
 | Layout for a phone held sideways (1.10) | todo | |
 | Save and share a chat picture (1.1) | partial | files can be shared; chat pictures not checked yet |
 | Dragging channels into another order (1.3) | todo | |

@@ -27,7 +27,22 @@ final class Session: ObservableObject {
     private var lastHeard = [Int: Date]()
     private var talkTimer: Timer?
 
-    init() { applyLook() }
+    init() {
+        applyLook()
+        applyRelay()
+        streams.onWantsMicrophone = { [weak self] on in
+            self?.voice.onMicrophone = on ? { StreamEngine.audioDevice.feed.push($0, rate: AudioFeed.rate) } : nil
+        }
+    }
+
+    static let relayPasswordKey = "streams#relay"
+
+    /// The relay from the settings goes to the stream engine (for connections made from now on).
+    func applyRelay() {
+        let r = Relay(url: settings.relayUrl, user: settings.relayUser,
+                      password: settings.relayUrl.isEmpty ? "" : RecentServers.password(for: Self.relayPasswordKey), only: settings.relayOnly)
+        streams.relay = r.address == nil ? nil : r
+    }
 
     @Published var inputMuted = false   // the microphone button: off, nothing is sent
     @Published var settings = VoiceSettings.load() { didSet { settings.save(); applyLook(); applyVoiceSettings() } }
@@ -47,13 +62,14 @@ final class Session: ObservableObject {
     @Published var unread = [String: Int]()
     @Published var pokeText: String?
     @Published var whisperList: [Int] = []      // client ids my whisper goes to
+    @Published var whisperChannels: [Int] = []  // ... and channel ids: everyone in them
     @Published var whispering = false           // the whisper button is held
     @Published var whisperedBy: [String] = []   // who whispers to me now
     @Published var away = false
     @Published var retryPassword = 0            // a channel whose password was refused (asked again)
     private var lastJoin = 0
     private var whisperFrom = [Int: Date]()
-    private final class WhisperState { let lock = NSLock(); var on = false; var clients = [Int](); var lastWasWhisper = false }
+    private final class WhisperState { let lock = NSLock(); var on = false; var clients = [Int](); var channels = [Int](); var lastWasWhisper = false }
     private let whisperState = WhisperState()
     @Published var notice: String?   // the server refused something we asked (no permission, wrong channel password...)
 
@@ -180,7 +196,7 @@ final class Session: ObservableObject {
         model.clear()
         chatLog.clear()
         conversation = nil; privateTabs = []; unread = [:]; pokeText = nil; notice = nil
-        whisperList = []; whispering = false; whisperedBy = []; whisperFrom = [:]; syncWhisper(); retryPassword = 0; lastJoin = 0
+        whisperList = []; whisperChannels = []; whispering = false; whisperedBy = []; whisperFrom = [:]; syncWhisper(); retryPassword = 0; lastJoin = 0
         tree = []
         chat = []
         serverName = ""
@@ -280,9 +296,13 @@ final class Session: ObservableObject {
     func forgetSavedPasswords() { RecentServers.forgetAllPasswords() }
     func saveChannelPassword(_ pw: String?, _ channelId: Int) { RecentServers.setPassword(pw, for: passwordKey(channelId)) }
 
+    /// A spacer is a line or a title, not a place to be, unless Settings says so.
+    func mayJoin(_ ch: ServerModel.Channel) -> Bool { ch.spacer == nil || settings.joinSpacers }
+
     /// Tapping a channel: a protected one asks for its password (once saved, it is sent by itself).
     func tapChannel(_ ch: ServerModel.Channel) -> Bool {
         if ch.id == ownChannelId { return false }
+        if !mayJoin(ch) { return false }
         if ch.hasPassword {
             let saved = savedChannelPassword(ch.id)
             if saved.isEmpty { return true }
@@ -350,15 +370,15 @@ final class Session: ObservableObject {
         voice.onFrame = { [weak self] packet in
             guard let self = self, let c = self.client else { return }
             let w = self.whisperState
-            w.lock.lock(); let on = w.on, targets = w.clients; w.lastWasWhisper = on; w.lock.unlock()
-            if on { c.sendWhisper(codec: self.sendCodec, opus: packet, channels: [], clients: targets) }
+            w.lock.lock(); let on = w.on, targets = w.clients, rooms = w.channels; w.lastWasWhisper = on; w.lock.unlock()
+            if on { c.sendWhisper(codec: self.sendCodec, opus: packet, channels: rooms, clients: targets) }
             else { c.sendVoice(codec: self.sendCodec, opus: packet) }
         }
         voice.onStopped = { [weak self] in
             guard let self = self, let c = self.client else { return }
             let w = self.whisperState
-            w.lock.lock(); let was = w.lastWasWhisper, targets = w.clients; w.lastWasWhisper = false; w.lock.unlock()
-            if was { c.sendWhisper(codec: self.sendCodec, opus: [], channels: [], clients: targets) }
+            w.lock.lock(); let was = w.lastWasWhisper, targets = w.clients, rooms = w.channels; w.lastWasWhisper = false; w.lock.unlock()
+            if was { c.sendWhisper(codec: self.sendCodec, opus: [], channels: rooms, clients: targets) }
             else { c.sendVoiceStop(codec: self.sendCodec) }
         }
         voice.requestPermission { [weak self] ok in
@@ -408,16 +428,24 @@ final class Session: ObservableObject {
         sound(whisperList.contains(c.id) ? .whisperOn : .whisperOff)
     }
 
-    func clearWhisperList() { whisperList = []; setWhispering(false); syncWhisper() }
+    func toggleWhisperChannel(_ ch: ServerModel.Channel) {
+        if let i = whisperChannels.firstIndex(of: ch.id) { whisperChannels.remove(at: i) } else { whisperChannels.append(ch.id) }
+        syncWhisper()
+        sound(whisperChannels.contains(ch.id) ? .whisperOn : .whisperOff)
+    }
+
+    var canWhisper: Bool { !whisperList.isEmpty || !whisperChannels.isEmpty }
+
+    func clearWhisperList() { whisperList = []; whisperChannels = []; setWhispering(false); syncWhisper() }
 
     func setWhispering(_ on: Bool) {
-        whispering = on && !whisperList.isEmpty
+        whispering = on && canWhisper
         syncWhisper()
         updateTransmitting()
     }
 
     private func syncWhisper() {
-        whisperState.lock.lock(); whisperState.on = whispering; whisperState.clients = whisperList; whisperState.lock.unlock()
+        whisperState.lock.lock(); whisperState.on = whispering; whisperState.clients = whisperList; whisperState.channels = whisperChannels; whisperState.lock.unlock()
     }
 
     // MARK: Admin (the server decides who may)
@@ -486,7 +514,14 @@ final class Session: ObservableObject {
     func allChannels() -> [ServerModel.Channel] {
         model.channels.values.filter { $0.spacer == nil }.sorted { $0.displayName.localizedCaseInsensitiveCompare($1.displayName) == .orderedAscending }
     }
-    var whisperNames: [String] { whisperList.compactMap { model.clients[$0]?.nickname } }
+    var whisperNames: [String] {
+        whisperList.compactMap { model.clients[$0]?.nickname } + whisperChannels.compactMap { model.channels[$0].map { "# " + $0.displayName } }
+    }
+
+    /// The lines of the server's info window.
+    var serverInfo: [(String, String)] { ServerInfo.rows(model.serverVars, people: model.clients.values.filter { $0.type == 0 }.count,
+                                                                  channels: model.channels.count, pingMs: pingMs) }
+    var welcomeMessage: String { model.welcomeMessage }
 
     func canTalk(_ c: ServerModel.Client) -> Bool { model.canTalk(c) }
 
@@ -520,6 +555,7 @@ final class Session: ObservableObject {
     }
 
     func applyVoiceSettings() {
+        applyRelay()
         voice.configure(activation: settings.activation, threshold: settings.threshold, tailMs: settings.tailMs, micGain: settings.micVolume)
         voice.voiceVolume = settings.voiceGain
         voice.aiNoiseRemoval = settings.aiNoiseRemoval

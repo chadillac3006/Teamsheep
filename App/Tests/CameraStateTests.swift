@@ -726,3 +726,89 @@ final class LookTests: XCTestCase {
         XCTAssertNil(Wallpaper.image(3, at: url))
     }
 }
+
+
+final class RelayTests: XCTestCase {
+    func testAddresses() {
+        XCTAssertEqual(Relay(url: " relay.example.com:3478 ").address, "turn:relay.example.com:3478")
+        XCTAssertEqual(Relay(url: "TURN:relay.example.com").address, "turn:relay.example.com")
+        XCTAssertEqual(Relay(url: "turns:relay.example.com:5349?transport=tcp").address, "turns:relay.example.com:5349?transport=tcp")
+        XCTAssertEqual(Relay(url: "turn:[2001:db8::1]:3478").address, "turn:[2001:db8::1]:3478")
+        for bad in ["", "  ", "https://example.com", "turn:", "turn:host name:3478", "stun:x:1"] {
+            XCTAssertNil(Relay(url: bad).address, bad)
+        }
+    }
+
+    func testTheRelayReachesWebRTC() {
+        let plain = StreamEngine.configuration(nil)
+        XCTAssertEqual(plain.iceTransportPolicy, .all)
+        let r = Relay(url: "relay.example.com:3478", user: "me", password: "secret", only: true)
+        let c = StreamEngine.configuration(r)
+        XCTAssertEqual(c.iceServers.count, plain.iceServers.count + 1)
+        XCTAssertEqual(c.iceServers.last?.urlStrings, ["turn:relay.example.com:3478"])
+        XCTAssertEqual(c.iceServers.last?.username, "me")
+        XCTAssertEqual(c.iceTransportPolicy, .relay)
+        // An address WebRTC can't read is left out, and "always" with it, or no stream would connect
+        let bad = StreamEngine.configuration(Relay(url: "not an address", only: true))
+        XCTAssertEqual(bad.iceServers.count, plain.iceServers.count)
+        XCTAssertEqual(bad.iceTransportPolicy, .all)
+        let pc = StreamEngine.factory.peerConnection(with: c, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: nil)
+        XCTAssertNotNil(pc, "WebRTC takes the relay")
+        pc?.close()
+    }
+}
+
+final class ServerInfoTests: XCTestCase {
+    func testRows() {
+        let v = ["virtualserver_maxclients": "32", "virtualserver_uptime": "90000", "virtualserver_created": "1700000000",
+                 "virtualserver_version": "6.0.0-beta3 [Build: 1735000000]", "virtualserver_platform": "Linux", "received_at": "1000000"]
+        let rows = ServerInfo.rows(v, people: 4, channels: 7, pingMs: 25, now: Date(timeIntervalSince1970: 1000 + 3600))
+        let by = Dictionary(uniqueKeysWithValues: rows.map { ($0.0, $0.1) })
+        XCTAssertEqual(by["Users"], "4 of 32")
+        XCTAssertEqual(by["Channels"], "7")
+        XCTAssertEqual(by["Uptime"], "1 d 2 h")
+        XCTAssertEqual(by["Version"], "6.0.0-beta3, Linux")
+        XCTAssertEqual(by["Your ping"], "25 ms")
+        XCTAssertNotNil(by["Created"])
+        XCTAssertEqual(ServerInfo.rows([:], people: 1, channels: 2, pingMs: nil).map { $0.0 }, ["Users", "Channels"])
+    }
+}
+
+final class WhisperAndSpacerTests: XCTestCase {
+    private func session() -> Session {
+        let s = Session()
+        s.debugLoad(["initserver virtualserver_name=Demo aclid=5",
+                     "channellist cid=1 cpid=0 channel_order=0 channel_name=Lobby|cid=2 cpid=0 channel_order=1 channel_name=[cspacer]News",
+                     "notifycliententerview ctid=1 clid=5 client_nickname=Me client_type=0"])
+        return s
+    }
+
+    func testWhisperToAChannel() throws {
+        let s = session()
+        let lobby = try XCTUnwrap(s.channel(1))
+        XCTAssertFalse(s.canWhisper)
+        s.setWhispering(true)
+        XCTAssertFalse(s.whispering, "nobody to whisper to")
+        s.toggleWhisperChannel(lobby)
+        XCTAssertTrue(s.canWhisper)
+        XCTAssertEqual(s.whisperNames, ["# Lobby"])
+        s.setWhispering(true)
+        XCTAssertTrue(s.whispering)
+        s.clearWhisperList()
+        XCTAssertFalse(s.canWhisper)
+        XCTAssertFalse(s.whispering)
+    }
+
+    func testAStrayTapDoesntJoinASpacer() throws {
+        let s = session()
+        let old = s.settings
+        defer { s.settings = old }
+        s.settings.joinSpacers = false
+        let spacer = try XCTUnwrap(s.channel(2))
+        XCTAssertNotNil(spacer.spacer)
+        XCTAssertFalse(s.mayJoin(spacer))
+        s.settings.joinSpacers = true
+        XCTAssertTrue(s.mayJoin(spacer))
+        XCTAssertTrue(s.mayJoin(try XCTUnwrap(s.channel(1))))
+    }
+}

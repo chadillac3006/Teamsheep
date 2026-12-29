@@ -119,7 +119,7 @@ struct WatchView: View {
                             RoundButton(icon: session.inputMuted ? "mic.slash.fill" : "mic.fill", label: "Microphone",
                                         fill: session.inputMuted ? Ts.redButton : Ts.button, tint: session.inputMuted ? .white : Ts.text)
                         }
-                        if !session.whisperList.isEmpty { WhisperButton() }
+                        if session.canWhisper { WhisperButton() }
                         TalkButton()
                     }
                 }

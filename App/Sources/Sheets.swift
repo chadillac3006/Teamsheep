@@ -151,6 +151,7 @@ struct SettingsView: View {
     @State private var keyUsed = false
     @State private var picking = false
     @State private var wallpaper = false
+    @State private var relayPassword = ""
     @State private var wallpaperFailed = false
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
@@ -272,6 +273,7 @@ struct SettingsView: View {
             check("Away", Binding(get: { session.away }, set: { session.setAway($0) }), "Shows you as away to the others.")
             check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone is muted while a phone call has the audio, and back on when it ends.")
             check("Pause streams during calls", $session.settings.pauseStreamsInCalls, "A stream you are watching stops showing and playing while a phone call has the audio, and carries on when it ends.")
+            check("Allow joining spacer channels", $session.settings.joinSpacers, "Tapping a spacer (a divider line or title in the channel list) joins it like any channel. Some servers use one as their AFK channel. Off, spacers can't be joined by a stray tap.")
             check("Keep the screen on", $session.settings.keepScreenOn, "Keeps the screen from locking while you are connected. It always stays on while you share or watch.")
             about
         }
@@ -440,6 +442,35 @@ struct SettingsView: View {
         }
     }
 
+    private var relaySection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            heading("Video connection")
+            Text("Streams go straight between you and the other end. Behind some networks they need a relay (a TURN server): enter one here if you have it.")
+                .font(.ts(13)).foregroundColor(Ts.muted)
+            relayField("Relay (turn:host:port)", $session.settings.relayUrl)
+            if !session.settings.relayUrl.trimmingCharacters(in: .whitespaces).isEmpty {
+                if Relay(url: session.settings.relayUrl).address == nil {
+                    Text("That isn't a relay's address, so it isn't used.").font(.ts(13)).foregroundColor(Ts.redText)
+                }
+                relayField("Relay username", $session.settings.relayUser)
+                SecureField("", text: $relayPassword)
+                    .foregroundColor(Ts.typed)
+                    .placeholder(when: relayPassword.isEmpty) { Text("Relay password").foregroundColor(Ts.placeholder) }
+                    .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+                    .onChange(of: relayPassword) { RecentServers.setPassword($0.isEmpty ? nil : $0, for: Session.relayPasswordKey); session.applyRelay() }
+                check("Always through the relay", $session.settings.relayOnly, "Streams don't try to go straight to the other end first.")
+            }
+        }
+        .onAppear { relayPassword = RecentServers.password(for: Session.relayPasswordKey) }
+    }
+
+    private func relayField(_ hint: String, _ text: Binding<String>) -> some View {
+        TextField("", text: text)
+            .foregroundColor(Ts.typed).autocapitalization(.none).disableAutocorrection(true).keyboardType(.URL)
+            .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
+            .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+    }
+
     /// A row of choices, one of them on.
     private func choices(_ titles: [String], selected: Int, _ pick: @escaping (Int) -> Void) -> some View {
         HStack(spacing: 4) {
@@ -498,6 +529,7 @@ struct SettingsView: View {
                     .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
             }
             .buttonStyle(.plain)
+            relaySection
             heading("Debug log")
             Text("What the app did, for a bug report. Servers, people, channels and messages are left out. It also keeps the run before, so after a crash open this again.")
                 .font(.ts(13)).foregroundColor(Ts.muted)

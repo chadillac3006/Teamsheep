@@ -193,14 +193,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         shareCapturer = capturer
         shareTrack = shareFactory.videoTrack(with: source, trackId: "share")
         if withSound {
-            // The phone's own sound is music and games, not a voice: WebRTC's echo, noise and gain processing would spoil it
-            let off = ["false"]
-            var c = [String: String]()
-            for k in ["googEchoCancellation", "googAutoGainControl", "googNoiseSuppression", "googHighpassFilter",
-                      "echoCancellation", "autoGainControl", "noiseSuppression"] { c[k] = off[0] }
-            let src = shareFactory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: c))
-            shareSound = shareFactory.audioTrack(with: src, trackId: "shareaudio")
-            StreamEngine.audioDevice.feed.clear()
+            makeShareSound()
             receiver.onAudio = { samples, rate in StreamEngine.audioDevice.feed.push(samples, rate: rate) }
         }
         if listen {
@@ -247,13 +240,32 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         }
     }
 
+    /// Asks for the microphone's sound (true) for a camera stream, or lets go of it.
+    var onWantsMicrophone: ((Bool) -> Void)?
+
+    /// The sound line of a share, fed through `audioDevice`.
+    private func makeShareSound() {
+        // The sound is ready as it is: WebRTC's echo, noise and gain processing would spoil it
+        var c = [String: String]()
+        for k in ["googEchoCancellation", "googAutoGainControl", "googNoiseSuppression", "googHighpassFilter",
+                  "echoCancellation", "autoGainControl", "noiseSuppression"] { c[k] = "false" }
+        let src = shareFactory.audioSource(with: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: c))
+        shareSound = shareFactory.audioTrack(with: src, trackId: "shareaudio")
+        StreamEngine.audioDevice.feed.clear()
+    }
+
     private func startCamera(name: String, front: Bool) {
         guard !sharing else { return }
         shareName = name
         shareKind = .camera
-        let source = StreamEngine.factory.videoSource()
+        shareFactory = options.cameraSound ? StreamEngine.shareFactory : StreamEngine.factory
+        let source = shareFactory.videoSource()
         shareSource = source
-        shareTrack = StreamEngine.factory.videoTrack(with: source, trackId: "share")
+        shareTrack = shareFactory.videoTrack(with: source, trackId: "share")
+        if options.cameraSound {
+            makeShareSound()
+            onWantsMicrophone?(true)
+        }
         let cap = RTCCameraVideoCapturer(delegate: source)
         shareCapturer = cap
         cameraCapturer = cap
@@ -412,6 +424,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cameraOn = false
         shareTrack = nil; shareSource = nil; shareCapturer = nil
         shareSound = nil
+        onWantsMicrophone?(false)
         shareFactory = StreamEngine.factory
         sharing = false
         shareLive = false
@@ -420,10 +433,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 
     private func addViewer(_ clid: Int) {
         guard let id = shareId, viewers[clid] == nil, let track = shareTrack else { return }
-        let config = RTCConfiguration()
-        config.iceServers = Streams.stun.map { RTCIceServer(urlStrings: [$0]) }
-        config.sdpSemantics = .unifiedPlan
-        config.continualGatheringPolicy = .gatherContinually
+        let config = StreamEngine.configuration(relay)
         let delegate = ViewerDelegate(self, clid)
         guard let pc = shareFactory.peerConnection(with: config, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: delegate) else { return }
         let v = Viewer(id: clid, pc: pc)
@@ -681,11 +691,23 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         }
     }
 
-    private func makeConnection(_ w: Watch) -> RTCPeerConnection? {
+    /// The person's own relay for networks that direct connections don't get through (nil: none).
+    var relay: Relay?
+
+    static func configuration(_ relay: Relay?) -> RTCConfiguration {
         let config = RTCConfiguration()
         config.iceServers = Streams.stun.map { RTCIceServer(urlStrings: [$0]) }
+        if let r = relay, let url = r.address {
+            config.iceServers.append(RTCIceServer(urlStrings: [url], username: r.user, credential: r.password))
+            if r.only { config.iceTransportPolicy = .relay }
+        }
         config.sdpSemantics = .unifiedPlan
         config.continualGatheringPolicy = .gatherContinually
+        return config
+    }
+
+    private func makeConnection(_ w: Watch) -> RTCPeerConnection? {
+        let config = StreamEngine.configuration(relay)
         let pc = StreamEngine.factory.peerConnection(with: config, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: self)
         w.pc = pc
         return pc
@@ -796,12 +818,34 @@ final class ViewerDelegate: NSObject, RTCPeerConnectionDelegate {
 
 
 /// How a share is sent (the PC app's Go Live settings). Kept on the phone.
+/// A TURN server for streams (Settings, Advanced).
+struct Relay: Equatable {
+    var url: String
+    var user = ""
+    var password = ""
+    var only = false       // streams only through the relay
+
+    /// The address as WebRTC takes it ("turn:" put in front when it's missing); nil when it can't be one, as WebRTC
+    /// refuses to connect at all with an address it can't read.
+    var address: String? {
+        var a = url.trimmingCharacters(in: .whitespacesAndNewlines)
+        if a.isEmpty { return nil }
+        let lower = a.lowercased()
+        if lower.hasPrefix("turn:") { a = "turn:" + a.dropFirst(5) }
+        else if lower.hasPrefix("turns:") { a = "turns:" + a.dropFirst(6) }
+        else { a = "turn:" + a }
+        let shape = #"^turns?:(\[[0-9A-Fa-f:.]+\]|[A-Za-z0-9._-]+)(:[0-9]{1,5})?(\?transport=(udp|tcp))?$"#
+        return a.range(of: shape, options: .regularExpression) == nil ? nil : a
+    }
+}
+
 struct ShareOptions: Codable, Equatable {
     var height = 720            // 0 = as captured
     var fps = 30
     var bitrateKbps = 4000
     var viewerLimit = 0         // 0 = no limit
     var shareAudio = true       // screen shares carry the phone's sound
+    var cameraSound = false     // camera shares carry what the microphone hears
 
     init() {}
     init(from decoder: Decoder) throws {
@@ -812,6 +856,7 @@ struct ShareOptions: Codable, Equatable {
         bitrateKbps = try c.decodeIfPresent(Int.self, forKey: .bitrateKbps) ?? d.bitrateKbps
         viewerLimit = try c.decodeIfPresent(Int.self, forKey: .viewerLimit) ?? d.viewerLimit
         shareAudio = try c.decodeIfPresent(Bool.self, forKey: .shareAudio) ?? d.shareAudio
+        cameraSound = try c.decodeIfPresent(Bool.self, forKey: .cameraSound) ?? d.cameraSound
     }
 
     static let heights = [480, 720, 1080, 1440, 0]

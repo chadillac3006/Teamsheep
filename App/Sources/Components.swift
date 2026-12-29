@@ -123,7 +123,7 @@ struct ControlsBar: View {
                     }
                 }
                 Spacer()
-                if !session.whisperList.isEmpty { WhisperButton(); Spacer() }
+                if session.canWhisper { WhisperButton(); Spacer() }
                 TalkButton()
                 Spacer()
             }
@@ -133,7 +133,7 @@ struct ControlsBar: View {
             .sheet(item: $sheet) { what in
                 ShareSheet(what: what, options: $streams.options) { w, front in start(w, front: front) }
             }
-            if !session.whisperList.isEmpty {
+            if session.canWhisper {
                 HStack(spacing: 8) {
                     Image(systemName: "ear.fill").foregroundColor(Ts.whisper)
                     Text("Whisper: " + session.whisperNames.joined(separator: ", ")).font(.ts(13, weight: .semibold)).foregroundColor(Ts.whisper).lineLimit(1)

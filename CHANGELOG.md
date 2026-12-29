@@ -4,6 +4,14 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test34
+- New: a camera stream can carry your microphone ("Stream sound" when you share the camera, off at first). It goes quiet while you are muted and while you talk in the channel, so nobody hears you twice.
+- New: your own relay (TURN server) for streams, in Settings, Advanced, Video connection, for networks where a stream won't connect directly. An address that can't be a relay is left out. The password is kept in the Keychain.
+- New: whisper to a whole channel: hold a channel, "Whisper to channel".
+- New: server info: tap the server's name for its users, channels, uptime, version, your ping and its welcome message.
+- Changed: a stray tap on a spacer (a line or title in the channel list) no longer joins it. Settings, General, "Allow joining spacer channels" turns that back on for servers that use one as a channel.
+- Tested in CI: when the microphone goes to the stream and when to the channel, that WebRTC takes the relay, the server info lines, channel whispering's list, and spacers. Device-only: the camera with sound, a stream through a real relay, and whispering to a channel on a real server.
+
 ## v0.3.0-test33
 - New: PocketTS's own notification sounds in place of the beeps: low, soft tones. All 25 events PocketTS has a tone for are in, plus reconnected, private message and whisper on and off. The new ones: connection lost, kicked from the channel or the server, banned, someone moved you, message sent, and separate events for people who connect, disconnect, lose the connection, or are kicked or banned.
 - New: each sound can be switched off by itself (Settings, Playback), with a button to hear it.

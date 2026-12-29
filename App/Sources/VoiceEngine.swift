@@ -324,28 +324,17 @@ final class VoiceEngine {
         case .voice: on = allowed && (held || now.timeIntervalSince(lastLoud) < tailSeconds)
         }
         let gain = micGain
+        let toStream = allowed ? _onMicrophone : nil
         lock.unlock()
         if !on {
             if wasTransmitting { wasTransmitting = false; pending.removeAll(); cleaned = 0; onStopped?() }
+            // Not talking in the channel: a camera stream with sound hears the microphone instead (never both)
+            if let toStream = toStream, let heard = samples(of: buffer, gain: gain) { toStream(heard) }
             return
         }
         wasTransmitting = true
-        guard let conv = converter, let encoder = encoder else { return }
-        let ratio = format.sampleRate / buffer.format.sampleRate
-        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 64
-        guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return }
-        var given = false
-        var error: NSError?
-        conv.convert(to: out, error: &error) { _, status in
-            if given { status.pointee = .noDataNow; return nil }
-            given = true
-            status.pointee = .haveData
-            return buffer
-        }
-        guard error == nil, let ch = out.floatChannelData?[0] else { return }
-        for i in 0..<Int(out.frameLength) {
-            pending.append(Int16(max(-1, min(1, ch[i] * gain)) * 32767))
-        }
+        guard let encoder = encoder, let fresh = samples(of: buffer, gain: gain) else { return }
+        pending.append(contentsOf: fresh)
         // The AI noise removal works through what has come in, 10 ms at a time, before it is encoded
         lock.lock(); let remover = denoiser; lock.unlock()
         if let remover = remover {
@@ -360,6 +349,35 @@ final class VoiceEngine {
             cleaned -= Opus.frameSamples
             if let packet = try? encoder.encode(frame), !packet.isEmpty { onFrame?(packet) }
         }
+    }
+
+    private var _onMicrophone: (([Int16]) -> Void)?
+    /// What the microphone hears (48 kHz) while it is on but we aren't talking in the channel, for a camera stream with
+    /// sound. Called on the audio thread.
+    var onMicrophone: (([Int16]) -> Void)? {
+        get { lock.lock(); defer { lock.unlock() }; return _onMicrophone }
+        set { lock.lock(); _onMicrophone = newValue; lock.unlock() }
+    }
+
+    /// A microphone buffer as 48 kHz samples, [gain] times as loud.
+    private func samples(of buffer: AVAudioPCMBuffer, gain: Float) -> [Int16]? {
+        guard let conv = converter else { return nil }
+        let ratio = format.sampleRate / buffer.format.sampleRate
+        let capacity = AVAudioFrameCount(Double(buffer.frameLength) * ratio) + 64
+        guard let out = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: capacity) else { return nil }
+        var given = false
+        var error: NSError?
+        conv.convert(to: out, error: &error) { _, status in
+            if given { status.pointee = .noDataNow; return nil }
+            given = true
+            status.pointee = .haveData
+            return buffer
+        }
+        guard error == nil, let ch = out.floatChannelData?[0] else { return nil }
+        var result = [Int16]()
+        result.reserveCapacity(Int(out.frameLength))
+        for i in 0..<Int(out.frameLength) { result.append(Int16(max(-1, min(1, ch[i] * gain)) * 32767)) }
+        return result
     }
 
     // MARK: Other people

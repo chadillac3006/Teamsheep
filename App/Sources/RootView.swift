@@ -271,6 +271,7 @@ struct ServerView: View {
     @EnvironmentObject var session: Session
     @ObservedObject var streams: StreamEngine   // a stream's box comes and goes with it
     @State private var fullStream = false
+    @State private var serverInfo = false
     @State private var chat = false
     @State private var message = ""
     @State private var settings = false
@@ -323,6 +324,7 @@ struct ServerView: View {
         .onChange(of: streams.watching) { id in if id == 0 { fullStream = false } }
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
         .sheet(isPresented: $files) { FileBrowserView().environmentObject(session) }
+        .sheet(isPresented: $serverInfo) { ServerInfoSheet().environmentObject(session) }
         .sheet(item: $info) { ch in ChannelInfoSheet(channelId: ch.id).environmentObject(session) }
         .sheet(item: $editing) { t in ChannelEditSheet(target: t).environmentObject(session) }
         .sheet(item: $askPassword) { ch in ChannelPasswordSheet(channel: ch).environmentObject(session) }
@@ -373,9 +375,15 @@ struct ServerView: View {
 
     private var channelPanel: some View {
         Panel(header: {
-            Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.ts(16))
-            Text(session.serverName.isEmpty ? "Server" : session.serverName)
-                .font(.ts(16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
+            Button(action: { serverInfo = true }) {
+                HStack {
+                    Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.ts(16))
+                    Text(session.serverName.isEmpty ? "Server" : session.serverName)
+                        .font(.ts(16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint("Server info")
             Spacer()
             if let line = LineQuality.text(pingMs: session.pingMs, lossPercent: session.lossPercent) {
                 Text(line).font(.ts(11, weight: .semibold)).foregroundColor(LineQuality.color(pingMs: session.pingMs, lossPercent: session.lossPercent)).lineLimit(1)
@@ -487,7 +495,12 @@ struct ChannelBox: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
-            if ch.spacer == nil { Button(action: { onInfo(ch) }) { Label("Channel info", systemImage: "info.circle") } }
+            if ch.spacer == nil {
+                Button(action: { onInfo(ch) }) { Label("Channel info", systemImage: "info.circle") }
+                Button(action: { session.toggleWhisperChannel(ch) }) {
+                    Label(session.whisperChannels.contains(ch.id) ? "Stop whispering to channel" : "Whisper to channel", systemImage: "ear")
+                }
+            }
             if session.settings.adminTools {
                 Button(action: { onEdit(ch) }) { Label("Edit the channel", systemImage: "pencil") }
                 Button(action: { onNew(EditTarget(channel: nil, parent: ch.parent, after: ch.id)) }) { Label("New channel below", systemImage: "plus.rectangle.on.rectangle") }

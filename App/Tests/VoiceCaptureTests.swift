@@ -74,4 +74,32 @@ final class VoiceCaptureTests: XCTestCase {
         buf.frameLength = 960
         for _ in 0..<10 { engine.captured(buf) }
     }
+
+    /// A camera stream with sound hears the microphone only while we aren't talking in the channel and it isn't muted.
+    func testTheMicrophoneGoesToTheStreamOrTheChannelNeverBoth() throws {
+        let engine = VoiceEngine()
+        let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: 48000, channels: 1, interleaved: false)!
+        try engine.configureCapture(inputFormat: format)
+        engine.configure(activation: .push, threshold: 0.01, tailMs: 0, micGain: 1)
+        var toStream = 0, toChannel = 0
+        engine.onMicrophone = { toStream += $0.count }
+        engine.onFrame = { _ in toChannel += 1 }
+        let buf = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 960)!
+        buf.frameLength = 960
+        for i in 0..<960 { buf.floatChannelData![0][i] = 0.3 }
+        func hear() { for _ in 0..<10 { engine.captured(buf) } }
+
+        engine.setGate(allowed: true, held: false)
+        hear()
+        XCTAssertGreaterThan(toStream, 8000)
+        XCTAssertEqual(toChannel, 0)
+        let before = toStream
+        engine.setGate(allowed: true, held: true)
+        hear()
+        XCTAssertEqual(toStream, before)
+        XCTAssertGreaterThan(toChannel, 5)
+        engine.setGate(allowed: false, held: false)
+        hear()
+        XCTAssertEqual(toStream, before, "muted: the stream hears nothing")
+    }
 }
