@@ -1,5 +1,6 @@
 import XCTest
 import AVFoundation
+import WebRTC
 import TSProto
 @testable import Teamsheep
 
