@@ -630,15 +630,23 @@ struct ChatPane: View {
     @EnvironmentObject var session: Session
     @Binding var message: String
     @State private var photos = false
+    @State private var camera = false
+    @State private var askWhere = false
     @State private var viewing: Pictures.ChannelPicture?
 
     var body: some View {
         content
             .sheet(isPresented: $photos) { PhotoPicker { session.sendPictures($0, text: message); if !$0.isEmpty { message = "" } } }
+            .background(Color.clear.fullScreenCover(isPresented: $camera) {
+                PhotoTaker { session.sendPictures([$0], text: message); message = "" }.ignoresSafeArea()
+            })
             .fullScreenCover(item: $viewing) { p in
                 PictureViewer(file: .picture(p)) { viewing = nil }
             }
     }
+
+    /// Not while the camera is shared: only one can have it.
+    private var canTakePhoto: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) && !session.streams.cameraOn }
 
     private var content: some View {
         Panel(header: { tabs }) {
@@ -659,7 +667,7 @@ struct ChatPane: View {
                 }
                 HStack(spacing: 8) {
                     if session.conversation == nil {
-                        Button(action: { photos = true }) {
+                        Button(action: { if canTakePhoto { askWhere = true } else { photos = true } }) {
                             Group {
                                 if session.sendingPicture { ProgressView().tint(Ts.text) } else { Image(systemName: "photo").foregroundColor(Ts.text) }
                             }
@@ -667,6 +675,10 @@ struct ChatPane: View {
                         }
                         .disabled(session.sendingPicture)
                         .accessibilityLabel("Send a picture")
+                        .confirmationDialog("Send a picture", isPresented: $askWhere) {
+                            Button("Take a photo") { camera = true }
+                            Button("Choose pictures") { photos = true }
+                        }
                     }
                     TextField("", text: $message, onCommit: send)
                         .foregroundColor(Ts.typed)
@@ -781,6 +793,7 @@ struct FavouriteSheet: View {
     @State private var name = ""
     @State private var nickname = ""
     @State private var auto = false
+    @State private var filePort = ""
     private let identities = IdentityBook.shared.entries
 
     var body: some View {
@@ -796,6 +809,7 @@ struct FavouriteSheet: View {
                         RecentServers.update(address: server.address, folder: folder, channel: channel,
                                              channelPassword: channelPassword.isEmpty && hadPassword ? nil : channelPassword,
                                              identity: identity, name: name, nickname: nickname, auto: auto)
+                        RecentServers.setFilePort(filePort, for: server.address)
                         presentation.wrappedValue.dismiss()
                     }.font(.ts(17, weight: .semibold)).foregroundColor(Ts.accent)
                 }
@@ -820,6 +834,9 @@ struct FavouriteSheet: View {
                             .font(.ts(12)).foregroundColor(Ts.muted)
                         Text("After connecting, Teamsheep joins this channel as soon as the server lists it. Leave it empty to stay in the server's default channel.")
                             .font(.ts(12)).foregroundColor(Ts.muted)
+                        label("FILE TRANSFER PORT"); field("The server's own (usually 30033)", $filePort)
+                        Text("Only if the server's pictures and avatars don't load: its file transfer is on another port.")
+                            .font(.ts(12)).foregroundColor(Ts.muted)
                     }
                     .padding(16)
                 }
@@ -828,7 +845,7 @@ struct FavouriteSheet: View {
         .tsScheme()
         .onAppear {
             folder = server.folder; channel = server.channel; identity = server.identity
-            name = server.name; nickname = server.nickname; auto = server.auto
+            name = server.name; nickname = server.nickname; auto = server.auto; filePort = server.filePort.map { String($0) } ?? ""
             hadPassword = !RecentServers.password(for: RecentServers.favouriteChannelKey(server.address)).isEmpty
         }
     }

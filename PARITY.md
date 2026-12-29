@@ -40,7 +40,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Server nicknames (1.4) | done | |
 | Security level raising (1.2) | done | test20 |
 | Hardware talk button (1.10) | n/a | iOS gives apps no volume-button press events while held; the on-screen talk button stays |
-| Light theme, size, background picture (1.11) | partial | test32; choosing which part of the picture shows is todo |
+| Light theme, size, background picture (1.11) | done | test32; test38: choosing which part shows |
 | Search people and channels (1.11) | done | test18 |
 | Debug log for bug reports (1.6) | done | test18, with the run before |
 | Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; test28: connection card for other people and our report to the server (unverified on a TS6 server) |
@@ -50,7 +50,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Locking which way up the camera picture is (1.6) | done | test35; device-only |
 | Relay (TURN) server for streams | done | test34; not tried with a real relay |
 | Whisper to a whole channel (1.5) | done | test34 |
-| Server info window (1.5) | done | test34; without the server's banner picture |
+| Server info window (1.5) | done | test34, banner test38 |
 | Joining spacer channels (setting) | done | test34 |
 | Layout for a phone held sideways (1.10) | done | test35 |
 | Save and share a chat picture (1.1) | done | test35 |
@@ -58,10 +58,10 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Chat history, kept encrypted | done | test37 |
 | Favourite's own name, nickname, connecting when the app opens | done | test37 |
 | Telling when a newer version is out | done | test37 |
-| A favourite's own file transfer port | todo | |
-| Several pictures at once, taking a photo in the chat (1.1) | partial | up to five from the photos; taking one is todo |
+| A favourite's own file transfer port | done | test38 |
+| Several pictures at once, taking a photo in the chat (1.1) | done | test38; up to five at once |
 | Both cameras at once, ring light (1.6) | todo | |
-| Headset button as push-to-talk | todo | |
-| The server's banner picture | todo | |
+| Headset button as push-to-talk | done | test38; device-only |
+| The server's banner picture | done | test38 |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |
 | Android 10/11 and headset crash fixes (1.9.1, 1.11.1) | n/a | Android-only; the iPhone audio code has its own recovery tests |

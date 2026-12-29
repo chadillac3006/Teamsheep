@@ -100,3 +100,30 @@ struct PhotoPicker: UIViewControllerRepresentable {
         }
     }
 }
+
+
+/// Takes one photo with the phone's camera for the chat.
+struct PhotoTaker: UIViewControllerRepresentable {
+    let taken: (Data) -> Void
+    @Environment(\.presentationMode) private var presentation
+
+    func makeUIViewController(context: Context) -> UIImagePickerController {
+        let vc = UIImagePickerController()
+        vc.sourceType = UIImagePickerController.isSourceTypeAvailable(.camera) ? .camera : .photoLibrary
+        vc.delegate = context.coordinator
+        return vc
+    }
+
+    func updateUIViewController(_ vc: UIImagePickerController, context: Context) {}
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    final class Coordinator: NSObject, UIImagePickerControllerDelegate, UINavigationControllerDelegate {
+        let parent: PhotoTaker
+        init(_ p: PhotoTaker) { parent = p }
+        func imagePickerController(_ picker: UIImagePickerController, didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]) {
+            if let image = info[.originalImage] as? UIImage, let jpeg = PhotoPicker.chatJPEG(image) { parent.taken(jpeg) }
+            parent.presentation.wrappedValue.dismiss()
+        }
+        func imagePickerControllerDidCancel(_ picker: UIImagePickerController) { parent.presentation.wrappedValue.dismiss() }
+    }
+}

@@ -1108,3 +1108,83 @@ final class FavouriteNameTests: XCTestCase {
         XCTAssertEqual(a?.title, "Friends", "connecting keeps its name")
     }
 }
+
+
+final class PlacePictureTests: XCTestCase {
+    /// Red on the left half, blue on the right.
+    private func picture() -> UIImage {
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: CGSize(width: 400, height: 200), format: format).image { c in
+            UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 200, height: 200))
+            UIColor.blue.setFill(); c.fill(CGRect(x: 200, y: 0, width: 200, height: 200))
+        }
+    }
+
+    private func colour(_ image: UIImage) -> (r: Int, b: Int) {
+        var px = [UInt8](repeating: 0, count: 4)
+        let ctx = CGContext(data: &px, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4, space: CGColorSpaceCreateDeviceRGB(),
+                            bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+        ctx?.draw(image.cgImage!, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return (Int(px[0]), Int(px[2]))
+    }
+
+    func testTheMiddleFirstThenWhereItIsDragged() {
+        let s = CropScroll()
+        s.frame = CGRect(x: 0, y: 0, width: 100, height: 200)
+        s.show(picture())
+        s.layoutIfNeeded()
+        XCTAssertEqual(s.part.width, 0.25, accuracy: 0.01)
+        XCTAssertEqual(s.part.height, 1, accuracy: 0.01)
+        XCTAssertEqual(s.part.minX, 0.375, accuracy: 0.01)
+        s.contentOffset = CGPoint(x: 0, y: 0)
+        let left = PlacePictureView.cut(picture(), s.part)
+        XCTAssertEqual(left.size.width, 100, accuracy: 1)
+        XCTAssertEqual(left.size.height, 200, accuracy: 1)
+        XCTAssertGreaterThan(colour(left).r, 200)
+        XCTAssertLessThan(colour(left).b, 60)
+        s.contentOffset = CGPoint(x: 300, y: 0)
+        let right = PlacePictureView.cut(picture(), s.part)
+        XCTAssertGreaterThan(colour(right).b, 200)
+        XCTAssertLessThan(colour(right).r, 60)
+    }
+}
+
+final class HeadsetBannerPortTests: XCTestCase {
+    func testTheHeadsetButtonIsTakenOnlyWhenWanted() {
+        XCTAssertTrue(HeadsetButton.wanted(setting: true, activation: .push, connected: true))
+        XCTAssertFalse(HeadsetButton.wanted(setting: true, activation: .voice, connected: true))
+        XCTAssertFalse(HeadsetButton.wanted(setting: true, activation: .push, connected: false))
+        XCTAssertFalse(HeadsetButton.wanted(setting: false, activation: .push, connected: true))
+        let b = HeadsetButton()
+        b.set(true)
+        XCTAssertTrue(b.isOn)
+        b.set(true)
+        b.set(false)
+        XCTAssertFalse(b.isOn)
+    }
+
+    func testBanners() {
+        let web = ServerBanner.from(["virtualserver_hostbanner_gfx_url": "https://example.com/b.png", "virtualserver_hostbanner_url": "https://example.com"])
+        XCTAssertEqual(web?.source, .web(URL(string: "https://example.com/b.png")!))
+        XCTAssertEqual(web?.link, URL(string: "https://example.com"))
+        XCTAssertNil(ServerBanner.from(["virtualserver_hostbanner_gfx_url": "http://example.com/b.png"]), "not over plain http")
+        XCTAssertNil(ServerBanner.from(["virtualserver_hostbanner_gfx_url": ""]))
+        XCTAssertNil(ServerBanner.from([:]))
+        let own = ServerBanner.from(["virtualserver_hostbanner_gfx_url": "ts3image://banner.png?channel=3&path=/"])
+        guard case .file(let p)? = own?.source else { return XCTFail("a picture in the server's own files") }
+        XCTAssertEqual(p.cid, 3)
+    }
+
+    func testFilePort() {
+        let d = UserDefaults(suiteName: "port-\(UUID().uuidString)")!
+        RecentServers.remember(RecentServer(address: "a.example", nickname: "Me"), in: d)
+        XCTAssertNil(RecentServers.filePort(for: "a.example", in: d))
+        RecentServers.setFilePort(" 30034 ", for: "a.example", in: d)
+        XCTAssertEqual(RecentServers.filePort(for: "A.example", in: d), 30034)
+        RecentServers.remember(RecentServer(address: "a.example", nickname: "Me"), in: d)
+        XCTAssertEqual(RecentServers.filePort(for: "a.example", in: d), 30034)
+        RecentServers.setFilePort("70000", for: "a.example", in: d)
+        XCTAssertNil(RecentServers.filePort(for: "a.example", in: d))
+    }
+}

@@ -8,7 +8,7 @@ import TSProto
 final class Session: ObservableObject {
     enum Phase { case idle, connecting, connected }
 
-    @Published var phase = Phase.idle { didSet { if phase != oldValue { DebugLog.shared.add("Connection: \(phase)") } } }
+    @Published var phase = Phase.idle { didSet { if phase != oldValue { DebugLog.shared.add("Connection: \(phase)"); updateHeadsetButton() } } }
     @Published var status = ""
     @Published var serverName = ""
     @Published var tree: [ServerModel.Node] = []
@@ -129,7 +129,7 @@ final class Session: ObservableObject {
                     let c = TsClient(listener: l, log: { DebugLog.shared.add($0) })
                     self.client = c
                     self.streams.send = { [weak c] cmd in c?.sendCommand(cmd) }
-                    let ft = FileTransfer(host: c)
+                    let ft = FileTransfer(host: c, portOverride: RecentServers.filePort(for: t.address))
                     self.files = ft
                     ServerImages.shared.use(ft, server: t.address)
                     c.connect(TsClient.Options(host: found.host, port: found.port, identity: identity, nickname: t.nickname, serverPassword: t.password))
@@ -529,6 +529,7 @@ final class Session: ObservableObject {
     var serverInfo: [(String, String)] { ServerInfo.rows(model.serverVars, people: model.clients.values.filter { $0.type == 0 }.count,
                                                                   channels: model.channels.count, pingMs: pingMs) }
     var welcomeMessage: String { model.welcomeMessage }
+    var serverBanner: ServerBanner? { ServerBanner.from(model.serverVars) }
 
     func canTalk(_ c: ServerModel.Client) -> Bool { model.canTalk(c) }
 
@@ -561,7 +562,21 @@ final class Session: ObservableObject {
         applyLook()
     }
 
+    private let headset = HeadsetButton()
+
+    private func updateHeadsetButton() {
+        headset.onPress = { [weak self] in
+            guard let self = self, self.phase == .connected else { return }
+            self.setPushing(!self.pushing)
+            self.sound(self.pushing ? .micUnmuted : .micMuted)   // the phone is likely in a pocket: say which it is now
+        }
+        let was = headset.isOn
+        headset.set(HeadsetButton.wanted(setting: settings.headsetPtt, activation: settings.activation, connected: phase == .connected))
+        if was, !headset.isOn, pushing { setPushing(false) }
+    }
+
     func applyVoiceSettings() {
+        updateHeadsetButton()
         SoundPlayer.shared.usePack(settings.soundPack)
         applyRelay()
         voice.configure(activation: settings.activation, threshold: settings.threshold, tailMs: settings.tailMs, micGain: settings.micVolume)

@@ -52,9 +52,9 @@ struct Backdrop: View {
     }
 }
 
-/// Picks one photo for the background and hands it back as a JPEG (nil: it couldn't be read).
+/// Picks one photo for the background (nil: it couldn't be read).
 struct WallpaperPicker: UIViewControllerRepresentable {
-    let picked: (Data?) -> Void
+    let picked: (UIImage?) -> Void
     @Environment(\.presentationMode) private var presentation
 
     func makeUIViewController(context: Context) -> PHPickerViewController {
@@ -77,8 +77,8 @@ struct WallpaperPicker: UIViewControllerRepresentable {
             guard let item = results.first?.itemProvider else { return }   // cancelled
             guard item.canLoadObject(ofClass: UIImage.self) else { parent.picked(nil); return }
             item.loadObject(ofClass: UIImage.self) { image, _ in
-                let data = (image as? UIImage).flatMap { PhotoPicker.chatJPEG($0, longSide: 2600) }
-                DispatchQueue.main.async { self.parent.picked(data) }
+                // Once this window is gone: iOS drops a new one that opens while another is closing
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { self.parent.picked(image as? UIImage) }
             }
         }
     }

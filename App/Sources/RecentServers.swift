@@ -11,6 +11,7 @@ struct RecentServer: Codable, Equatable, Identifiable {
     var identity = ""    // the identity to connect with (an IdentityBook id); "" = whichever one is active
     var name = ""        // what the lists call it ("" = its address)
     var auto = false     // connects when the app opens (one at most)
+    var filePort: Int?   // the server's file transfer port, when it isn't the one the server tells
     var id: String { address }
     var title: String { name.isEmpty ? address : name }
 
@@ -29,6 +30,7 @@ struct RecentServer: Codable, Equatable, Identifiable {
         identity = try c.decodeIfPresent(String.self, forKey: .identity) ?? ""
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
         auto = try c.decodeIfPresent(Bool.self, forKey: .auto) ?? false
+        filePort = try c.decodeIfPresent(Int.self, forKey: .filePort)
     }
 }
 
@@ -68,7 +70,7 @@ enum RecentServers {
         var entry = s
         if let before = old.first(where: { $0.address.lowercased() == s.address.lowercased() }) {
             entry.folder = before.folder; entry.channel = before.channel; entry.identity = before.identity
-            entry.name = before.name; entry.auto = before.auto
+            entry.name = before.name; entry.auto = before.auto; entry.filePort = before.filePort
         }
         var list = old.filter { $0.address.lowercased() != s.address.lowercased() }
         list.insert(entry, at: 0)
@@ -96,6 +98,18 @@ enum RecentServers {
     /// The identity a server is set to connect with ("" = the active one).
     static func identity(for address: String, in defaults: UserDefaults = .standard) -> String {
         load(defaults).first { $0.address.lowercased() == address.lowercased() }?.identity ?? ""
+    }
+
+    /// A server's own file transfer port ([text]: what was typed; anything but a port means the server's).
+    static func setFilePort(_ text: String, for address: String, in defaults: UserDefaults = .standard) {
+        var list = load(defaults)
+        guard let i = list.firstIndex(where: { $0.address == address }) else { return }
+        list[i].filePort = Int(text.trimmingCharacters(in: .whitespaces)).flatMap { (1...65535).contains($0) ? $0 : nil }
+        save(list, defaults)
+    }
+
+    static func filePort(for address: String, in defaults: UserDefaults = .standard) -> Int? {
+        load(defaults).first { $0.address.lowercased() == address.lowercased() }?.filePort
     }
 
     static func favouriteChannelKey(_ address: String) -> String { address + "#favourite-channel" }

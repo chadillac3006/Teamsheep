@@ -1,4 +1,5 @@
 import SwiftUI
+import TSProto
 
 /// The lines of the server info window, from what the server says about itself.
 enum ServerInfo {
@@ -50,6 +51,7 @@ struct ServerInfoSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(session.serverName).font(.ts(22, weight: .bold)).foregroundColor(Ts.bright)
+                        if let banner = session.serverBanner { BannerView(banner: banner) }
                         ForEach(session.serverInfo, id: \.0) { k, v in
                             HStack(alignment: .top) {
                                 Text(k).font(.ts(14)).foregroundColor(Ts.muted).frame(width: Ts.size(100), alignment: .leading)
@@ -71,5 +73,41 @@ struct ServerInfoSheet: View {
             }
         }
         .tsScheme()
+    }
+}
+
+/// The server's banner: a web address, or a picture among the server's own files. Only over https.
+struct ServerBanner: Equatable {
+    enum Source: Equatable { case web(URL), file(Pictures.ChannelPicture) }
+    let source: Source
+    let link: URL?
+
+    static func from(_ v: [String: String]) -> ServerBanner? {
+        func secure(_ key: String) -> URL? {
+            let t = (v[key] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            return t.lowercased().hasPrefix("https://") ? URL(string: t) : nil
+        }
+        let link = secure("virtualserver_hostbanner_url")
+        if let web = secure("virtualserver_hostbanner_gfx_url") { return ServerBanner(source: .web(web), link: link) }
+        let own = (v["virtualserver_hostbanner_gfx_url"] ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if own.lowercased().hasPrefix("ts3image://"), let p = Pictures.channelPictures("[img]\(own)[/img]").pictures.first { return ServerBanner(source: .file(p), link: link) }
+        return nil
+    }
+}
+
+struct BannerView: View {
+    let banner: ServerBanner
+
+    var body: some View {
+        picture.frame(maxWidth: .infinity).frame(maxHeight: 200).clipShape(RoundedRectangle(cornerRadius: 10))
+            .onTapGesture { if let l = banner.link { UIApplication.shared.open(l) } }
+            .accessibilityLabel("The server's banner")
+    }
+
+    @ViewBuilder private var picture: some View {
+        switch banner.source {
+        case .web(let url): AsyncImage(url: url) { $0.resizable().scaledToFit() } placeholder: { EmptyView() }
+        case .file(let p): ServerImage(file: .picture(p), fit: true).frame(height: 120)
+        }
     }
 }

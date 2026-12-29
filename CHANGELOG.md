@@ -4,6 +4,14 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test38
+- New: choose which part of a photo becomes the background: pinch and drag it in a frame shaped like the screen.
+- New: take a photo for the chat with the camera, besides choosing pictures (not while you share the camera).
+- New: the button on your headphones as push-to-talk (Settings, General, push-to-talk mode only): press to talk, press again to stop, also with the screen off.
+- New: the server's banner in its info window (tap the server's name). Only over https; tapping it opens its link.
+- New: a favourite can have its own file transfer port, for servers whose pictures and avatars don't load.
+- Tested in CI: cutting the picture, when the headset button is taken, banners, the port. Device-only: the camera and a real headset. Some Bluetooth headsets keep their button to themselves in "Phone call" mode.
+
 ## v0.3.0-test37
 - New: chat history. Channel and private chats are kept on the phone and shown again the next time you connect to that server: the last 90 days, at most 300 lines a conversation. They are encrypted with a key in the phone's Keychain and left out of backups. Settings, General: clear it, or turn it off.
 - New: favourites can have a name of their own and a nickname for that server, and one can connect by itself when the app opens (Connect screen, pencil, then the pencil on a favourite).

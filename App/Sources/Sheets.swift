@@ -159,6 +159,8 @@ struct SettingsView: View {
     @State private var choosingPack = false
     @State private var packNote = ""
     @State private var wallpaperFailed = false
+    private struct Placing: Identifiable { let id = UUID(); let image: UIImage }
+    @State private var placing: Placing?
     private let timer = Timer.publish(every: 0.1, on: .main, in: .common).autoconnect()
 
     enum Tab: String, CaseIterable { case general = "General", playback = "Playback", capture = "Capture", ui = "UI", advanced = "Advanced" }
@@ -215,7 +217,13 @@ struct SettingsView: View {
         }
         .tsScheme()
         .sheet(isPresented: $picking) { AvatarPicker { session.setAvatar($0) } }
-        .sheet(isPresented: $wallpaper) { WallpaperPicker { usePicture($0) } }
+        .sheet(isPresented: $wallpaper) { WallpaperPicker { image in if let image = image { placing = Placing(image: image) } else { wallpaperFailed = true } } }
+        .fullScreenCover(item: $placing) { p in
+            PlacePictureView(image: p.image) { cut in
+                placing = nil
+                if let cut = cut { usePicture(cut.jpegData(compressionQuality: 0.85)) }
+            }
+        }
         .sheet(isPresented: $showLog) { DebugLogView() }
         .sheet(isPresented: $showIdentities) { IdentitiesSheet() }
         .onReceive(timer) { _ in level = session.micLevel }
@@ -280,6 +288,7 @@ struct SettingsView: View {
             check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone is muted while a phone call has the audio, and back on when it ends.")
             check("Pause streams during calls", $session.settings.pauseStreamsInCalls, "A stream you are watching stops showing and playing while a phone call has the audio, and carries on when it ends.")
             check("Allow joining spacer channels", $session.settings.joinSpacers, "Tapping a spacer (a divider line or title in the channel list) joins it like any channel. Some servers use one as their AFK channel. Off, spacers can't be joined by a stray tap.")
+            check("Headset button is push-to-talk", $session.settings.headsetPtt, "In push-to-talk mode, press the button on your headphones to start talking and press it again to stop. Works with the screen off too. While it's on, the button doesn't control your music.")
             check("Check for updates", $session.settings.checkUpdates, "Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.")
             historySection
             check("Keep the screen on", $session.settings.keepScreenOn, "Keeps the screen from locking while you are connected. It always stays on while you share or watch.")
