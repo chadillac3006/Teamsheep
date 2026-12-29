@@ -57,7 +57,7 @@ struct PersonSheet: View {
 
                         HStack(spacing: 12) {
                             tile("Poke", icon: "bell.fill", tint: Ts.accent) { poking.toggle() }
-                            tile(session.whisperList.contains(client.id) ? "Unwhisper" : "Whisper", icon: "ear.fill", tint: Ts.whisper) { session.toggleWhisperTarget(client) }
+                            tile(session.whisperList.contains(client.id) ? "Stop whispering" : "Whisper", icon: "ear.fill", tint: Ts.whisper) { session.toggleWhisperTarget(client) }
                             tile("Chat", icon: "text.bubble.fill", tint: Ts.accent) { session.openPrivate(client.id); presentation.wrappedValue.dismiss(); openChat() }
                             if client.streaming && client.channel == session.ownChannelId {
                                 tile("Watch", icon: "video.fill", tint: Ts.green) { presentation.wrappedValue.dismiss(); session.watch(client.id) }
@@ -71,7 +71,7 @@ struct PersonSheet: View {
                                     .foregroundColor(Ts.typed)
                                     .placeholder(when: pokeText.isEmpty) { Text(tr("Message (optional)")).foregroundColor(Ts.placeholder) }
                                     .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
-                                Button(tr(poked ? "Poked" : "Send")) { session.poke(client, pokeText); poked = true; pokeText = "" }
+                                Button(tr(poked ? "Sent" : "Send")) { session.poke(client, pokeText); poked = true; pokeText = "" }
                                     .foregroundColor(.white).padding(.horizontal, 14).padding(.vertical, 10)
                                     .background(RoundedRectangle(cornerRadius: 8).fill(Ts.accentFill))
                             }
@@ -101,8 +101,8 @@ struct PersonSheet: View {
             }
             .buttonStyle(.plain)
             adminButton("Move to my channel", "arrow.right.circle") { session.moveHere(client) }
-            adminButton("\(tr("Kick")): \(tr("From the channel (into the default channel)"))", "person.fill.xmark") { session.kick(client, fromServer: false, reason: reason) }
-            adminButton("\(tr("Kick")): \(tr("From the server"))", "xmark.octagon") { session.kick(client, fromServer: true, reason: reason) }
+            adminButton(tr("Kick") + ": " + tr("From the channel (into the default channel)"), "person.fill.xmark") { session.kick(client, fromServer: false, reason: reason) }
+            adminButton(tr("Kick") + ": " + tr("From the server"), "xmark.octagon") { session.kick(client, fromServer: true, reason: reason) }
             Menu {
                 Button(tr("1 hour")) { session.ban(client, seconds: 3600, reason: reason) }
                 Button(tr("1 day")) { session.ban(client, seconds: 86400, reason: reason) }
@@ -283,9 +283,9 @@ struct SettingsView: View {
                     Button(tr("Remove")) { session.removeAvatar() }.foregroundColor(Ts.redText)
                 }
             }
-            if !session.avatarStatus.isEmpty { Text(tr(session.avatarStatus)).font(.ts(13)).foregroundColor(Ts.muted) }
+            if !session.avatarStatus.isEmpty { Text(Tr.said(session.avatarStatus)).font(.ts(13)).foregroundColor(Ts.muted) }
             check("Away", Binding(get: { session.away }, set: { session.setAway($0) }), "Shows you as away to the others.")
-            check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone is muted while a phone call has the audio, and back on when it ends.")
+            check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone and sound go off while a phone call rings or goes on, and come back on after it. A stream you share pauses.")
             check("Pause streams during calls", $session.settings.pauseStreamsInCalls, "A stream you watch stops showing and playing during a phone call, and one you share is paused for its viewers. Both carry on when it ends.")
             check("Allow joining spacer channels", $session.settings.joinSpacers, "Tapping a spacer (a divider line or title in the channel list) joins it like any channel. Some servers use one as their AFK channel. Off, spacers can't be joined by a stray tap.")
             check("Headset button is push-to-talk", $session.settings.headsetPtt, "In push-to-talk mode, press the button on your headphones to start talking and press it again to stop. Works with the screen off too. While it's on, the button doesn't play or pause music.")
@@ -403,7 +403,7 @@ struct SettingsView: View {
                         packNote = tr("Imported %1$@.", p.name)
                         session.settings.soundPack = true
                     case .failure(let e):
-                        packNote = (e as? SoundPack.Failed)?.why ?? "The pack couldn't be imported."
+                        packNote = (e as? SoundPack.Failed)?.why ?? "That file can't be opened."
                         if pack == nil { session.settings.soundPack = false }
                     }
                 }
@@ -437,7 +437,7 @@ struct SettingsView: View {
             }
             .buttonStyle(.plain)
             .disabled(!heard).opacity(heard ? 1 : 0.3)
-            .accessibilityLabel("Play: \(e.title)")
+            .accessibilityLabel(tr("Listen") + ": " + tr(e.title))
         }
         .padding(.leading, 8)
     }
@@ -450,7 +450,7 @@ struct SettingsView: View {
             }
             Slider(value: Binding(get: { Double(session.settings.micVolume) }, set: { session.settings.micVolume = Float($0) }), in: 0...3, step: 0.05).tint(Ts.accent)
             check("Remove background noise", $session.settings.noiseRemoval, "The phone's own noise removal, echo cancellation and gain control on the microphone. Takes effect the next time you connect.")
-            check("AI noise removal", $session.settings.aiNoiseRemoval, "RNNoise, a trained noise remover, cleans the microphone on top of the phone's own removal: keyboards, fans, traffic. It uses some battery and can take the edge off a very quiet voice. Works at once.")
+            check("AI noise removal", $session.settings.aiNoiseRemoval, "Also removes keyboard clicks, a fan, a TV and other noise the phone's own removal lets through, with a small neural network on the phone. Uses a little more battery.")
             heading("Activation")
             radio("Voice activation", .voice)
             radio("Push-to-talk", .push)
@@ -465,12 +465,12 @@ struct SettingsView: View {
                 }
             }
             .frame(height: 10)
-            Text(tr("The bar shows your microphone while these settings are open, even when it's muted. Talking goes on as usual."))
+            Text(tr("Your microphone, even while it's muted."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             if session.settings.activation == .voice {
                 heading("Voice activation level")
                 Slider(value: Binding(get: { Double(session.settings.threshold) }, set: { session.settings.threshold = Float($0) }), in: 0.001...0.1).tint(Ts.accent)
-                heading("Stays open \(session.settings.tailMs) ms after you stop")
+                HStack { heading("Delay before deactivation"); pill("\(session.settings.tailMs) ms") }
                 Slider(value: Binding(get: { Double(session.settings.tailMs) }, set: { session.settings.tailMs = Int($0) }), in: 100...2000, step: 50).tint(Ts.accent)
             }
         }
@@ -488,7 +488,7 @@ struct SettingsView: View {
                 }
                 .pickerStyle(MenuPickerStyle()).accentColor(Ts.accent)
             }
-            Text(tr("The translations are PocketTS's. What Teamsheep has of its own is still in English.")).font(.ts(13)).foregroundColor(Ts.muted)
+            Text(tr("Most translations are PocketTS's. Teamsheep's own texts were translated by an AI: tell us about mistakes.")).font(.ts(13)).foregroundColor(Ts.muted)
             heading("Theme")
             choices(Look.Theme.allCases.map { $0.rawValue }, selected: Look.Theme.allCases.firstIndex(of: session.settings.theme) ?? 0) {
                 session.settings.theme = Look.Theme.allCases[$0]
@@ -632,7 +632,7 @@ struct SettingsView: View {
                 }
             }
             heading("Identities")
-            Text(tr("Who servers know you as. Make more than one, choose which connects, raise the security level some servers ask for, or move one to another app."))
+            Text(tr("Who you are to servers: each identity has its own groups and permissions there. The starred one is used unless a favourite or the connect screen picks another. Keep a copy of each with Export."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             Button(action: { showIdentities = true }) {
                 Text(tr("Identities")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
@@ -642,7 +642,7 @@ struct SettingsView: View {
             .buttonStyle(.plain)
             relaySection
             heading("Debug log")
-            Text(tr("What the app did, for a bug report. Servers, people, channels and messages are left out. It also keeps the run before, so after a crash open this again."))
+            Text(tr("For a bug report: what the app did in this run and the one before. Servers, names and messages are left out, and the app never sends it."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             Button(action: { showLog = true }) {
                 Text(tr("Open the debug log")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
@@ -812,7 +812,7 @@ struct DebugLogView: View {
                 }
                 .padding(12)
                 ScrollView {
-                    Text(text.isEmpty ? "Nothing yet." : text)
+                    Text(text.isEmpty ? tr("The debug log is empty for now.") : text)
                         .font(.ts(11, design: .monospaced)).foregroundColor(Ts.text)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                 }
@@ -876,7 +876,7 @@ struct ConnectionInfoCard: View {
                     }
                 }
             } else {
-                Text(tr("Asking the server…")).font(.ts(13)).foregroundColor(Ts.muted)
+                Text(tr("Loading…")).font(.ts(13)).foregroundColor(Ts.muted)
             }
         }
         .padding(16).tsCard(Ts.popField, radius: 16, border: Ts.popEdge)

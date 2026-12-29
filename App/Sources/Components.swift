@@ -212,7 +212,7 @@ struct ControlsNotes: View {
             if session.canWhisper {
                 HStack(spacing: 8) {
                     if inHeader { WhisperButton().environment(\.roundButtonSize, 40) } else { Image(systemName: "ear.fill").foregroundColor(Ts.whisper) }
-                    Text("Whisper: " + session.whisperNames.joined(separator: ", ")).font(.ts(13, weight: .semibold)).foregroundColor(Ts.whisper).lineLimit(1)
+                    Text(tr("Whisper: %1$@", session.whisperNames.joined(separator: ", "))).font(.ts(13, weight: .semibold)).foregroundColor(Ts.whisper).lineLimit(1)
                     Spacer()
                     Button(action: { session.clearWhisperList() }) { Image(systemName: "xmark.circle.fill").foregroundColor(Ts.whisper) }
                 }
@@ -237,11 +237,10 @@ struct ControlsNotes: View {
 /// What the row under the buttons says about our share.
 enum ShareLine {
     static func text(_ s: StreamEngine) -> String {
-        if let note = s.shareNote { return tr(note) }
-        guard s.shareLive else { return tr("Getting ready…") }
-        let what = s.cameraOn ? "camera" : "screen"
-        if s.sharePaused { return "Your \(what) is paused for viewers" }
-        return "Sharing your \(what) · \(s.viewerCount) watching"
+        if let note = s.shareNote { return Tr.said(note) }
+        guard s.shareLive else { return tr("Starting…") }
+        let what = tr(s.dualCamera ? "Sharing your cameras" : (s.cameraOn ? "Sharing your camera" : "Sharing your screen"))
+        return what + " · " + (s.sharePaused ? tr("paused for viewers") : tr("%1$@ watching", "\(s.viewerCount)"))
     }
 }
 

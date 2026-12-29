@@ -1,0 +1,110 @@
+%1$@ watching
+paused for viewers
+A TeamSpeak 6 client for iPhone, based on PocketTS by KorppuJauho. Free software, GPL-3.0.
+A stream you watch stops showing and playing during a phone call, and one you share is paused for its viewers. Both carry on when it ends.
+About
+Allow the camera in Settings to share it
+Audio couldn't start: %1$@
+Auto focus
+Focus locked
+Below
+Here
+Bitrate
+Changes only this person's voice. The stream's sound and the phone's volume stay as they are.
+Channel chats, private chats and who joined or left are kept on this phone, encrypted, and shown again when you connect to the same server: the last 90 days, at most 300 lines per conversation. Pokes aren't kept. Turning this off deletes what was kept.
+Channel info
+Choose where it goes: below another channel, or inside it. Its sub-channels go with it.
+Connected for
+Connection mode
+Connects when the app opens
+Contacts
+Private
+Public
+Privacy
+Copied
+Copied. Anyone with this text can be you on every server: keep it private.
+Couldn't make an identity: %1$@
+Delete this channel?
+Everyone in it and its sub-channels is moved to the default channel.
+More viewers
+Fewer viewers
+Viewer limit
+For a bug report: what the app did in this run and the one before. Servers, names and messages are left out, and the app never sends it.
+Frame rate
+Resolution
+Go live
+Imported identity
+Includes RNNoise by Xiph.Org (BSD licence) for the AI noise removal.
+Install it over this one: your settings, favourites and identities stay.
+Its sub-channels go too.
+Joins %1$@
+Key sent: the server decides whether it works
+Leave and open
+Leave blank to keep the saved one
+Looking up the invite…
+Microphone access is off: you can listen but not talk. Turn it on in Settings → Teamsheep.
+Most translations are PocketTS's. Teamsheep's own texts were translated by an AI: tell us about mistakes.
+Move the channel
+Move to my channel
+New sub-channel
+Yes
+No
+No answer
+Now choose “Teamsheep Screen” and tap Start Broadcast
+Number
+Only public, peer to peer sharing works today: TeamSpeak's servers don't offer the others yet, and the app doesn't know how they are asked for.
+Open the TeamSpeak link?
+Open the debug log
+Packet loss
+Paste an exported identity
+Pause streams during calls
+People
+People join here when they connect
+Pinch and drag: the part inside the frame is what every screen shows.
+Private chat
+Private message
+Sending
+Receiving
+Sent in total
+Received in total
+Reconnected
+This run
+Run before
+Sent
+Server
+Server files
+Sharing stopped
+Shows you as away to the others.
+Source
+Source sends the screen as it is. A lower number shrinks it.
+Source uses the camera's biggest picture.
+Stream sound off
+Stream volume
+Streams don't try to go straight to the other end first.
+Tap the picture to focus there, pinch it to zoom.
+That channel is gone
+That isn't a relay's address, so it isn't used.
+That link doesn't name a server.
+The identity in use can't be deleted.
+The microphone couldn't start (%1$@): you can listen but not talk.
+The microphone is always open (mute it with its button).
+The microphone opens only while you hold the talk button.
+The microphone opens when you speak. The talk button also works.
+The phone's own noise removal, echo cancellation and gain control on the microphone. Takes effect the next time you connect.
+The server decides whether you may.
+The server refused that: %1$@
+The server's banner
+The stream can't be watched
+This person's server number isn't known yet, so groups can't be changed.
+This phone can't play the pack's sounds.
+Topic
+Upload a photo
+Version
+Watch
+Welcome message
+Which identity this server sees you as. Servers remember an identity, so changing it makes you a new person there.
+While you use other apps, iOS turns the camera off: your stream is paused until you come back.
+While you use other apps, the camera goes on in a small floating window. Closing the window pauses it.
+Whisper off
+Whisper on
+Working…

@@ -4,6 +4,12 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test48
+- New: everything Teamsheep shows is translated into the 14 languages, about 500 texts in each. Before, 190 texts were still English, among them who joined and left in the chat, why a connection ended, and what the sharing row says.
+- Most of the translations are PocketTS's, made by people. 110 texts that only Teamsheep has were translated by an AI and not checked by native speakers; Settings, UI, Language says so.
+- Changed: many texts read as they do in PocketTS now. In Identities, "Copy" is called "Export" and the identity in use has a star.
+- Tested in CI: every text has a translation, messages with names or numbers in them, and the chat's lines in every language.
+
 ## v0.3.0-test47
 - Tested in CI, really turning the simulator's screen: a wide stream on the full screen turns it sideways, a tall one upright, and leaving turns it back (new in test45). The app itself is as in test46.
 - The README says what the app does now; it still described one of the first builds.

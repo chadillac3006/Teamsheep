@@ -1,0 +1,110 @@
+Sleduje: %1$@
+pozastaveno pro diváky
+Klient TeamSpeak 6 pro iPhone založený na PocketTS od KorppuJauho. Svobodný software, GPL-3.0.
+Sledovaný přenos se během telefonního hovoru nezobrazuje ani nepřehrává a sdílený se pro diváky pozastaví. Po hovoru oba pokračují.
+O aplikaci
+Chcete-li sdílet fotoaparát, povolte ho v Nastavení
+Zvuk se nepodařilo spustit: %1$@
+Automatické ostření
+Ostření zamčeno
+Pod něj
+Sem
+Datový tok
+Mění jen hlas této osoby. Zvuk přenosu a hlasitost telefonu zůstávají beze změny.
+Chaty kanálů, soukromé chaty a příchody a odchody se uchovávají zašifrované v tomto telefonu a znovu se zobrazí, když se připojíte ke stejnému serveru: posledních 90 dní, nejvýše 300 řádků na konverzaci. Šťouchnutí se neuchovávají. Vypnutím se uchovaná data smažou.
+Informace o kanálu
+Vyberte, kam patří: pod jiný kanál, nebo do něj. Podkanály se přesunou s ním.
+Připojeno
+Způsob připojení
+Připojí se při otevření aplikace
+Kontakty
+Soukromé
+Veřejné
+Soukromí
+Zkopírováno
+Zkopírováno. Kdo má tento text, může být vámi na každém serveru: nikomu ho nedávejte.
+Identitu se nepodařilo vytvořit: %1$@
+Smazat tento kanál?
+Všichni v něm a v jeho podkanálech se přesunou do výchozího kanálu.
+Více diváků
+Méně diváků
+Limit diváků
+Pro nahlášení chyby: co aplikace dělala při tomto a předchozím spuštění. Servery, jména a zprávy jsou vynechány a aplikace nic neodesílá.
+Snímková frekvence
+Rozlišení
+Vysílat živě
+Importovaná identita
+Obsahuje RNNoise od Xiph.Org (licence BSD) pro odstranění šumu pomocí AI.
+Nainstalujte ji přes tuto: nastavení, oblíbené i identity zůstanou.
+Jeho podkanály také.
+Vstoupí do %1$@
+Klíč odeslán: o jeho platnosti rozhodne server
+Odejít a otevřít
+Nechte prázdné, chcete-li ponechat uložené
+Hledá se pozvánka…
+Přístup k mikrofonu je vypnutý: můžete poslouchat, ale ne mluvit. Zapněte ho v Nastavení → Teamsheep.
+Většina překladů je z PocketTS. Vlastní texty Teamsheep přeložila umělá inteligence: dejte nám vědět o chybách.
+Přesunout kanál
+Přesunout do mého kanálu
+Nový podkanál
+Ano
+Ne
+Žádná odpověď
+Teď vyberte „Teamsheep Screen“ a klepněte na Spustit vysílání
+Číslo
+Dnes funguje jen veřejné sdílení ze zařízení na zařízení: servery TeamSpeak ostatní zatím nenabízejí a aplikace neví, jak o ně požádat.
+Otevřít odkaz TeamSpeak?
+Otevřít ladicí protokol
+Ztracené pakety
+Vložte exportovanou identitu
+Pozastavit přenosy během hovorů
+Lidé
+Sem přijdou ti, kdo se připojí
+Zoomujte a posouvejte prsty: každá obrazovka zobrazuje část uvnitř rámečku.
+Soukromý chat
+Soukromá zpráva
+Odesílání
+Příjem
+Odesláno celkem
+Přijato celkem
+Znovu připojeno
+Toto spuštění
+Předchozí
+Odesláno
+Server
+Soubory serveru
+Sdílení skončilo
+Ostatním vás ukáže jako nepřítomné.
+Originál
+Originál odesílá obrazovku tak, jak je. Menší číslo ji zmenší.
+Originál používá největší obraz fotoaparátu.
+Zvuk přenosu vypnut
+Hlasitost přenosu
+Přenosy se nejprve nepokoušejí spojit přímo s druhou stranou.
+Klepnutím do obrazu zaostříte, stažením prstů přiblížíte.
+Tento kanál už neexistuje
+To není adresa přenosového serveru, proto se nepoužije.
+Tento odkaz neuvádí server.
+Používanou identitu nelze smazat.
+Mikrofon se nepodařilo spustit (%1$@): můžete poslouchat, ale ne mluvit.
+Mikrofon je stále zapnutý (ztlumíte ho jeho tlačítkem).
+Mikrofon je zapnutý, jen když držíte tlačítko pro mluvení.
+Mikrofon se zapne, když promluvíte. Funguje i tlačítko pro mluvení.
+Vlastní odstranění šumu, potlačení ozvěny a řízení zesílení mikrofonu v telefonu. Projeví se při příštím připojení.
+O tom, zda smíte, rozhoduje server.
+Server to odmítl: %1$@
+Banner serveru
+Přenos nelze sledovat
+Číslo této osoby na serveru ještě není známé, takže její skupiny nelze změnit.
+Tento telefon neumí přehrát zvuky balíčku.
+Téma
+Nahrát fotku
+Verze
+Sledovat
+Uvítací zpráva
+Pod jakou identitou vás tento server vidí. Servery si identitu pamatují, takže po změně tam budete někdo nový.
+Když používáte jiné aplikace, iOS fotoaparát vypne: přenos je pozastaven, dokud se nevrátíte.
+Když používáte jiné aplikace, fotoaparát pokračuje v malém plovoucím okně. Zavřením okna se pozastaví.
+Šeptání vypnuto
+Šeptání zapnuto
+Okamžik…

@@ -50,7 +50,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Debug log for bug reports (1.6) | done | test18, with the run before |
 | Connection info others see: ping, loss, bandwidth (1.11) | done | test39 (test28 did not work); seen by a second client on a real TeamSpeak 6 server |
 | RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
-| Fifteen languages (1.3 to 1.9) | partial | test40: PocketTS's translations; Teamsheep's own texts are English only |
+| Fifteen languages (1.3 to 1.9) | done | test40, test48; 110 of Teamsheep's own texts are translated by an AI, not checked by native speakers |
 | Camera stream with your voice in it (1.6) | done | test34; device-only |
 | Locking which way up the camera picture is (1.6) | done | test35; device-only |
 | Relay (TURN) server for streams | done | test34; not tried with a real relay |

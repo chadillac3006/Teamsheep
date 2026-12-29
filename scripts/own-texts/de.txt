@@ -1,0 +1,110 @@
+%1$@ schauen zu
+für Zuschauer pausiert
+Ein TeamSpeak-6-Client für das iPhone, basierend auf PocketTS von KorppuJauho. Freie Software, GPL-3.0.
+Ein Stream, den du ansiehst, wird während eines Anrufs nicht gezeigt und abgespielt, und einer, den du teilst, pausiert für die Zuschauer. Danach geht beides weiter.
+Über
+Erlaube die Kamera in den Einstellungen, um sie zu teilen
+Der Ton konnte nicht starten: %1$@
+Autofokus
+Fokus gesperrt
+Darunter
+Hier
+Bitrate
+Ändert nur die Stimme dieser Person. Der Ton des Streams und die Lautstärke des Handys bleiben, wie sie sind.
+Channel-Chats, private Chats und wer gekommen oder gegangen ist, werden verschlüsselt auf diesem Handy aufbewahrt und wieder angezeigt, wenn du dich mit demselben Server verbindest: die letzten 90 Tage, höchstens 300 Zeilen pro Unterhaltung. Anstupser werden nicht aufbewahrt. Beim Ausschalten wird das Aufbewahrte gelöscht.
+Channel-Infos
+Wähle, wohin er kommt: unter einen anderen Channel oder in ihn hinein. Seine Unterchannel kommen mit.
+Verbunden seit
+Verbindungsart
+Verbindet sich beim Öffnen der App
+Kontakte
+Privat
+Öffentlich
+Privatsphäre
+Kopiert
+Kopiert. Wer diesen Text hat, kann auf jedem Server du sein: Halte ihn geheim.
+Die Identität konnte nicht erstellt werden: %1$@
+Diesen Channel löschen?
+Alle darin und in seinen Unterchannels werden in den Standardchannel verschoben.
+Mehr Zuschauer
+Weniger Zuschauer
+Zuschauerlimit
+Für einen Fehlerbericht: was die App in diesem und im vorigen Durchlauf getan hat. Server, Namen und Nachrichten sind nicht enthalten, und die App verschickt es nie.
+Bildrate
+Auflösung
+Live gehen
+Importierte Identität
+Enthält RNNoise von Xiph.Org (BSD-Lizenz) für die KI-Rauschentfernung.
+Installiere sie über diese: Einstellungen, Favoriten und Identitäten bleiben erhalten.
+Seine Unterchannel werden mitgelöscht.
+Tritt %1$@ bei
+Schlüssel gesendet: Der Server entscheidet, ob er funktioniert
+Verlassen und öffnen
+Leer lassen, um das gespeicherte zu behalten
+Einladung wird nachgeschlagen…
+Der Mikrofonzugriff ist aus: Du kannst zuhören, aber nicht sprechen. Schalte ihn unter Einstellungen → Teamsheep ein.
+Die meisten Übersetzungen stammen von PocketTS. Teamsheeps eigene Texte hat eine KI übersetzt: Sag uns, wenn etwas falsch ist.
+Channel verschieben
+In meinen Channel verschieben
+Neuer Unterchannel
+Ja
+Nein
+Keine Antwort
+Wähle jetzt „Teamsheep Screen“ und tippe auf „Übertragung starten“
+Nummer
+Heute geht nur öffentliches Teilen von Gerät zu Gerät: Die TeamSpeak-Server bieten das andere noch nicht an, und die App weiß nicht, wie man danach fragt.
+TeamSpeak-Link öffnen?
+Debug-Protokoll öffnen
+Paketverlust
+Exportierte Identität einfügen
+Streams bei Anrufen pausieren
+Personen
+Hier landet, wer sich verbindet
+Ziehe und zoome mit den Fingern: Jeder Bildschirm zeigt den Teil im Rahmen.
+Privater Chat
+Private Nachricht
+Senden
+Empfangen
+Insgesamt gesendet
+Insgesamt empfangen
+Wieder verbunden
+Dieser Durchlauf
+Voriger Durchlauf
+Gesendet
+Server
+Serverdateien
+Teilen beendet
+Zeigt dich den anderen als abwesend.
+Original
+Original sendet den Bildschirm, wie er ist. Eine kleinere Zahl verkleinert ihn.
+Original nutzt das größte Bild der Kamera.
+Streamton aus
+Streamlautstärke
+Streams versuchen nicht erst, die Gegenseite direkt zu erreichen.
+Tippe ins Bild, um dort scharfzustellen, und zoome mit zwei Fingern.
+Diesen Channel gibt es nicht mehr
+Das ist keine Relay-Adresse, daher wird sie nicht verwendet.
+Dieser Link nennt keinen Server.
+Die verwendete Identität kann nicht gelöscht werden.
+Das Mikrofon konnte nicht starten (%1$@): Du kannst zuhören, aber nicht sprechen.
+Das Mikrofon ist immer offen (mit seiner Taste stummschalten).
+Das Mikrofon ist nur offen, solange du die Sprechtaste hältst.
+Das Mikrofon öffnet sich, wenn du sprichst. Die Sprechtaste geht auch.
+Die eigene Rauschentfernung, Echounterdrückung und Pegelregelung des Handys für das Mikrofon. Gilt ab der nächsten Verbindung.
+Der Server entscheidet, ob du das darfst.
+Der Server hat das abgelehnt: %1$@
+Das Banner des Servers
+Der Stream kann nicht angesehen werden
+Die Servernummer dieser Person ist noch nicht bekannt, daher lassen sich ihre Gruppen nicht ändern.
+Dieses Handy kann die Töne des Pakets nicht abspielen.
+Thema
+Foto hochladen
+Version
+Ansehen
+Willkommensnachricht
+Als welche Identität dich dieser Server sieht. Server merken sich eine Identität; mit einer anderen bist du dort jemand Neues.
+Während du andere Apps nutzt, schaltet iOS die Kamera aus: Dein Stream pausiert, bis du zurückkommst.
+Während du andere Apps nutzt, läuft die Kamera in einem kleinen schwebenden Fenster weiter. Schließt du es, pausiert sie.
+Flüstern aus
+Flüstern an
+Einen Moment…

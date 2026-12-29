@@ -1,0 +1,110 @@
+%1$@ viendo
+en pausa para los espectadores
+Un cliente de TeamSpeak 6 para iPhone, basado en PocketTS de KorppuJauho. Software libre, GPL-3.0.
+Una transmisión que ves deja de mostrarse y sonar durante una llamada, y la que compartes se pausa para sus espectadores. Ambas siguen cuando termina.
+Acerca de
+Permite la cámara en Ajustes para compartirla
+No se pudo iniciar el audio: %1$@
+Enfoque automático
+Enfoque bloqueado
+Debajo
+Aquí
+Tasa de bits
+Solo cambia la voz de esta persona. El sonido de la transmisión y el volumen del teléfono quedan igual.
+Los chats de canal, los privados y quién entró o salió se guardan cifrados en este teléfono y se muestran de nuevo al conectarte al mismo servidor: los últimos 90 días, 300 líneas como máximo por conversación. Los toques no se guardan. Al desactivarlo se borra lo guardado.
+Información del canal
+Elige adónde va: debajo de otro canal o dentro de él. Sus subcanales van con él.
+Conectado desde hace
+Modo de conexión
+Se conecta al abrir la app
+Contactos
+Privada
+Pública
+Privacidad
+Copiado
+Copiado. Quien tenga este texto puede ser tú en todos los servidores: no lo compartas.
+No se pudo crear la identidad: %1$@
+¿Eliminar este canal?
+Quienes estén en él y en sus subcanales pasan al canal predeterminado.
+Más espectadores
+Menos espectadores
+Límite de espectadores
+Para informar de un error: lo que hizo la app esta vez y la anterior. No incluye servidores, nombres ni mensajes, y la app nunca lo envía.
+Fotogramas por segundo
+Resolución
+Transmitir en directo
+Identidad importada
+Incluye RNNoise de Xiph.Org (licencia BSD) para la eliminación de ruido con IA.
+Instálala encima de esta: tus ajustes, favoritos e identidades se conservan.
+Sus subcanales también.
+Entra en %1$@
+Clave enviada: el servidor decide si funciona
+Salir y abrir
+Déjalo vacío para conservar la guardada
+Buscando la invitación…
+El acceso al micrófono está desactivado: puedes escuchar, pero no hablar. Actívalo en Ajustes → Teamsheep.
+La mayoría de las traducciones son de PocketTS. Los textos propios de Teamsheep los tradujo una IA: avísanos si hay errores.
+Mover el canal
+Mover a mi canal
+Nuevo subcanal
+Sí
+No
+Sin respuesta
+Ahora elige «Teamsheep Screen» y toca Iniciar transmisión
+Número
+Hoy solo funciona compartir en público y de dispositivo a dispositivo: los servidores de TeamSpeak aún no ofrecen lo demás y la app no sabe cómo se pide.
+¿Abrir el enlace de TeamSpeak?
+Abrir el registro de depuración
+Paquetes perdidos
+Pega una identidad exportada
+Pausar transmisiones durante las llamadas
+Personas
+Aquí se entra al conectarse
+Pellizca y arrastra: la parte dentro del marco es la que muestran todas las pantallas.
+Chat privado
+Mensaje privado
+Enviando
+Recibiendo
+Total enviado
+Total recibido
+Reconectado
+Esta vez
+La vez anterior
+Enviado
+Servidor
+Archivos del servidor
+Se dejó de compartir
+Te muestra ausente a los demás.
+Original
+Original envía la pantalla tal cual. Un número menor la reduce.
+Original usa la imagen más grande de la cámara.
+Sonido de la transmisión desactivado
+Volumen de la transmisión
+Las transmisiones no intentan primero llegar directamente al otro lado.
+Toca la imagen para enfocar ahí y pellízcala para hacer zoom.
+Ese canal ya no existe
+Esa no es la dirección de un relé, así que no se usa.
+Ese enlace no indica ningún servidor.
+La identidad en uso no se puede eliminar.
+No se pudo iniciar el micrófono (%1$@): puedes escuchar, pero no hablar.
+El micrófono está siempre abierto (siléncialo con su botón).
+El micrófono solo se abre mientras mantienes pulsado el botón de hablar.
+El micrófono se abre cuando hablas. El botón de hablar también funciona.
+La eliminación de ruido, la cancelación de eco y el control de ganancia propios del teléfono para el micrófono. Se aplica la próxima vez que te conectes.
+El servidor decide si puedes.
+El servidor lo rechazó: %1$@
+El banner del servidor
+No se puede ver la transmisión
+Aún no se conoce el número de esta persona en el servidor, así que no se pueden cambiar sus grupos.
+Este teléfono no puede reproducir los sonidos del paquete.
+Tema
+Subir una foto
+Versión
+Ver
+Mensaje de bienvenida
+Con qué identidad te ve este servidor. Los servidores recuerdan una identidad: si la cambias, allí serás alguien nuevo.
+Mientras usas otras apps, iOS apaga la cámara: tu transmisión queda en pausa hasta que vuelvas.
+Mientras usas otras apps, la cámara sigue en una pequeña ventana flotante. Al cerrarla, se pausa.
+Susurro desactivado
+Susurro activado
+Un momento…

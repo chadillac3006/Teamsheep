@@ -69,7 +69,7 @@ struct WatchCard: View {
                 button(streams.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill", streams.soundOn ? "Stream sound off" : "Stream sound on") {
                     streams.setSound(!streams.soundOn)
                 }
-                if FloatingPicture.supported { button("pip.enter", "Floating picture") { floating.start() } }
+                if FloatingPicture.supported { button("pip.enter", "Small window") { floating.start() } }
                 button("arrow.up.left.and.arrow.down.right", "Full screen", onFullScreen)
                 button("xmark", "Stop watching") { streams.stopWatching() }
             }
@@ -144,7 +144,7 @@ struct SmallWatch: View {
                 .gesture(DragGesture(coordinateSpace: .global)
                     .updating($moved) { v, state, _ in state = v.translation }
                     .onEnded { v in place = SmallPlace.inside(CGPoint(x: from.x + v.translation.width, y: from.y + v.translation.height), size, g.size) })
-                .accessibilityLabel(tr("Bring the stream back"))
+                .accessibilityLabel(tr("Small stream: tap to make it bigger, drag to move it"))
                 .accessibilityAddTraits(.isButton)
                 .position(SmallPlace.inside(CGPoint(x: from.x + moved.width, y: from.y + moved.height), size, g.size))
         }
@@ -185,7 +185,7 @@ struct WatchView: View {
                     HStack(spacing: 10) {
                         chip("arrow.down.right.and.arrow.up.left", "Smaller", onSmaller)
                         Spacer()
-                        if FloatingPicture.supported { chip("pip.enter", "Floating picture") { floating.start() } }
+                        if FloatingPicture.supported { chip("pip.enter", "Small window") { floating.start() } }
                         chip(streams.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill", streams.soundOn ? "Stream sound off" : "Stream sound on") {
                             streams.setSound(!streams.soundOn)
                         }

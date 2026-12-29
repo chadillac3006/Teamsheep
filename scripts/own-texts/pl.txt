@@ -1,0 +1,110 @@
+%1$@ ogląda
+wstrzymane dla widzów
+Klient TeamSpeak 6 na iPhone'a, oparty na PocketTS autorstwa KorppuJauho. Wolne oprogramowanie, GPL-3.0.
+Podczas rozmowy telefonicznej oglądana transmisja nie jest pokazywana ani odtwarzana, a udostępniana jest wstrzymana dla widzów. Po rozmowie obie trwają dalej.
+Informacje
+Zezwól na aparat w Ustawieniach, aby go udostępnić
+Nie udało się uruchomić dźwięku: %1$@
+Autofokus
+Ostrość zablokowana
+Poniżej
+Tutaj
+Przepływność
+Zmienia tylko głos tej osoby. Dźwięk transmisji i głośność telefonu pozostają bez zmian.
+Czaty kanałów, czaty prywatne oraz wejścia i wyjścia są przechowywane na tym telefonie w postaci zaszyfrowanej i pokazywane ponownie po połączeniu z tym samym serwerem: ostatnie 90 dni, najwyżej 300 wierszy na rozmowę. Zaczepki nie są przechowywane. Wyłączenie usuwa to, co zachowano.
+Informacje o kanale
+Wybierz, dokąd ma trafić: pod inny kanał lub do jego wnętrza. Podkanały przenoszą się razem z nim.
+Połączono od
+Tryb połączenia
+Łączy się po otwarciu aplikacji
+Kontakty
+Prywatna
+Publiczna
+Prywatność
+Skopiowano
+Skopiowano. Kto ma ten tekst, może być tobą na każdym serwerze: zachowaj go dla siebie.
+Nie udało się utworzyć tożsamości: %1$@
+Usunąć ten kanał?
+Wszyscy w nim i w jego podkanałach zostaną przeniesieni do kanału domyślnego.
+Więcej widzów
+Mniej widzów
+Limit widzów
+Do zgłoszenia błędu: co aplikacja robiła tym razem i poprzednio. Bez serwerów, nazw i wiadomości; aplikacja nigdy tego nie wysyła.
+Klatki na sekundę
+Rozdzielczość
+Rozpocznij na żywo
+Zaimportowana tożsamość
+Zawiera RNNoise od Xiph.Org (licencja BSD) do usuwania szumów przez AI.
+Zainstaluj ją na tej: ustawienia, ulubione i tożsamości zostaną.
+Jego podkanały też.
+Dołącza do %1$@
+Klucz wysłany: serwer decyduje, czy zadziała
+Wyjdź i otwórz
+Zostaw puste, aby zachować zapisane
+Sprawdzanie zaproszenia…
+Dostęp do mikrofonu jest wyłączony: możesz słuchać, ale nie mówić. Włącz go w Ustawienia → Teamsheep.
+Większość tłumaczeń pochodzi z PocketTS. Własne teksty Teamsheep przetłumaczyła AI: daj nam znać o błędach.
+Przenieś kanał
+Przenieś do mojego kanału
+Nowy podkanał
+Tak
+Nie
+Brak odpowiedzi
+Teraz wybierz „Teamsheep Screen” i stuknij Rozpocznij transmisję
+Numer
+Dziś działa tylko udostępnianie publiczne, z urządzenia do urządzenia: serwery TeamSpeak nie oferują jeszcze pozostałych, a aplikacja nie wie, jak o nie prosić.
+Otworzyć link TeamSpeak?
+Otwórz dziennik debugowania
+Utracone pakiety
+Wklej wyeksportowaną tożsamość
+Wstrzymuj transmisje podczas rozmów
+Osoby
+Tu trafiają łączący się
+Uszczypnij i przeciągnij: każdy ekran pokazuje część wewnątrz ramki.
+Czat prywatny
+Wiadomość prywatna
+Wysyłanie
+Odbieranie
+Wysłano łącznie
+Odebrano łącznie
+Połączono ponownie
+To uruchomienie
+Poprzednie
+Wysłano
+Serwer
+Pliki serwera
+Udostępnianie zakończone
+Pokazuje cię innym jako nieobecną osobę.
+Oryginał
+Oryginał wysyła ekran bez zmian. Mniejsza liczba go zmniejsza.
+Oryginał używa największego obrazu z aparatu.
+Dźwięk transmisji wyłączony
+Głośność transmisji
+Transmisje nie próbują najpierw łączyć się bezpośrednio z drugą stroną.
+Stuknij obraz, aby ustawić tam ostrość, uszczypnij, aby przybliżyć.
+Tego kanału już nie ma
+To nie jest adres przekaźnika, więc nie jest używany.
+Ten link nie wskazuje serwera.
+Nie można usunąć używanej tożsamości.
+Nie udało się uruchomić mikrofonu (%1$@): możesz słuchać, ale nie mówić.
+Mikrofon jest zawsze otwarty (wycisz go przyciskiem).
+Mikrofon jest otwarty tylko wtedy, gdy trzymasz przycisk mówienia.
+Mikrofon otwiera się, gdy mówisz. Przycisk mówienia też działa.
+Wbudowane w telefon usuwanie szumów, tłumienie echa i regulacja wzmocnienia mikrofonu. Działa od następnego połączenia.
+O tym, czy możesz, decyduje serwer.
+Serwer odmówił: %1$@
+Baner serwera
+Nie można oglądać transmisji
+Numer tej osoby na serwerze nie jest jeszcze znany, więc nie można zmienić jej grup.
+Ten telefon nie może odtworzyć dźwięków z pakietu.
+Temat
+Prześlij zdjęcie
+Wersja
+Oglądaj
+Wiadomość powitalna
+Pod jaką tożsamością widzi cię ten serwer. Serwery pamiętają tożsamość, więc po zmianie jesteś tam kimś nowym.
+Gdy używasz innych aplikacji, iOS wyłącza aparat: transmisja jest wstrzymana do twojego powrotu.
+Gdy używasz innych aplikacji, aparat działa dalej w małym pływającym oknie. Zamknięcie okna go wstrzymuje.
+Szept wyłączony
+Szept włączony
+Chwileczkę…

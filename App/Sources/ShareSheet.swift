@@ -86,7 +86,7 @@ struct ShareSheet: View {
                                 }
                             }
                             .buttonStyle(.plain)
-                            Text(tr("What apps play on the phone goes to the viewers with the picture. Your microphone and the channel's voices are not included."))
+                            Text(tr("Viewers hear what your phone plays, such as a video or a game. Some apps don't allow it and stay silent. The channel's voices aren't included."))
                                 .font(.ts(13)).foregroundColor(Ts.muted)
                         }
                         if what == .camera {
@@ -139,7 +139,7 @@ struct ShareSheet: View {
             Image(systemName: icon).foregroundColor(Ts.title).frame(width: 40, height: 36)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
         }
-        .accessibilityLabel(icon == "plus" ? "More viewers" : "Fewer viewers")
+        .accessibilityLabel(tr(icon == "plus" ? "More viewers" : "Fewer viewers"))
     }
 
     private func segmented(_ items: [String], selected: Int, disabled: Set<Int> = [], _ pick: @escaping (Int) -> Void) -> some View {

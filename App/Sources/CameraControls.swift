@@ -120,7 +120,7 @@ struct CameraBar: View {
             }
             HStack(spacing: 10) {
                 if streams.torchAvailable {
-                    chip(streams.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", streams.torchOn ? "Light on" : "Light", on: streams.torchOn) {
+                    chip(streams.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", streams.torchOn ? "Flashlight on" : "Flashlight", on: streams.torchOn) {
                         streams.setTorch(!streams.torchOn)
                     }
                 }
@@ -131,7 +131,7 @@ struct CameraBar: View {
                     chip(streams.focusLocked ? "lock.fill" : "scope", streams.focusLocked ? "Focus locked" : "Auto focus", on: streams.focusLocked) {
                         streams.setFocusLocked(!streams.focusLocked)
                     }
-                    chip(streams.turnLocked ? "lock.rotation" : "arrow.triangle.2.circlepath", streams.turnLocked ? "Turn locked" : "Turns", on: streams.turnLocked) {
+                    chip(streams.turnLocked ? "lock.rotation" : "arrow.triangle.2.circlepath", streams.turnLocked ? "Turn locked" : "Turn follows the phone", on: streams.turnLocked) {
                         streams.setTurnLocked(!streams.turnLocked)
                     }
                 }

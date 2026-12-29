@@ -74,9 +74,9 @@ struct ConnectView: View {
         address = l.address
         if !l.nickname.isEmpty { nickname = l.nickname }
         password = l.password.isEmpty ? RecentServers.password(for: l.address) : l.password
-        var said = l.serverName.isEmpty ? "From a TeamSpeak link." : "\(l.serverName), from a TeamSpeak invite."
+        var said = l.serverName.isEmpty ? tr("From a TeamSpeak link") : l.serverName + " · " + tr("From a TeamSpeak invite")
         let room = l.channelName.isEmpty ? (l.channel.hasPrefix("/") ? "" : l.channel) : l.channelName
-        if !room.isEmpty { said += " Joins \(room)." }
+        if !room.isEmpty { said += " · " + tr("Joins %1$@", room) }
         linkNote = said
         DebugLog.shared.add("Opened a link to \(LogPrivacy.server(l.address))")
     }
@@ -148,7 +148,7 @@ struct ConnectView: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Ts.buttonBorder, lineWidth: 1))
 
                     if let error = session.error {
-                        Text(tr(error)).font(.ts(14)).foregroundColor(Ts.errorText)
+                        Text(Tr.said(error)).font(.ts(14)).foregroundColor(Ts.errorText)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.errorBg))
                     }
@@ -166,8 +166,8 @@ struct ConnectView: View {
 
     private func updateCard(_ new: UpdateCheck.Release) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("Teamsheep \(new.tag) is out").font(.ts(16, weight: .bold)).foregroundColor(Ts.title)
-            Text("Install it the way you installed this one (\(UpdateCheck.ownTag)). Your settings, favourites and identities stay.")
+            Text(tr("Teamsheep %1$@ is out", new.tag)).font(.ts(16, weight: .bold)).foregroundColor(Ts.title)
+            Text(tr("A newer version than this one (%1$@) is on GitHub.", UpdateCheck.ownTag) + " " + tr("Install it over this one: your settings, favourites and identities stay."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             HStack(spacing: 20) {
                 Button(tr("Download")) { if let url = URL(string: new.page) { UIApplication.shared.open(url) } }.foregroundColor(Ts.accent)
@@ -193,7 +193,7 @@ struct ConnectView: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(nickname.trimmingCharacters(in: .whitespaces).isEmpty
                  ? "Public servers run by TeamSpeak. Type a nickname above to join one."
-                 : "Public servers run by TeamSpeak. Tap one to join as \(nickname).")
+                 : tr("Public servers run by TeamSpeak. Tap one to join."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             ForEach(CommunityServers.list) { server in
                 Button(action: { join(server) }) {
@@ -254,7 +254,7 @@ struct ConnectView: View {
                                         }
                                         if !r.name.isEmpty { Text(r.address).font(.ts(12)).foregroundColor(Ts.muted).lineLimit(1) }
                                         if !r.channel.isEmpty {
-                                            Text("Joins \(r.channel)").font(.ts(12)).foregroundColor(Ts.muted)
+                                            Text(tr("Joins %1$@", r.channel)).font(.ts(12)).foregroundColor(Ts.muted)
                                         }
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading).padding(14)
@@ -266,12 +266,12 @@ struct ConnectView: View {
                                         Image(systemName: "pencil").foregroundColor(Ts.text).frame(width: 48, height: 48)
                                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                                     }
-                                    .accessibilityLabel("Edit \(r.address)")
+                                    .accessibilityLabel(tr("Edit") + ": " + r.address)
                                     Button(action: { RecentServers.forget(r.address); recents = RecentServers.load(); if recents.isEmpty { editing = false } }) {
                                         Image(systemName: "trash").foregroundColor(Ts.red).frame(width: 48, height: 48)
                                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                                     }
-                                    .accessibilityLabel("Forget \(r.address)")
+                                    .accessibilityLabel(tr("Delete") + ": " + r.address)
                                 }
                             }
                         }
@@ -437,7 +437,7 @@ struct ServerView: View {
         .onChange(of: streams.watching) { id in if id == 0 { fullStream = false; smallStream = false } }
         .onReceive(session.$incomingLink) { l in if l != nil { askLeave = true } }
         .background(Color.clear.alert(isPresented: $askLeave) {
-            Alert(title: Text(tr("Open the TeamSpeak link?")), message: Text("You'll leave \(session.serverName.isEmpty ? "this server" : session.serverName) first."),
+            Alert(title: Text(tr("Open the TeamSpeak link?")), message: Text(tr("You'll leave %1$@ first.", session.serverName.isEmpty ? "Teamsheep" : session.serverName)),
                   primaryButton: .default(Text(tr("Leave and open"))) { session.disconnect() },   // the connect screen takes the link
                   secondaryButton: .cancel { session.incomingLink = nil })
         })
@@ -467,19 +467,19 @@ struct ServerView: View {
         if session.reconnecting > 0 {
             HStack(spacing: 8) {
                 ProgressView().tint(Ts.text)
-                Text(session.waitingForOld ? "Waiting for the server to let go of the old connection… (try \(session.reconnecting))"
-                                           : "Connection lost. Reconnecting… (try \(session.reconnecting))")
+                Text(session.waitingForOld ? tr("Reconnecting… The server still has your old connection: waiting for it to let go.")
+                                           : tr("Connection lost. Reconnecting… (try %1$@)", "\(session.reconnecting)"))
                     .font(.ts(13)).foregroundColor(Ts.title)
                 Spacer()
             }
             .padding(10).background(Color.orange.opacity(0.3))
         }
         if let n = session.notice ?? session.voiceNote {
-            Text(tr(n)).font(.ts(13)).foregroundColor(Ts.errorText)
+            Text(Tr.said(n)).font(.ts(13)).foregroundColor(Ts.errorText)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.errorBg)
         }
         if !session.whisperedBy.isEmpty {
-            Text("\(session.whisperedBy.joined(separator: ", ")) whispers to you")
+            Text(tr("%1$@ is whispering to you", session.whisperedBy.joined(separator: ", ")))
                 .font(.ts(13, weight: .semibold)).foregroundColor(Ts.whisper)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.whisper.opacity(0.12))
         }
@@ -499,7 +499,7 @@ struct ServerView: View {
             Button(action: { serverInfo = true }) {
                 HStack {
                     Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.ts(16))
-                    Text(session.serverName.isEmpty ? "Server" : session.serverName)
+                    Text(session.serverName.isEmpty ? tr("Server") : session.serverName)
                         .font(.ts(16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
                 }
             }
@@ -798,7 +798,7 @@ struct ChatPane: View {
     private var tabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                tab("# Channel", uid: nil, count: 0)
+                tab("# " + tr("Channel"), uid: nil, count: 0)
                 ForEach(session.privateTabs) { t in tab(t.name, uid: t.uid, count: session.unread[t.uid] ?? 0) }
             }
         }
@@ -896,7 +896,7 @@ struct FavouriteSheet: View {
                         label("Channel password"); secure("Leave blank to keep the saved one", $channelPassword)
                         label("Identity")
                         Picker(tr("Identity"), selection: $identity) {
-                            Text(tr("Active identity")).tag("")
+                            Text(tr("Default (%1$@)", IdentityBook.shared.entries.first { $0.id == IdentityBook.shared.activeId }?.name ?? "1")).tag("")
                             ForEach(identities) { Text($0.name).tag($0.id) }
                         }
                         .pickerStyle(MenuPickerStyle()).accentColor(Ts.accent)
@@ -939,8 +939,8 @@ struct FavouriteSheet: View {
 /// The line to the server as a short text and a colour.
 enum LineQuality {
     static func text(pingMs: Int?, lossPercent: Int) -> String? {
-        guard let p = pingMs else { return lossPercent > 0 ? "No answer · \(lossPercent)% lost" : nil }
-        return lossPercent > 0 ? "\(p) ms · \(lossPercent)% lost" : "\(p) ms"
+        guard let p = pingMs else { return lossPercent > 0 ? tr("No answer") : nil }
+        return lossPercent > 0 ? "\(p) ms · " + tr("Packet loss") + " \(lossPercent) %" : "\(p) ms"
     }
 
     static func color(pingMs: Int?, lossPercent: Int) -> Color {

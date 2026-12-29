@@ -134,7 +134,7 @@ final class Session: ObservableObject {
     /// One try at connecting to the target (also used to reconnect).
     private func start() {
         guard let t = target, let typed = ServerAddress.parse(t.address) else { return }
-        status = reconnecting > 0 ? "Reconnecting…" : "Looking up the server…"
+        status = "Connecting…"
         attempt += 1
         let mine = attempt
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
@@ -143,7 +143,7 @@ final class Session: ObservableObject {
                 let found = ServerAddress.resolve(typed, dns: DnsClient.srv, nicknames: ServerAddress.myTeamSpeakNicknames)
                 DispatchQueue.main.async {
                     guard let self = self, self.phase == .connecting, self.attempt == mine else { return }
-                    self.status = self.reconnecting > 0 ? "Reconnecting…" : "Connecting…"
+                    self.status = "Connecting…"
                     let l = Link(self, mine)
                     self.link = l
                     let c = TsClient(listener: l, log: { DebugLog.shared.add($0) })
@@ -155,7 +155,7 @@ final class Session: ObservableObject {
                     c.connect(TsClient.Options(host: found.host, port: found.port, identity: identity, nickname: t.nickname, serverPassword: t.password))
                 }
             } catch {
-                DispatchQueue.main.async { if self?.attempt == mine { self?.fail("Couldn't start: \(error)") } }
+                DispatchQueue.main.async { if self?.attempt == mine { self?.fail("Couldn't connect: \(error)") } }
             }
         }
     }
@@ -278,8 +278,8 @@ final class Session: ObservableObject {
                     c.sendCommand(Commands.build("sendtextmessage", ("targetmode", 2), ("target", cid), ("msg", words.isEmpty ? picture : picture + "\n" + words)))
                 }
             } catch let e as FileTransferError {
-                failure = e.code == 2568 ? "You don't have permission to put pictures in this channel's files" : "Picture not sent: \(e.message)"
-            } catch { failure = "Picture not sent: \(error)" }
+                failure = "The picture wasn't sent: \(e.message)"
+            } catch { failure = "The picture wasn't sent: \(error)" }
             DispatchQueue.main.async {
                 self.sendingPicture = false
                 if let f = failure { self.showNotice(f) }
@@ -295,7 +295,7 @@ final class Session: ObservableObject {
         guard let c = client, let ft = files, !versions.isEmpty else { return }
         avatarStatus = "Uploading…"
         DispatchQueue.global().async {
-            var status = "Couldn't set the picture"
+            var status = "This server allows only a very small profile picture, or none."
             for (i, data) in versions.enumerated() {
                 do {
                     try ft.upload(cid: 0, name: Pictures.avatarUploadName, data: [UInt8](data), overwrite: true)
@@ -306,9 +306,9 @@ final class Session: ObservableObject {
                 } catch let e as FileTransferError {
                     // too big for this server: the next smaller one
                     if i < versions.count - 1, e.code == 2565 { continue }
-                    status = e.code == 2568 ? "This server doesn't allow you a profile picture." : "Couldn't set the picture: \(e.message)"
+                    status = e.code == 2568 ? "This server doesn't allow you a profile picture." : "The profile picture wasn't set: \(e.message)"
                     break
-                } catch { status = "Couldn't set the picture: \(error)"; break }
+                } catch { status = "The profile picture wasn't set: \(error)"; break }
             }
             DispatchQueue.main.async { self.avatarStatus = status }
         }
@@ -340,7 +340,7 @@ final class Session: ObservableObject {
         guard !msg.isEmpty, let c = client else { return }
         if let uid = conversation {
             guard let who = model.clients.values.first(where: { $0.uid == uid }) else {
-                voiceNote = "That person is offline, so the message wasn't sent."
+                voiceNote = "They left the server"
                 return
             }
             chatLog.sendingPrivate(who.id, uid)
@@ -516,13 +516,13 @@ final class Session: ObservableObject {
     func canSwitchChannelGroup(from: Int, to: ServerModel.Group) -> Bool { model.groupPowers.canSwitch(from: model.channelGroups[from], to: to) }
 
     func setServerGroup(_ c: ServerModel.Client, _ groupId: Int, member: Bool) {
-        guard c.databaseId != 0 else { notice = "That person's server number isn't known yet"; return }
+        guard c.databaseId != 0 else { notice = "This person's server number isn't known yet, so groups can't be changed."; return }
         client?.sendCommand(member ? GroupEdits.addToServerGroup(groupId: groupId, databaseId: c.databaseId)
                                    : GroupEdits.removeFromServerGroup(groupId: groupId, databaseId: c.databaseId))
     }
 
     func setChannelGroup(_ c: ServerModel.Client, _ groupId: Int) {
-        guard c.databaseId != 0 else { notice = "That person's server number isn't known yet"; return }
+        guard c.databaseId != 0 else { notice = "This person's server number isn't known yet, so groups can't be changed."; return }
         client?.sendCommand(GroupEdits.setChannelGroup(groupId: groupId, channelId: c.channel, databaseId: c.databaseId))
     }
 
@@ -574,6 +574,7 @@ final class Session: ObservableObject {
 
     private func applyLook() {
         Tr.use(settings.language)
+        Chat.words = Tr.chatWords()
         let now = settings.look(phoneDark: phoneDark)
         Ts.look = now
         if look != now { look = now }
@@ -768,7 +769,7 @@ final class Session: ObservableObject {
         if cmd.name == "error", let id = Int(cmd["id"] ?? ""), id != 0, !(cmd["return_code"] ?? "").hasPrefix("quiet") {
             if id == 2568 { sound(.permissionRefused) }   // "insufficient client permissions"
             let said = cmd["msg"] ?? ""
-            notice = said.isEmpty ? "The server refused that (error \(id))." : "The server refused that: \(said)."
+            notice = said.isEmpty ? "The server refused that: error \(id)" : "The server refused that: \(said)"
             let shown = notice
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.notice == shown { self?.notice = nil } }
         }
@@ -884,7 +885,7 @@ final class Session: ObservableObject {
             self.reconnecting = attempt
             self.waitingForOld = old
             self.error = old ? nil : (reason ?? "Connection lost")
-            self.status = old ? "Reconnecting… The server still has your old connection: waiting for it to let go." : "Connection lost. Trying again…"
+            self.status = old ? "Reconnecting… The server still has your old connection: waiting for it to let go." : "Connection lost."
             self.scheduleRetry(seconds)
         }
     }

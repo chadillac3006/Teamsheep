@@ -43,7 +43,7 @@ struct ChannelEditSheet: View {
                             .pickerStyle(.segmented)
                         }
                         box("Password") {
-                            Toggle(tr("Needs a password"), isOn: $s.password).tint(Ts.accent).foregroundColor(Ts.text)
+                            Toggle(tr("Has a password"), isOn: $s.password).tint(Ts.accent).foregroundColor(Ts.text)
                             if s.password {
                                 SecureField("", text: $s.newPassword)
                                     .foregroundColor(Ts.typed)
@@ -60,16 +60,16 @@ struct ChannelEditSheet: View {
                             Text(tr("Quality: %1$@", "\(s.quality)")).font(.ts(13)).foregroundColor(Ts.muted)
                             Slider(value: Binding(get: { Double(s.quality) }, set: { s.quality = Int($0) }), in: 0...10, step: 1).tint(Ts.accent)
                         }
-                        box("People") {
+                        box("Max users") {
                             Toggle(tr("Unlimited users"), isOn: Binding(get: { s.maxClients < 0 }, set: { s.maxClients = $0 ? -1 : 10 })).tint(Ts.accent).foregroundColor(Ts.text)
-                            if s.maxClients >= 0 { Stepper("At most \(s.maxClients)", value: $s.maxClients, in: 0...1000).foregroundColor(Ts.text) }
+                            if s.maxClients >= 0 { Stepper("\(s.maxClients)", value: $s.maxClients, in: 0...1000).foregroundColor(Ts.text) }
                         }
                         if target.channel != nil {
                             Button(action: { confirmDelete = true }) {
                                 Text(tr("Delete")).fontWeight(.semibold).foregroundColor(Ts.redText).frame(maxWidth: .infinity).padding(12)
                                     .tsCard(Ts.errorBg, radius: 10, border: Ts.red.opacity(0.4))
                             }
-                            Text(tr("Its sub-channels go too. The server decides whether you may.")).font(.ts(12)).foregroundColor(Ts.muted)
+                            Text(tr("Its sub-channels go too.") + " " + tr("The server decides whether you may.")).font(.ts(12)).foregroundColor(Ts.muted)
                         }
                     }
                     .padding(.horizontal, 16).padding(.bottom, 24)

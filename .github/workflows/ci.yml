@@ -23,6 +23,8 @@ jobs:
       - name: Swift version
         run: swift --version && xcodebuild -version
 
+      - name: Every text has its translations
+        run: python3 scripts/check-texts.py
       - name: Protocol package - build
         working-directory: TSProto
         run: swift build

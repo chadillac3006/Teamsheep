@@ -246,9 +246,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         if listen {
             receiver.onConnected = { [weak self] in DispatchQueue.main.async { self?.shareNote = "Starting…" } }
             receiver.onFrame = { [weak self] buffer in self?.shareFrame(buffer) }
-            receiver.onEnded = { [weak self] in DispatchQueue.main.async { self?.stopShare(note: "Screen sharing stopped") } }
+            receiver.onEnded = { [weak self] in DispatchQueue.main.async { self?.stopShare(note: "Sharing stopped") } }
             do { try receiver.start() } catch {
-                shareNote = "Couldn't get ready to share: \(error)"
+                shareNote = "The share couldn't start."
+            DebugLog.shared.add("Couldn't get ready to share: \(error)")
                 return
             }
         }
@@ -327,7 +328,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         announced = false
         cameraOn = true
         cameraFront = front
-        shareNote = "Starting the camera…"
+        shareNote = "Starting…"
         watchCamera(cap.captureSession)
         beginCapture(front: front)
     }
@@ -370,7 +371,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cameraOn = true
         cameraFront = false
         dualCamera = true
-        shareNote = "Starting the camera…"
+        shareNote = "Starting…"
         cameras.onPicture = { picture in
             source.capturer(capturer, didCapture: RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: picture), rotation: ._0,
                                                                 timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000)))
@@ -393,7 +394,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             ?? devices.first(where: { $0.position == position })
             ?? devices.first
         guard let device = found else {
-            stopShare(note: "No camera found")
+            stopShare(note: "The share couldn't start.")
             return
         }
         cameraDevice = device
@@ -410,13 +411,13 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             let db = CMVideoFormatDescriptionGetDimensions(b.formatDescription)
             return abs(Int(da.height) - target) < abs(Int(db.height) - target)
         }
-        guard let format = best else { stopShare(note: "The camera can't be used"); return }
+        guard let format = best else { stopShare(note: "The share couldn't start."); return }
         let maxFps = Int(format.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 30)
         let fps = max(1, min(options.fps, maxFps))
         cap.startCapture(with: device, format: format, fps: fps) { [weak self] error in
             DispatchQueue.main.async {
                 guard let self = self else { return }
-                if let error = error { self.stopShare(note: "Camera failed: \(error.localizedDescription)"); return }
+                if let error = error { DebugLog.shared.add("Camera failed: \((error as NSError).code)"); self.stopShare(note: "The share couldn't start."); return }
                 self.framesShared += 1
                 if !self.announced { self.announced = true; self.announceShare() }
             }
@@ -783,7 +784,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         case "notifystreamstopped":
             let id = g["id"] ?? g["stream_id"]
             let clid = Int(g["clid"] ?? "") ?? 0
-            if let id = id, id == shareId { endShare(); shareNote = "Your share ended" }
+            if let id = id, id == shareId { endShare(); shareNote = "Sharing stopped" }
             if let w = watch, (id != nil && id == w.streamId) || clid == w.streamerId { endWatch("Stream ended.") }
         case "notifyrespondjoinstreamrequest":
             guard let w = watch else { return }
@@ -824,7 +825,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             if g["id"] == "0" || !code.hasPrefix("stream-") || code.hasPrefix("stream-leave") { return }
             if code.hasPrefix("stream-setup") {
                 endShare()
-                shareNote = g["msg"].flatMap { $0.isEmpty ? nil : $0 } ?? "The server didn't let you share"
+                shareNote = "TeamSpeak refused the share: " + (g["msg"].flatMap { $0.isEmpty ? nil : $0 } ?? "error \(g["id"] ?? "?")")
                 return
             }
             if watch != nil { endWatch(g["msg"].flatMap { $0.isEmpty ? nil : $0 } ?? "The stream can't be watched") }

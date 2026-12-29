@@ -29,12 +29,12 @@ struct GroupsSheet: View {
                             Text(tr("Channel group in %1$@", session.channel(c.channel)?.displayName ?? tr("Channel")).uppercased())
                                 .font(.ts(11, weight: .bold)).foregroundColor(Ts.muted).padding(.top, 8)
                             ForEach(session.channelGroupChoices(), id: \.id) { g in channelRow(c, g) }
-                            Text(tr("The server decides whether you may; a refusal shows at the top.")).font(.ts(12)).foregroundColor(Ts.muted)
+                            Text(tr("The server decides whether you may.")).font(.ts(12)).foregroundColor(Ts.muted)
                         }
                         .padding(16)
                     }
                 } else {
-                    Text(tr("They left")).foregroundColor(Ts.muted).padding(40)
+                    Text(tr("They left the server")).foregroundColor(Ts.muted).padding(40)
                     Spacer()
                 }
             }
@@ -133,10 +133,10 @@ enum ChannelInfo {
         var out = [(String, String)]()
         out.append(("Type", tr(ch.permanent ? "Permanent" : (ch.semiPermanent ? "Semi-permanent" : "Temporary"))))
         out.append(("Sound", tr(ch.codec == 5 ? "Opus Music" : "Opus Voice") + ", " + tr("Quality: %1$@", "\(ch.codecQuality)")))
-        out.append(("People", ch.maxClients < 0 ? "\(people)" : "\(people) of \(ch.maxClients)"))
-        out.append(("Password", ch.hasPassword ? "Yes" : "No"))
-        if ch.isDefault { out.append(("Default", "People join here when they connect")) }
-        if ch.neededTalkPower > 0 { out.append(("Needed talk power", "\(ch.neededTalkPower) needed to talk")) }
+        out.append(("People", ch.maxClients < 0 ? "\(people)" : "\(people) / \(ch.maxClients)"))
+        out.append(("Password", tr(ch.hasPassword ? "Yes" : "No")))
+        if ch.isDefault { out.append(("Default", tr("People join here when they connect"))) }
+        if ch.neededTalkPower > 0 { out.append(("Needed talk power", "\(ch.neededTalkPower)")) }
         out.append(("Number", "\(ch.id)"))
         return out
     }

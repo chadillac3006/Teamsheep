@@ -1,0 +1,110 @@
+%1$@ spectateurs
+en pause pour les spectateurs
+Un client TeamSpeak 6 pour iPhone, basé sur PocketTS de KorppuJauho. Logiciel libre, GPL-3.0.
+Un stream que vous regardez ne s’affiche plus et ne s’entend plus pendant un appel, et celui que vous partagez est en pause pour ses spectateurs. Les deux reprennent ensuite.
+À propos
+Autorisez l’appareil photo dans Réglages pour le partager
+Le son n’a pas pu démarrer : %1$@
+Mise au point auto
+Mise au point verrouillée
+En dessous
+Ici
+Débit
+Ne change que la voix de cette personne. Le son du stream et le volume du téléphone ne changent pas.
+Les chats de canal, les chats privés et les arrivées et départs sont gardés chiffrés sur ce téléphone et réaffichés quand vous vous reconnectez au même serveur : les 90 derniers jours, 300 lignes au plus par conversation. Les pokes ne sont pas gardés. Désactiver ceci supprime ce qui a été gardé.
+Infos du canal
+Choisissez où il va : sous un autre canal ou à l’intérieur. Ses sous-canaux le suivent.
+Connecté depuis
+Mode de connexion
+Se connecte à l’ouverture de l’app
+Contacts
+Privé
+Public
+Confidentialité
+Copié
+Copié. Quiconque a ce texte peut être vous sur tous les serveurs : gardez-le secret.
+Impossible de créer une identité : %1$@
+Supprimer ce canal ?
+Toutes les personnes de ce canal et de ses sous-canaux sont déplacées vers le canal par défaut.
+Plus de spectateurs
+Moins de spectateurs
+Limite de spectateurs
+Pour signaler un bug : ce que l’app a fait cette fois et la fois d’avant. Les serveurs, les noms et les messages n’y sont pas, et l’app ne l’envoie jamais.
+Images par seconde
+Résolution
+Passer en direct
+Identité importée
+Contient RNNoise de Xiph.Org (licence BSD) pour la suppression de bruit par IA.
+Installez-la par-dessus celle-ci : vos réglages, favoris et identités restent.
+Ses sous-canaux aussi.
+Rejoint %1$@
+Clé envoyée : le serveur décide si elle fonctionne
+Quitter et ouvrir
+Laisser vide pour garder celui enregistré
+Recherche de l’invitation…
+L’accès au micro est désactivé : vous pouvez écouter mais pas parler. Activez-le dans Réglages → Teamsheep.
+La plupart des traductions viennent de PocketTS. Les textes propres à Teamsheep ont été traduits par une IA : signalez-nous les erreurs.
+Déplacer le canal
+Déplacer vers mon canal
+Nouveau sous-canal
+Oui
+Non
+Pas de réponse
+Choisissez maintenant « Teamsheep Screen » et touchez Démarrer la diffusion
+Numéro
+Seul le partage public, d’appareil à appareil, fonctionne aujourd’hui : les serveurs TeamSpeak ne proposent pas encore les autres, et l’app ne sait pas comment les demander.
+Ouvrir le lien TeamSpeak ?
+Ouvrir le journal de débogage
+Paquets perdus
+Collez une identité exportée
+Mettre les streams en pause pendant les appels
+Personnes
+On arrive ici en se connectant
+Pincez et faites glisser : la partie dans le cadre est celle que montrent tous les écrans.
+Chat privé
+Message privé
+Envoi
+Réception
+Total envoyé
+Total reçu
+Reconnecté
+Cette fois
+La fois d’avant
+Envoyé
+Serveur
+Fichiers du serveur
+Partage arrêté
+Vous montre absent aux autres.
+Source
+Source envoie l’écran tel quel. Un nombre plus petit le réduit.
+Source utilise la plus grande image de l’appareil photo.
+Son du stream coupé
+Volume du stream
+Les streams n’essaient pas d’abord de joindre directement l’autre côté.
+Touchez l’image pour y faire la mise au point, pincez-la pour zoomer.
+Ce canal n’existe plus
+Ce n’est pas l’adresse d’un relais, elle n’est donc pas utilisée.
+Ce lien n’indique aucun serveur.
+L’identité utilisée ne peut pas être supprimée.
+Le micro n’a pas pu démarrer (%1$@) : vous pouvez écouter mais pas parler.
+Le micro est toujours ouvert (coupez-le avec son bouton).
+Le micro ne s’ouvre que pendant que vous maintenez le bouton pour parler.
+Le micro s’ouvre quand vous parlez. Le bouton pour parler marche aussi.
+La suppression de bruit, l’annulation d’écho et le réglage du gain du téléphone pour le micro. Prend effet à la prochaine connexion.
+C’est le serveur qui décide si vous le pouvez.
+Le serveur a refusé : %1$@
+La bannière du serveur
+Impossible de regarder le stream
+Le numéro de cette personne sur le serveur n’est pas encore connu : ses groupes ne peuvent pas être changés.
+Ce téléphone ne peut pas lire les sons du pack.
+Sujet
+Envoyer une photo
+Version
+Regarder
+Message de bienvenue
+L’identité sous laquelle ce serveur vous voit. Les serveurs retiennent une identité : en changer fait de vous quelqu’un de nouveau.
+Pendant que vous utilisez d’autres apps, iOS éteint la caméra : votre stream est en pause jusqu’à votre retour.
+Pendant que vous utilisez d’autres apps, la caméra continue dans une petite fenêtre flottante. Fermer la fenêtre la met en pause.
+Chuchotement désactivé
+Chuchotement activé
+Un instant…

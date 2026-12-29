@@ -59,7 +59,7 @@ final class SessionTests: XCTestCase {
         s.debugLoad(["error id=2568 msg=insufficient\\sclient\\spermissions return_code=quiet-1"])
         XCTAssertNil(s.notice)
         s.debugLoad(["error id=2568 msg=insufficient\\sclient\\spermissions"])
-        XCTAssertEqual(s.notice, "The server refused that: insufficient client permissions.")
+        XCTAssertEqual(s.notice, "The server refused that: insufficient client permissions")
     }
 
     func testRecentServersKeepOrderAndPasswords() throws {

@@ -1,4 +1,5 @@
 import Foundation
+import TSProto
 
 /// The app's texts in other languages. The English text is its own key; a text without a translation stays English. The
 /// translations are PocketTS's (scripts/make-languages.py makes the files from them).
@@ -47,6 +48,43 @@ enum Tr {
         guard code != "en", let url = Bundle(for: StreamEngine.self).url(forResource: "lang-\(code)", withExtension: "json"),
               let data = try? Data(contentsOf: url) else { return [:] }
         return (try? JSONDecoder().decode([String: String].self, from: data)) ?? [:]
+    }
+
+    /// Messages with a value in them, the more particular ones first.
+    static let patterns = [
+        "Couldn't connect: no server found at \"%1$@\". Check the address.", "Couldn't connect: %1$@", "Network error: %1$@",
+        "Kicked from the channel: %1$@", "Kicked from the server: %1$@", "Banned from the server: %1$@", "The server shut down: %1$@",
+        "The server refused that: %1$@", "The picture wasn't sent: %1$@", "The profile picture wasn't set: %1$@",
+        "TeamSpeak refused the share: %1$@", "Done: your security level is %1$@.", "Couldn't make an identity: %1$@",
+        "The microphone couldn't start (%1$@): you can listen but not talk.", "Audio couldn't start: %1$@",
+    ]
+
+    /// A message made in English where it happened, perhaps with a server's words in it, in the language in use.
+    static func said(_ s: String) -> String {
+        if code == "en" { return s }
+        if let whole = table[s] { return whole }
+        if s.hasPrefix("Bad handshake") || s.hasPrefix("Handshake failed") { return tr("The connection to the server couldn't be set up.") }
+        for p in patterns where table[p] != nil {
+            let ends = p.components(separatedBy: "%1$@")
+            guard s.count > ends[0].count + ends[1].count, s.hasPrefix(ends[0]), s.hasSuffix(ends[1]) else { continue }
+            return tr(p, String(s.dropFirst(ends[0].count).dropLast(ends[1].count)))
+        }
+        return s
+    }
+
+    /// The chat's lines about who came and went, in the language in use.
+    static func chatWords() -> Chat.Words {
+        func t(_ s: String) -> String { tr(s).replacingOccurrences(of: "%1$@", with: "%1$s").replacingOccurrences(of: "%2$@", with: "%2$s") }
+        var w = Chat.Words()
+        w.connected = t("%1$@ connected"); w.joinedFrom = t("%1$@ joined coming from %2$@")
+        w.youMovedTo = t("You were moved to %1$@"); w.youKickedFrom = t("You were kicked from %1$@")
+        w.movedHereFrom = t("%1$@ was moved here from %2$@"); w.kickedFrom = t("%1$@ was kicked from %2$@")
+        w.movedTo = t("%1$@ was moved to %2$@"); w.kickedFromChannel = t("%1$@ was kicked from the channel")
+        w.leftTo = t("%1$@ left to %2$@"); w.youKickedFromServer = t("You were kicked from the server"); w.youBanned = t("You were banned")
+        w.lostConnection = t("%1$@ lost connection"); w.kickedFromServer = t("%1$@ was kicked from the server")
+        w.banned = t("%1$@ was banned"); w.disconnected = t("%1$@ disconnected")
+        w.by = t(" by %1$@"); w.because = t(" (%1$@)"); w.anotherChannel = t("another channel")
+        return w
     }
 
     /// A heading in capitals, by the language's own rules (Turkish has two kinds of I).

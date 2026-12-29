@@ -30,15 +30,15 @@ struct IdentitiesSheet: View {
                 .padding(16).background(Ts.header)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(tr("An identity is who servers know you as: their groups and permissions belong to it. The one marked is used to connect; changing it takes effect the next time you connect."))
+                        Text(tr("Who you are to servers: each identity has its own groups and permissions there. The starred one is used unless a favourite or the connect screen picks another. Keep a copy of each with Export."))
                             .font(.ts(13)).foregroundColor(Ts.muted)
                         ForEach(entries) { e in row(e) }
-                        if !note.isEmpty { Text(tr(note)).font(.ts(13)).foregroundColor(Ts.amber) }
+                        if !note.isEmpty { Text(Tr.said(note)).font(.ts(13)).foregroundColor(Ts.amber) }
                         Rectangle().fill(Ts.separator).frame(height: 1)
                         Text(tr("New identity")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
                         field("Name", $newName)
                         button("Make new", busy: working == "new") { make() }
-                        Text(tr("A new one starts at security level 8, which takes a moment.")).font(.ts(12)).foregroundColor(Ts.muted)
+                        Text(tr("A new identity is someone new to every server, with no groups or permissions there yet. To use one from a TeamSpeak app, import it.")).font(.ts(12)).foregroundColor(Ts.muted)
                         Text(tr("Import")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted).padding(.top, 8)
                         field("Paste an exported identity", $importText)
                         button("Import", busy: false) { doImport() }
@@ -56,19 +56,19 @@ struct IdentitiesSheet: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 12) {
                 Button(action: { book.activeId = e.id; active = e.id }) {
-                    Image(systemName: active == e.id ? "largecircle.fill.circle" : "circle").font(.ts(24)).foregroundColor(active == e.id ? Ts.accent : Ts.muted)
+                    Image(systemName: active == e.id ? "star.fill" : "star").font(.ts(24)).foregroundColor(active == e.id ? Ts.accent : Ts.muted)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel("Use \(e.name)")
+                .accessibilityLabel(tr("Make default") + ": " + e.name)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(e.name).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
-                    Text(levels[e.id].map { "Security level \($0)" } ?? "…").font(.ts(13)).foregroundColor(Ts.muted)
+                    Text(levels[e.id].map { tr("Level %1$@", "\($0)") } ?? "…").font(.ts(13)).foregroundColor(Ts.muted)
                 }
                 Spacer()
             }
             HStack(spacing: 8) {
                 small(raising == e.id ? "Stop" : "Raise level") { raising == e.id ? (stop.on = true) : raise(e) }
-                small(copied == e.id ? "Copied" : "Copy") { copy(e) }
+                small(copied == e.id ? "Copied" : "Export") { copy(e) }
                 if e.id != active && entries.count > 1 { small("Delete") { delete(e) } }
             }
         }
@@ -144,7 +144,7 @@ struct IdentitiesSheet: View {
     /// Looks for a level two higher than now (each level doubles the time): CPU work on the phone, stoppable.
     private func raise(_ e: IdentityEntry) {
         guard let id = book.identity(e.id) else { return }
-        raising = e.id; stop.on = false; note = "Raising the level of \(e.name)… keep the app open."
+        raising = e.id; stop.on = false; note = "Keep the app open. Each level takes about twice as long as the one before."
         let target = id.securityLevel + 2
         let flag = stop
         DispatchQueue.global(qos: .userInitiated).async {
@@ -155,7 +155,7 @@ struct IdentitiesSheet: View {
             DispatchQueue.main.async {
                 raising = nil
                 levels[e.id] = better.securityLevel
-                note = "\(e.name) is at security level \(better.securityLevel)."
+                note = "Done: your security level is \(better.securityLevel)."
             }
         }
     }

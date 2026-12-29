@@ -267,7 +267,7 @@ final class SoundPack {
         let scoped = url.startAccessingSecurityScopedResource()
         defer { if scoped { url.stopAccessingSecurityScopedResource() } }
         var isFolder: ObjCBool = false
-        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { throw Failed(why: "The file couldn't be opened.") }
+        guard FileManager.default.fileExists(atPath: url.path, isDirectory: &isFolder) else { throw Failed(why: "That file can't be opened.") }
         var found = [String: Data]()
         if isFolder.boolValue { try readFolder(url, into: &found) } else { try readZip(url, into: &found) }
         let title = isFolder.boolValue ? url.lastPathComponent : url.deletingPathExtension().lastPathComponent
@@ -288,7 +288,7 @@ final class SoundPack {
     private func readZip(_ url: URL, into found: inout [String: Data]) throws {
         let size = (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.intValue ?? 0
         if size > 2 * Self.mostBytes { throw Self.tooBig }
-        guard let data = try? Data(contentsOf: url), let zip = ZipFile(data) else { throw Failed(why: "That isn't a folder or a .zip file.") }
+        guard let data = try? Data(contentsOf: url), let zip = ZipFile(data) else { throw Failed(why: "That file can't be opened.") }
         for item in zip.items where !item.name.hasSuffix("/") {
             // Only the file's own name counts, so nothing lands outside the pack's folder
             let name = SoundPackFiles.fileName(item.name)
@@ -330,7 +330,7 @@ final class SoundPack {
             try JSONEncoder().encode(made).write(to: directory.appendingPathComponent("pack.json"))
         } catch {
             remove()
-            throw Failed(why: "The pack couldn't be saved.")
+            throw Failed(why: "That file couldn't be written.")
         }
         pack = made
         return made

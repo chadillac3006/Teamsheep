@@ -288,11 +288,11 @@ final class ChannelInfoTests: XCTestCase {
         var ch = ServerModel.Channel(id: 9, parent: 0, order: 0, name: "Lobby")
         ch.maxClients = 5; ch.hasPassword = true; ch.isDefault = true; ch.codec = 5; ch.codecQuality = 8; ch.neededTalkPower = 20
         let r = Dictionary(uniqueKeysWithValues: ChannelInfo.rows(ch, people: 2).map { ($0.0, $0.1) })
-        XCTAssertEqual(r["People"], "2 of 5")
+        XCTAssertEqual(r["People"], "2 / 5")
         XCTAssertEqual(r["Password"], "Yes")
         XCTAssertEqual(r["Sound"], "Opus Music, Quality: 8")
         XCTAssertEqual(r["Type"], "Permanent")
-        XCTAssertNotNil(r["Default"]); XCTAssertEqual(r["Needed talk power"], "20 needed to talk"); XCTAssertEqual(r["Number"], "9")
+        XCTAssertNotNil(r["Default"]); XCTAssertEqual(r["Needed talk power"], "20"); XCTAssertEqual(r["Number"], "9")
         ch.maxClients = -1
         XCTAssertEqual(Dictionary(uniqueKeysWithValues: ChannelInfo.rows(ch, people: 3).map { ($0.0, $0.1) })["People"], "3")
     }
@@ -402,8 +402,8 @@ final class CallPauseTests: XCTestCase {
 final class LineQualityTests: XCTestCase {
     func testText() {
         XCTAssertEqual(LineQuality.text(pingMs: 34, lossPercent: 0), "34 ms")
-        XCTAssertEqual(LineQuality.text(pingMs: 80, lossPercent: 7), "80 ms · 7% lost")
-        XCTAssertEqual(LineQuality.text(pingMs: nil, lossPercent: 20), "No answer · 20% lost")
+        XCTAssertEqual(LineQuality.text(pingMs: 80, lossPercent: 7), "80 ms · Packet loss 7 %")
+        XCTAssertEqual(LineQuality.text(pingMs: nil, lossPercent: 20), "No answer")
         XCTAssertNil(LineQuality.text(pingMs: nil, lossPercent: 0))
     }
 }
@@ -781,11 +781,11 @@ final class ServerInfoTests: XCTestCase {
                  "virtualserver_version": "6.0.0-beta3 [Build: 1735000000]", "virtualserver_platform": "Linux", "received_at": "1000000"]
         let rows = ServerInfo.rows(v, people: 4, channels: 7, pingMs: 25, now: Date(timeIntervalSince1970: 1000 + 3600))
         let by = Dictionary(uniqueKeysWithValues: rows.map { ($0.0, $0.1) })
-        XCTAssertEqual(by["Users"], "4 of 32")
+        XCTAssertEqual(by["Users"], "4 / 32")
         XCTAssertEqual(by["Channels"], "7")
         XCTAssertEqual(by["Uptime"], "1 d 2 h")
         XCTAssertEqual(by["Version"], "6.0.0-beta3, Linux")
-        XCTAssertEqual(by["Your ping"], "25 ms")
+        XCTAssertEqual(by["Ping"], "25 ms")
         XCTAssertNotNil(by["Created"])
         XCTAssertEqual(ServerInfo.rows([:], people: 1, channels: 2, pingMs: nil).map { $0.0 }, ["Users", "Channels"])
     }
@@ -968,7 +968,7 @@ final class SoundPackTests: XCTestCase {
         XCTAssertThrowsError(try packs.importPack(from: odd))
         let text = odd.appendingPathComponent("a.zip")
         try Data("this is no zip, only text that goes on for a while".utf8).write(to: text)
-        XCTAssertThrowsError(try packs.importPack(from: text)) { XCTAssertEqual(($0 as? SoundPack.Failed)?.why, "That isn't a folder or a .zip file.") }
+        XCTAssertThrowsError(try packs.importPack(from: text)) { XCTAssertEqual(($0 as? SoundPack.Failed)?.why, "That file can't be opened.") }
         XCTAssertEqual(packs.pack, kept)
     }
 
@@ -1290,7 +1290,7 @@ final class LanguageTests: XCTestCase {
     func testEveryLanguageIsThereAndFits() {
         for l in Tr.languages where l.code != "en" {
             let t = Tr.load(l.code)
-            XCTAssertGreaterThan(t.count, 280, l.name)
+            XCTAssertGreaterThan(t.count, 480, l.name)
             for (english, there) in t {
                 XCTAssertEqual(places(english), places(there), "\(l.code): \(english)")
                 XCTAssertFalse(there.isEmpty, "\(l.code): \(english)")
@@ -1320,6 +1320,42 @@ final class LanguageTests: XCTestCase {
         Tr.use("", phone: ["en-GB"])
         XCTAssertEqual(tr("Settings"), "Settings")
         XCTAssertEqual(tr("%1$@ poked you", "100% Lee"), "100% Lee poked you", "a name is never read as a format")
+    }
+
+    func testMessagesWithValuesInThem() {
+        XCTAssertEqual(Tr.said("Kicked from the server: spam"), "Kicked from the server: spam")
+        for l in Tr.languages where l.code != "en" {
+            Tr.use(l.code)
+            for p in Tr.patterns { XCTAssertNotNil(Tr.table[p], "\(l.code): \(p)") }
+        }
+        Tr.use("de")
+        XCTAssertEqual(Tr.said("Audio couldn't start: 7"), "Der Ton konnte nicht starten: 7")
+        XCTAssertEqual(Tr.said("The microphone couldn't start (x: y): you can listen but not talk."),
+                       "Das Mikrofon konnte nicht starten (x: y): Du kannst zuhören, aber nicht sprechen.")
+        XCTAssertEqual(Tr.said("Sharing stopped"), "Teilen beendet")
+        XCTAssertEqual(Tr.said("a server's own words: 100%"), "a server's own words: 100%")
+        XCTAssertTrue(Tr.said("Kicked from the server: 100% spam").hasSuffix("100% spam"))
+        XCTAssertNotEqual(Tr.said("Couldn't connect: no server found at \"x.example\". Check the address."),
+                          tr("Couldn't connect: %1$@", "no server found at \"x.example\". Check the address."), "the particular one first")
+        XCTAssertNotEqual(Tr.said("Handshake failed: x"), "Handshake failed: x")
+    }
+
+    /// Who came and went, in the language: the names still in their (bold) places.
+    func testTheChatsEventLines() {
+        let before = Chat.words
+        defer { Chat.words = before }
+        for l in Tr.languages where l.code != "en" {
+            Tr.use(l.code)
+            let w = Tr.chatWords(), e = Chat.Words()
+            for (there, english) in [(w.connected, e.connected), (w.joinedFrom, e.joinedFrom), (w.movedTo, e.movedTo), (w.kickedFrom, e.kickedFrom),
+                                     (w.leftTo, e.leftTo), (w.lostConnection, e.lostConnection), (w.banned, e.banned), (w.disconnected, e.disconnected)] {
+                XCTAssertNotEqual(there, english, l.code)
+                for place in ["%1$s", "%2$s"] { XCTAssertEqual(there.contains(place), english.contains(place), "\(l.code): \(english)") }
+                XCTAssertFalse(there.contains("$@"), l.code)
+            }
+        }
+        Tr.use("en")
+        XCTAssertEqual(Tr.chatWords().joinedFrom, "%1$s joined coming from %2$s")
     }
 
     func testSettingsAreFoundByTheirNameInTheLanguage() {

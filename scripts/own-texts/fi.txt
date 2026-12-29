@@ -1,0 +1,110 @@
+%1$@ katsoo
+tauolla katsojilta
+TeamSpeak 6 -sovellus iPhonelle, pohjana KorppuJauhon PocketTS. Vapaa ohjelmisto, GPL-3.0.
+Katsomasi striimi ei näy eikä kuulu puhelun aikana, ja jakamasi striimi on tauolla katsojilta. Molemmat jatkuvat puhelun jälkeen.
+Tietoja
+Salli kamera Asetuksissa, jotta voit jakaa sen
+Ääni ei käynnistynyt: %1$@
+Automaattitarkennus
+Tarkennus lukittu
+Alle
+Tähän
+Bittinopeus
+Muuttaa vain tämän henkilön ääntä. Striimin ääni ja puhelimen äänenvoimakkuus pysyvät ennallaan.
+Kanavien keskustelut, yksityiskeskustelut sekä tulijat ja lähtijät säilytetään tässä puhelimessa salattuina ja näytetään taas, kun yhdistät samaan palvelimeen: viimeiset 90 päivää, enintään 300 riviä keskustelua kohti. Tökkäyksiä ei säilytetä. Kun tämä poistetaan käytöstä, säilytetyt poistetaan.
+Kanavan tiedot
+Valitse, minne se menee: toisen kanavan alle vai sen sisään. Alikanavat siirtyvät mukana.
+Yhdistetty
+Yhteystapa
+Yhdistää, kun sovellus avataan
+Yhteystiedot
+Yksityinen
+Julkinen
+Yksityisyys
+Kopioitu
+Kopioitu. Kuka tahansa, jolla on tämä teksti, voi olla sinä jokaisella palvelimella: pidä se salassa.
+Identiteetin luonti ei onnistunut: %1$@
+Poistetaanko tämä kanava?
+Kaikki sillä ja sen alikanavilla olevat siirretään oletuskanavalle.
+Enemmän katsojia
+Vähemmän katsojia
+Katsojaraja
+Vikailmoitusta varten: mitä sovellus teki tällä ja edellisellä kerralla. Palvelimet, nimet ja viestit jätetään pois, eikä sovellus koskaan lähetä lokia.
+Kuvataajuus
+Tarkkuus
+Aloita lähetys
+Tuotu identiteetti
+Sisältää Xiph.Orgin RNNoisen (BSD-lisenssi) tekoälypohjaiseen kohinanpoistoon.
+Asenna se tämän päälle: asetukset, suosikit ja identiteetit säilyvät.
+Myös sen alikanavat poistetaan.
+Liittyy kanavalle %1$@
+Avain lähetetty: palvelin päättää, toimiiko se
+Poistu ja avaa
+Jätä tyhjäksi, jos haluat pitää tallennetun
+Haetaan kutsua…
+Mikrofonin käyttö on estetty: voit kuunnella mutta et puhua. Salli se kohdassa Asetukset → Teamsheep.
+Useimmat käännökset ovat PocketTS:n. Teamsheepin omat tekstit on kääntänyt tekoäly: kerro virheistä.
+Siirrä kanava
+Siirrä kanavalleni
+Uusi alikanava
+Kyllä
+Ei
+Ei vastausta
+Valitse nyt ”Teamsheep Screen” ja napauta Aloita lähetys
+Numero
+Tällä hetkellä toimii vain julkinen jakaminen laitteesta laitteeseen: TeamSpeakin palvelimet eivät vielä tarjoa muita, eikä sovellus tiedä, miten niitä pyydetään.
+Avataanko TeamSpeak-linkki?
+Avaa vianetsintäloki
+Kadonneet paketit
+Liitä viety identiteetti
+Keskeytä striimit puhelujen ajaksi
+Henkilöt
+Yhdistävät tulevat tänne
+Nipistä ja vedä: jokainen näkymä näyttää kehyksen sisällä olevan osan.
+Yksityiskeskustelu
+Yksityisviesti
+Lähetys
+Vastaanotto
+Lähetetty yhteensä
+Vastaanotettu yhteensä
+Yhdistetty uudelleen
+Tämä kerta
+Edellinen kerta
+Lähetetty
+Palvelin
+Palvelimen tiedostot
+Jakaminen päättyi
+Näyttää sinut muille poissa olevana.
+Alkuperäinen
+Alkuperäinen lähettää näytön sellaisenaan. Pienempi luku pienentää sitä.
+Alkuperäinen käyttää kameran suurinta kuvaa.
+Striimin ääni pois
+Striimin äänenvoimakkuus
+Striimit eivät yritä ensin suoraan toiseen päähän.
+Napauta kuvaa tarkentaaksesi siihen, zoomaa nipistämällä.
+Kanavaa ei enää ole
+Se ei ole välityspalvelimen osoite, joten sitä ei käytetä.
+Linkissä ei ole palvelinta.
+Käytössä olevaa identiteettiä ei voi poistaa.
+Mikrofoni ei käynnistynyt (%1$@): voit kuunnella mutta et puhua.
+Mikrofoni on aina auki (mykistä se sen painikkeella).
+Mikrofoni on auki vain, kun pidät puhepainiketta painettuna.
+Mikrofoni avautuu, kun puhut. Myös puhepainike toimii.
+Puhelimen oma kohinanpoisto, kaiunpoisto ja tason säätö mikrofonille. Tulee voimaan, kun yhdistät seuraavan kerran.
+Palvelin päättää, saatko tehdä tämän.
+Palvelin ei sallinut sitä: %1$@
+Palvelimen banneri
+Striimiä ei voi katsoa
+Tämän henkilön numeroa palvelimella ei vielä tiedetä, joten ryhmiä ei voi muuttaa.
+Tämä puhelin ei osaa toistaa paketin ääniä.
+Aihe
+Lähetä kuva
+Versio
+Katso
+Tervetuloviesti
+Minä identiteettinä tämä palvelin näkee sinut. Palvelimet muistavat identiteetin, joten sen vaihtaminen tekee sinusta siellä uuden henkilön.
+Kun käytät muita sovelluksia, iOS sulkee kameran: striimisi on tauolla, kunnes palaat.
+Kun käytät muita sovelluksia, kamera jatkaa pienessä kelluvassa ikkunassa. Ikkunan sulkeminen keskeyttää sen.
+Kuiskaus pois
+Kuiskaus päälle
+Hetki…

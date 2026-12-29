@@ -103,7 +103,7 @@ final class FileBrowserModel: ObservableObject {
     func rename(_ e: FileEntry, to new: String) {
         let clean = new.trimmingCharacters(in: .whitespaces)
         guard !clean.isEmpty, !clean.contains("/"), clean != e.name else { return }
-        if entries.contains(where: { $0.name == clean }) { message = "There is already a file called \(clean)"; return }
+        if entries.contains(where: { $0.name == clean }) { message = "Something with that name is already here."; return }
         let from = Self.join(path, e.name), to = Self.join(path, clean), c = cid
         work({ ft, pw in try ft.rename(cid: c, from: from, to: to, cpw: pw) }, then: reload)
     }
@@ -116,7 +116,7 @@ final class FileBrowserModel: ObservableObject {
     }
 
     func upload(name: String, data: Data) {
-        if entries.contains(where: { $0.name == name }) { message = "There is already a file called \(name)"; return }
+        if entries.contains(where: { $0.name == name }) { message = "Something with that name is already here."; return }
         let full = Self.join(path, name), c = cid
         work({ ft, pw in try ft.upload(cid: c, name: full, data: [UInt8](data), cpw: pw) }, then: reload)
     }
@@ -238,7 +238,7 @@ struct FileBrowserView: View {
                 } label: {
                     HStack(spacing: 6) {
                         Image(systemName: model.cid == 0 ? "server.rack" : "number")
-                        Text(model.cid == 0 ? "Server files" : (session.channel(model.cid)?.displayName ?? "Channel")).lineLimit(1)
+                        Text(model.cid == 0 ? tr("Server files") : (session.channel(model.cid)?.displayName ?? tr("Channel"))).lineLimit(1)
                         Image(systemName: "chevron.down").font(.ts(11))
                     }
                     .font(.ts(14, weight: .semibold)).foregroundColor(Ts.title)

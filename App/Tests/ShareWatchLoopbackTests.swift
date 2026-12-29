@@ -114,7 +114,7 @@ final class ShareWatchLoopbackTests: XCTestCase {
         server.sharer.setSharePaused(true, .camera)
         XCTAssertTrue(waitUntil(15) { server.watcher.status == "Paused" }, "status \(server.watcher.status)")
         XCTAssertTrue(Streams.isPausedOffer(server.sharer.debugOffer ?? ""))
-        XCTAssertEqual(ShareLine.text(server.sharer), "Your screen is paused for viewers")
+        XCTAssertEqual(ShareLine.text(server.sharer), "Sharing your screen · paused for viewers")
         _ = waitUntil(1) { false }        // what was still on its way
         let before = counter.count
         _ = waitUntil(2) { false }

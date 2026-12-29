@@ -1,0 +1,110 @@
+%1$@ izleyici
+izleyiciler için duraklatıldı
+iPhone için bir TeamSpeak 6 istemcisi, KorppuJauho'nun PocketTS uygulamasına dayanır. Özgür yazılım, GPL-3.0.
+İzlediğin yayın telefon görüşmesi sırasında gösterilmez ve çalınmaz, paylaştığın yayın da izleyicileri için duraklar. Görüşme bitince ikisi de devam eder.
+Hakkında
+Paylaşmak için Ayarlar'da kameraya izin ver
+Ses başlatılamadı: %1$@
+Otomatik odak
+Odak kilitli
+Altına
+Buraya
+Bit hızı
+Yalnızca bu kişinin sesini değiştirir. Yayının sesi ve telefonun ses düzeyi aynı kalır.
+Kanal sohbetleri, özel sohbetler ve kimin girip çıktığı bu telefonda şifreli olarak saklanır ve aynı sunucuya bağlandığında yeniden gösterilir: son 90 gün, sohbet başına en çok 300 satır. Dürtmeler saklanmaz. Bunu kapatmak saklananları siler.
+Kanal bilgisi
+Nereye gideceğini seç: başka bir kanalın altına ya da içine. Alt kanalları da onunla gider.
+Bağlantı süresi
+Bağlantı türü
+Uygulama açılınca bağlanır
+Kişiler
+Özel
+Herkese açık
+Gizlilik
+Kopyalandı
+Kopyalandı. Bu metne sahip olan herkes her sunucuda senin yerine geçebilir: gizli tut.
+Kimlik oluşturulamadı: %1$@
+Bu kanal silinsin mi?
+İçindeki ve alt kanallarındaki herkes varsayılan kanala taşınır.
+Daha çok izleyici
+Daha az izleyici
+İzleyici sınırı
+Hata bildirimi için: uygulamanın bu seferde ve önceki seferde yaptıkları. Sunucular, adlar ve mesajlar yer almaz ve uygulama bunu asla göndermez.
+Kare hızı
+Çözünürlük
+Yayına başla
+İçe aktarılan kimlik
+Yapay zekâ ile gürültü giderme için Xiph.Org'un RNNoise yazılımını (BSD lisansı) içerir.
+Bunun üzerine kur: ayarların, favorilerin ve kimliklerin kalır.
+Alt kanalları da silinir.
+%1$@ kanalına katılır
+Anahtar gönderildi: işe yarayıp yaramayacağına sunucu karar verir
+Ayrıl ve aç
+Kayıtlı olanı korumak için boş bırak
+Davet aranıyor…
+Mikrofon izni kapalı: dinleyebilirsin ama konuşamazsın. Ayarlar → Teamsheep bölümünden aç.
+Çevirilerin çoğu PocketTS'nindir. Teamsheep'in kendi metinlerini bir yapay zekâ çevirdi: hataları bize bildir.
+Kanalı taşı
+Kanalıma taşı
+Yeni alt kanal
+Evet
+Hayır
+Yanıt yok
+Şimdi “Teamsheep Screen” seç ve Yayını Başlat'a dokun
+Numara
+Bugün yalnızca herkese açık, cihazdan cihaza paylaşım çalışıyor: TeamSpeak sunucuları diğerlerini henüz sunmuyor ve uygulama bunların nasıl isteneceğini bilmiyor.
+TeamSpeak bağlantısı açılsın mı?
+Hata ayıklama günlüğünü aç
+Paket kaybı
+Dışa aktarılmış bir kimlik yapıştır
+Görüşmelerde yayınları duraklat
+Kişiler
+Bağlananlar buraya gelir
+Kıstır ve sürükle: her ekran çerçevenin içindeki bölümü gösterir.
+Özel sohbet
+Özel mesaj
+Gönderme
+Alma
+Toplam gönderilen
+Toplam alınan
+Yeniden bağlandı
+Bu sefer
+Önceki sefer
+Gönderildi
+Sunucu
+Sunucu dosyaları
+Paylaşım durdu
+Seni diğerlerine uzakta gösterir.
+Orijinal
+Orijinal, ekranı olduğu gibi gönderir. Daha küçük bir sayı onu küçültür.
+Orijinal, kameranın en büyük görüntüsünü kullanır.
+Yayın sesi kapalı
+Yayın ses düzeyi
+Yayınlar önce karşı tarafa doğrudan ulaşmayı denemez.
+Odaklamak için görüntüye dokun, yakınlaştırmak için kıstır.
+O kanal artık yok
+Bu bir aktarıcı adresi değil, bu yüzden kullanılmıyor.
+Bu bağlantıda bir sunucu yok.
+Kullanılan kimlik silinemez.
+Mikrofon başlatılamadı (%1$@): dinleyebilirsin ama konuşamazsın.
+Mikrofon her zaman açık (düğmesiyle kapat).
+Mikrofon yalnızca konuşma düğmesini basılı tutarken açılır.
+Mikrofon konuşunca açılır. Konuşma düğmesi de çalışır.
+Telefonun mikrofon için kendi gürültü giderme, yankı önleme ve kazanç denetimi. Bir sonraki bağlantında geçerli olur.
+Yapıp yapamayacağına sunucu karar verir.
+Sunucu bunu reddetti: %1$@
+Sunucunun afişi
+Yayın izlenemiyor
+Bu kişinin sunucudaki numarası henüz bilinmiyor, bu yüzden grupları değiştirilemez.
+Bu telefon paketin seslerini çalamıyor.
+Konu
+Fotoğraf yükle
+Sürüm
+İzle
+Karşılama mesajı
+Bu sunucunun seni hangi kimlikle gördüğü. Sunucular bir kimliği hatırlar; değiştirirsen orada yeni biri olursun.
+Başka uygulamalar kullanırken iOS kamerayı kapatır: dönene kadar yayının duraklar.
+Başka uygulamalar kullanırken kamera küçük bir kayan pencerede devam eder. Pencereyi kapatmak onu duraklatır.
+Fısıltı kapalı
+Fısıltı açık
+Bir dakika…

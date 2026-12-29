@@ -6,7 +6,7 @@ enum ServerInfo {
     static func rows(_ v: [String: String], people: Int, channels: Int, pingMs: Int?, now: Date = Date()) -> [(String, String)] {
         var out = [(String, String)]()
         func number(_ k: String) -> Int? { v["virtualserver_" + k].flatMap { Int($0) } }
-        out.append(("Users", number("maxclients").map { "\(people) of \($0)" } ?? "\(people)"))
+        out.append(("Users", number("maxclients").map { "\(people) / \($0)" } ?? "\(people)"))
         out.append(("Channels", "\(channels)"))
         if let up = number("uptime"), up > 0 {
             // It has gone on since the server said so
@@ -23,7 +23,7 @@ enum ServerInfo {
             let short = version.components(separatedBy: " [").first ?? version
             out.append(("Version", [short, v["virtualserver_platform"] ?? ""].filter { !$0.isEmpty }.joined(separator: ", ")))
         }
-        if let ms = pingMs { out.append(("Your ping", "\(ms) ms")) }
+        if let ms = pingMs { out.append(("Ping", "\(ms) ms")) }
         return out
     }
 
@@ -61,7 +61,7 @@ struct ServerInfoSheet: View {
                         }
                         if !session.welcomeMessage.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(tr("WELCOME MESSAGE")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
+                                Text(Tr.upper("Welcome message")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
                                 Text(session.welcomeMessage).font(.ts(14)).foregroundColor(Ts.text)
                             }
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
