@@ -1,0 +1,79 @@
+name: live
+
+# Only the tests against the real server (the TS_TEST_SERVER secret), several times over, without the rest of the tests.
+# It says nothing about whether a commit may be released: that takes the ci workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      commit:
+        description: The commit to test (empty - the one this runs on)
+        default: ''
+      times:
+        description: How many times the app connects
+        default: '3'
+
+permissions:
+  contents: read
+
+jobs:
+  live:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      TIMES: ${{ inputs.times }}
+      COMMIT: ${{ inputs.commit }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The commit to test, with the newest version of the live test
+        run: |
+          cp App/Tests/LiveSessionTests.swift "$RUNNER_TEMP/live.swift"
+          if [ -n "$COMMIT" ]; then git checkout -q "$COMMIT"; fi
+          cp "$RUNNER_TEMP/live.swift" App/Tests/LiveSessionTests.swift
+          git log -1 --format='%h %s'
+      - name: Get ready
+        run: |
+          ./scripts/fetch-rnnoise.sh
+          brew install xcodegen
+          cd App && xcodegen generate
+      - name: Pick an iPhone simulator
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available iPhone -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+      - name: Build
+        working-directory: App
+        run: |
+          set -o pipefail
+          xcodebuild build-for-testing -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | grep -E "error:|\*\* TEST" || true
+      - name: The app against the real server
+        working-directory: App
+        env:
+          TEST_RUNNER_TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
+        run: |
+          bad=0
+          for i in $(seq 1 "$TIMES"); do
+            echo "== $i"
+            xcodebuild test-without-building -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
+              -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO -only-testing:TeamsheepTests/LiveSessionTests > live.log 2>&1 || bad=$((bad+1))
+            grep -E "Test Case.*(passed|failed|skipped)|LIVE |LiveSessionTests.swift:[0-9]+: error" live.log | sed 's/.*LiveSessionTests.swift/LiveSessionTests.swift/' | sort -u || true
+          done
+          echo "failed $bad of $TIMES"
+          [ "$bad" = 0 ]
+      - name: The protocol library against the real server, then the app once more
+        if: always()
+        env:
+          TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
+          TEST_RUNNER_TS_TEST_SERVER: ${{ secrets.TS_TEST_SERVER }}
+        run: |
+          (cd TSProto && swift test --filter LiveServerTests 2>&1 | grep -E "Test Case.*(passed|failed)")
+          cd App
+          xcodebuild test-without-building -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO -only-testing:TeamsheepTests/LiveSessionTests > live.log 2>&1; r=$?
+          grep -E "Test Case.*(passed|failed|skipped)|LIVE |LiveSessionTests.swift:[0-9]+: error" live.log | sed 's/.*LiveSessionTests.swift/LiveSessionTests.swift/' | sort -u || true
+          exit $r
