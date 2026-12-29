@@ -108,3 +108,5 @@ Pendant que vous utilisez d’autres apps, la caméra continue dans une petite f
 Chuchotement désactivé
 Chuchotement activé
 Un instant…
+Afficher sur l’écran verrouillé
+Tant que vous êtes connecté, des boutons pour le micro, le son et la déconnexion sont sur l’écran verrouillé et dans la Dynamic Island (iOS 17 et versions ultérieures). Ils existent aussi dans Raccourcis, dans le centre de contrôle et pour le bouton Action.

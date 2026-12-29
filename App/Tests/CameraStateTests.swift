@@ -2,6 +2,7 @@ import XCTest
 import AVFoundation
 import WebRTC
 import CryptoKit
+import ActivityKit
 import TSProto
 @testable import Teamsheep
 
@@ -1550,5 +1551,115 @@ final class PlainJPEGTests: XCTestCase {
         let piece: [UInt8] = [0xff, 0xe2, 0, 15] + Array("ICC_PROFILE".utf8) + [0, 1]
         let made = Data([0xff, 0xd8] + piece + [0xff, 0xfe, 0, 3, 7] + [0xff, 0xda, 0, 2, 9, 9])
         XCTAssertEqual(PlainJPEG.withoutProfile(made), Data([0xff, 0xd8, 0xff, 0xfe, 0, 3, 7, 0xff, 0xda, 0, 2, 9, 9]))
+    }
+}
+
+
+/// The buttons outside the app: the lock screen, the Dynamic Island, Control Center, the Action button.
+final class OutsideTests: XCTestCase {
+    private var before = VoiceSettings.load()
+    override func setUp() { super.setUp(); before = VoiceSettings.load() }
+    override func tearDown() { before.save(); CallControls.answer = nil; super.tearDown() }
+
+    private func connected() -> Session {
+        let s = Session()
+        s.settings.lockScreen = false
+        s.settings.activation = .voice
+        s.debugLoad([
+            "initserver virtualserver_name=Demo aclid=5",
+            "channellist cid=1 cpid=0 channel_order=0 channel_name=Lobby",
+            "notifycliententerview ctid=1 clid=5 client_nickname=Me client_type=0 client_unique_identifier=me",
+        ])
+        return s
+    }
+
+    func testTheCardSaysHowThingsAre() throws {
+        XCTAssertNil(Session().callState(), "not connected: no card")
+        let s = connected()
+        var c = try XCTUnwrap(s.callState())
+        XCTAssertEqual(c.channel, "Lobby")
+        XCTAssertEqual(c.line, "")
+        XCTAssertFalse(c.micOff); XCTAssertFalse(c.soundOff)
+        XCTAssertEqual(c.micLabel, "Microphone on")
+        s.answer(.microphone)
+        s.answer(.sound)
+        c = try XCTUnwrap(s.callState())
+        XCTAssertTrue(c.micOff); XCTAssertTrue(c.soundOff)
+        XCTAssertEqual(c.micLabel, "Microphone off"); XCTAssertEqual(c.soundLabel, "Sound off")
+        s.answer(.microphone)
+        s.answer(.sound)
+        XCTAssertFalse(s.inputMuted); XCTAssertFalse(s.deafened)
+    }
+
+    /// In push-to-talk mode one press starts talking and the next one stops; a muted microphone is unmuted first.
+    func testTheActionButtonIsATalkButton() throws {
+        let s = connected()
+        s.settings.activation = .push
+        XCTAssertTrue(try XCTUnwrap(s.callState()).micOff, "not talking")
+        s.answer(.microphone)
+        XCTAssertTrue(s.pushing)
+        XCTAssertFalse(try XCTUnwrap(s.callState()).micOff)
+        s.answer(.microphone)
+        XCTAssertFalse(s.pushing)
+        s.setInputMuted(true)
+        s.answer(.microphone)
+        XCTAssertFalse(s.inputMuted)
+        XCTAssertFalse(s.pushing)
+    }
+
+    func testTheButtonsOnlyWorkWhileConnected() async throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("iOS 17") }
+        let s = await MainActor.run { () -> Session in
+            CallControls.answer = nil
+            return connected()
+        }
+        do { _ = try await MicrophoneIntent().perform(); XCTFail("not connected yet") } catch { XCTAssertTrue(error is NotConnected) }
+        await MainActor.run { s.tellOutside() }
+        _ = try await MicrophoneIntent().perform()
+        await MainActor.run { XCTAssertTrue(s.inputMuted) }
+        _ = try await SoundIntent().perform()
+        await MainActor.run { XCTAssertTrue(s.deafened) }
+        _ = try await LeaveIntent().perform()
+        await MainActor.run {
+            XCTAssertEqual(s.phase, .idle)
+            XCTAssertNil(CallControls.answer, "gone with the connection")
+        }
+    }
+
+    /// A real card in the simulator: it comes, follows, and goes.
+    func testACardComesFollowsAndGoes() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("iOS 17") }
+        guard ActivityAuthorizationInfo().areActivitiesEnabled else { throw XCTSkip("this simulator shows no Live Activities") }
+        XCTAssertTrue(waitUntil(10) { UIApplication.shared.applicationState == .active })
+        let banner = CallBanner()
+        var c = CallState(channel: "Lobby")
+        banner.show(server: "Demo Server", c)
+        XCTAssertTrue(waitUntil(10) { Activity<CallActivity>.activities.contains { $0.content.state.channel == "Lobby" } }, "no card")
+        c.channel = "Gaming"; c.micOff = true
+        banner.show(server: "Demo Server", c)
+        XCTAssertTrue(waitUntil(10) { Activity<CallActivity>.activities.contains { $0.content.state == c } }, "it doesn't follow")
+        XCTAssertEqual(Activity<CallActivity>.activities.filter { $0.activityState == .active }.count, 1)
+        banner.show(server: "Demo Server", nil)
+        XCTAssertTrue(waitUntil(10) { !Activity<CallActivity>.activities.contains { $0.activityState == .active } }, "it stays")
+    }
+
+    func testTheCardIsRenewedBeforeItCountsAsGone() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("iOS 17") }
+        let c = CallState(channel: "Lobby"), now = Date()
+        XCTAssertTrue(CallBanner.due(c, shown: nil, told: now, now: now))
+        XCTAssertFalse(CallBanner.due(c, shown: c, told: now, now: now.addingTimeInterval(60)))
+        XCTAssertTrue(CallBanner.due(c, shown: c, told: now, now: now.addingTimeInterval(CallBanner.renewAfter + 1)))
+        XCTAssertLessThan(CallBanner.renewAfter * 2, CallBanner.holds)
+    }
+
+    func testTheWidgetPartIsInTheApp() throws {
+        let parts = try XCTUnwrap(Bundle.main.builtInPlugInsURL)
+        let widgets = try XCTUnwrap(Bundle(url: parts.appendingPathComponent("TeamsheepWidgets.appex")))
+        XCTAssertEqual(widgets.object(forInfoDictionaryKey: "CFBundleVersion") as? String, Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
+        XCTAssertEqual(Bundle.main.object(forInfoDictionaryKey: "NSSupportsLiveActivities") as? Bool, true)
+        for b in [Bundle.main, widgets] {
+            let german = try XCTUnwrap(b.path(forResource: "de", ofType: "lproj").flatMap { Bundle(path: $0) })
+            XCTAssertEqual(german.localizedString(forKey: "Microphone", value: nil, table: nil), "Mikrofon")
+        }
     }
 }

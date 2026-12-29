@@ -8,8 +8,8 @@ options:
 settings:
   base:
     MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "49"
-    RELEASE_TAG: v0.3.0-test48
+    CURRENT_PROJECT_VERSION: "50"
+    RELEASE_TAG: v0.3.0-test49
 packages:
   TSProto:
     path: ../TSProto
@@ -23,6 +23,7 @@ targets:
     sources:
       - Sources
       - Shared
+      - Controls
       - path: Native/compat
       # RNNoise: fetched by scripts/fetch-rnnoise.sh (not part of the repository)
       - path: Native/rnnoise/src
@@ -32,6 +33,8 @@ targets:
       - package: TSProto
       - package: WebRTC
       - target: TeamsheepBroadcast
+        embed: true
+      - target: TeamsheepWidgets
         embed: true
     info:
       path: Sources/Info.plist
@@ -49,6 +52,7 @@ targets:
         NSMicrophoneUsageDescription: Teamsheep uses the microphone to send your voice to the channel you are in.
         NSPhotoLibraryAddUsageDescription: Teamsheep saves a picture to your photos when you choose Save Image.
         ITSAppUsesNonExemptEncryption: false
+        NSSupportsLiveActivities: true
         CFBundleURLTypes:
           - CFBundleURLName: dev.teamsheep.app.link
             CFBundleURLSchemes: [ts3server, teamspeak]
@@ -56,6 +60,8 @@ targets:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Teamsheep-Bridging-Header.h
+        # Not on iOS 15, where the app runs without them
+        OTHER_LDFLAGS: "$(inherited) -weak_framework ActivityKit -weak_framework AppIntents"
         HEADER_SEARCH_PATHS: "$(SRCROOT)/Native/compat $(SRCROOT)/Native/rnnoise/src $(SRCROOT)/Native/rnnoise/include"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
@@ -85,6 +91,30 @@ targets:
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        SKIP_INSTALL: YES
+
+  # The lock screen, the Dynamic Island and Control Center (older iPhones don't load it)
+  TeamsheepWidgets:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - Widgets
+      - Controls
+    info:
+      path: Widgets/Info.plist
+      properties:
+        CFBundleDisplayName: Teamsheep
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app.widgets
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        GENERATE_INFOPLIST_FILE: NO
         SKIP_INSTALL: YES
 
   TeamsheepTests:

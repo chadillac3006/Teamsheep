@@ -108,3 +108,5 @@ Enquanto você usa outros apps, a câmera continua em uma pequena janela flutuan
 Sussurro desligado
 Sussurro ligado
 Um momento…
+Mostrar na tela bloqueada
+Enquanto você está conectado, há botões para o microfone, o som e desconectar na tela bloqueada e na Dynamic Island (iOS 17 ou posterior). Também estão em Atalhos, na Central de Controle e no botão de Ação.

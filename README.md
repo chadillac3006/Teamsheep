@@ -40,7 +40,8 @@ A free Apple ID's apps stop working after **7 days**, so the install has to be r
 **Every 7 days:** repeat step 3 on the computer (AltStore can refresh by itself when the phone and computer are on the
 same Wi-Fi), or the app will stop opening. Your identity and saved server stay on the phone.
 
-The app has two parts (the app and its screen-sharing extension), so it uses two of a free Apple ID's weekly app IDs.
+The app has three parts (the app, screen sharing, and the lock screen buttons), so it uses three of a free Apple ID's ten
+weekly app IDs. If the installer asks about extensions, keep them.
 
 **Updating:** install the newer `Teamsheep.ipa` over the old one the same way; nothing needs deleting first.
 

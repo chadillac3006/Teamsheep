@@ -44,7 +44,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | TSDNS with a typed port, web-link addresses (1.10) | done | |
 | Server nicknames (1.4) | done | |
 | Security level raising (1.2) | done | test20 |
-| Hardware talk button (1.10) | n/a | iOS gives apps no volume-button press events while held; the on-screen talk button stays |
+| Hardware talk button (1.10) | partial | test49: the Action button starts and stops talking (iPhone 15 Pro, 16 and later); iOS gives apps no volume buttons, and no button held down |
 | Light theme, size, background picture (1.11) | done | test32; test38: choosing which part shows |
 | Search people and channels (1.11) | done | test18 |
 | Debug log for bug reports (1.6) | done | test18, with the run before |
@@ -69,5 +69,6 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Both cameras at once (1.6) | done | test41; device-only |
 | Headset button as push-to-talk | done | test38; device-only |
 | The server's banner picture | done | test38 |
-| Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |
+| Notification buttons | done | test49: on the lock screen, in the Dynamic Island and in Control Center; device-only |
+| Floating talk button over other apps | n/a | iOS lets no app draw over others; the Dynamic Island's microphone button is the nearest |
 | Android 10/11 and headset crash fixes (1.9.1, 1.11.1) | n/a | Android-only; the iPhone audio code has its own recovery tests |

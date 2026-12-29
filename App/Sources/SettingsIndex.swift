@@ -11,6 +11,7 @@ enum SettingsIndex {
     static let items: [Item] = [
         Item(title: "Profile picture", words: "avatar photo image", tab: .general),
         Item(title: "Away", words: "status afk", tab: .general),
+        Item(title: "Show on the lock screen", words: "live activity dynamic island buttons action button control center", tab: .general),
         Item(title: "Mute during phone calls", words: "call microphone", tab: .general),
         Item(title: "Pause streams during calls", words: "call watch video", tab: .general),
         Item(title: "Keep the screen on", words: "lock sleep awake display", tab: .general),

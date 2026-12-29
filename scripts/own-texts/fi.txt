@@ -108,3 +108,5 @@ Kun käytät muita sovelluksia, kamera jatkaa pienessä kelluvassa ikkunassa. Ik
 Kuiskaus pois
 Kuiskaus päälle
 Hetki…
+Näytä lukitulla näytöllä
+Kun olet yhteydessä, mikrofonin, äänen ja yhteyden katkaisun painikkeet ovat lukitulla näytöllä ja Dynamic Islandissa (iOS 17 ja uudemmat). Ne ovat myös Pikakomennoissa, Ohjauskeskuksessa ja toimintopainikkeessa.

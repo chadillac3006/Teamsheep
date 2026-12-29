@@ -108,3 +108,5 @@ Když používáte jiné aplikace, fotoaparát pokračuje v malém plovoucím ok
 Šeptání vypnuto
 Šeptání zapnuto
 Okamžik…
+Zobrazit na zamčené obrazovce
+Když jste připojeni, tlačítka pro mikrofon, zvuk a odpojení jsou na zamčené obrazovce a v Dynamic Islandu (iOS 17 a novější). Jsou také ve Zkratkách, v Ovládacím centru a pro tlačítko Akce.

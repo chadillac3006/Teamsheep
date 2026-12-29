@@ -108,3 +108,5 @@ Während du andere Apps nutzt, läuft die Kamera in einem kleinen schwebenden Fe
 Flüstern aus
 Flüstern an
 Einen Moment…
+Auf dem Sperrbildschirm anzeigen
+Solange du verbunden bist, gibt es auf dem Sperrbildschirm und in der Dynamic Island Tasten für Mikrofon, Ton und Trennen (ab iOS 17). Auch in Kurzbefehle, im Kontrollzentrum und auf der Aktionstaste.

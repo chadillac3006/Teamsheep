@@ -4,6 +4,13 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test49
+- New: while you're connected, a card on the lock screen and in the Dynamic Island shows the server and the channel, with buttons for the microphone, the sound and disconnecting (iOS 17 and later). Settings, General, "Show on the lock screen" turns it off.
+- New: the same three actions are in the Shortcuts app. An iPhone with an Action button (iPhone 15 Pro, 16 and later) can use one: Settings, Action Button, Shortcut, Teamsheep, Microphone. In push-to-talk mode one press starts talking and the next one stops. This is as near as an iPhone gets to PocketTS's hardware talk button.
+- New: buttons for the microphone and the sound for Control Center (iOS 18 and later).
+- The app has a third part for this, so it uses three of a free Apple ID's ten weekly app IDs. If the installer asks about extensions, keep them.
+- Tested in CI: what the card says, and that each button does its work. Device-only: the lock screen, the Dynamic Island and the Action button themselves.
+
 ## v0.3.0-test48
 - New: everything Teamsheep shows is translated into the 14 languages, about 500 texts in each. Before, 190 texts were still English, among them who joined and left in the chat, why a connection ended, and what the sharing row says.
 - Most of the translations are PocketTS's, made by people. 110 texts that only Teamsheep has were translated by an AI and not checked by native speakers; Settings, UI, Language says so.

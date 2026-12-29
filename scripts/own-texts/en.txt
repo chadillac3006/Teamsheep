@@ -108,3 +108,5 @@ While you use other apps, the camera goes on in a small floating window. Closing
 Whisper off
 Whisper on
 Working…
+Show on the lock screen
+While you're connected, buttons for the microphone, the sound and disconnecting are on the lock screen and in the Dynamic Island (iOS 17 and later). Shortcuts, Control Center and the Action button have them too.

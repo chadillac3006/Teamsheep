@@ -27,6 +27,18 @@ SAME = {
 }
 
 
+# The names of the buttons that iOS itself shows (Shortcuts, Control Center): it wants them as .strings files.
+OUTSIDE = ["Microphone", "Sound", "Disconnect", "Not connected to the server."]
+
+
+def strings(code, table):
+    folder = os.path.join(HERE, "App/Controls", code + ".lproj")
+    os.makedirs(folder, exist_ok=True)
+    with open(folder + "/Localizable.strings", "w", encoding="utf-8") as out:
+        for text in OUTSIDE:
+            out.write('"%s" = "%s";\n' % (text, table.get(text, text).replace('"', '\\"')))
+
+
 def cut(text, at):
     """[text] up to the first of the signs in [at], starting with a capital."""
     for sign in at or "":
@@ -57,7 +69,7 @@ def main():
     res = os.path.join(sys.argv[1], "app/src/main/res/values")
     english = load(res)
     texts = set()
-    for f in glob.glob(os.path.join(HERE, "App/Sources/*.swift")) + [os.path.join(HERE, "TSProto/Sources/TSProto/TsClient.swift")]:
+    for f in glob.glob(os.path.join(HERE, "App/Sources/*.swift")) + glob.glob(os.path.join(HERE, "App/Controls/*.swift")) + [os.path.join(HERE, "TSProto/Sources/TSProto/TsClient.swift")]:
         for m in re.findall(r'"((?:[^"\\]|\\.)*)"', open(f, encoding="utf-8").read()):
             texts.add(m.replace('\\"', '"').replace("\\n", "\n"))
     names = {}
@@ -84,7 +96,9 @@ def main():
         with open(f"{folder}/lang-{code}.json", "w", encoding="utf-8") as out:
             json.dump(table, out, ensure_ascii=False, indent=0, sort_keys=True)
             out.write("\n")
+        strings(code, table)
         print(code, len(table))
+    strings("en", {})
     if "--missing" in sys.argv:
         for text in sorted(texts - known):
             if (" " in text or re.match(r"^[A-Z][a-z]+[…:.!?]?$", text)) and "\\(" not in text and re.search(r"[A-Za-z]{2}", text):

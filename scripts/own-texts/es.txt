@@ -108,3 +108,5 @@ Mientras usas otras apps, la cámara sigue en una pequeña ventana flotante. Al 
 Susurro desactivado
 Susurro activado
 Un momento…
+Mostrar en la pantalla bloqueada
+Mientras estás conectado, hay botones para el micrófono, el sonido y desconectar en la pantalla bloqueada y en la Dynamic Island (iOS 17 o posterior). También están en Atajos, en el centro de control y para el botón de acción.

@@ -56,4 +56,8 @@ enum ScreenTurn {
 /// iOS asks the app here which ways it may be turned.
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { ScreenTurn.allowed }
+
+    func applicationWillTerminate(_ application: UIApplication) {
+        if #available(iOS 17.0, *) { CallBanner.shared.endNow() }
+    }
 }

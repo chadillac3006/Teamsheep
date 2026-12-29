@@ -105,6 +105,16 @@ final class ScreenshotTests: XCTestCase {
         try shot("16-german", AnyView(SettingsView(tab: .general).environmentObject(s)))
         s.settings.language = "ar"
         try shot("17-arabic", AnyView(RootView().environmentObject(s)))
+        if #available(iOS 17.0, *) {
+            func card(_ c: CallState, gone: Bool = false) -> some View {
+                CallCard(server: "Demo Server", state: c, gone: gone).background(Color(red: 0.07, green: 0.08, blue: 0.11)).cornerRadius(22).padding(.horizontal, 10)
+            }
+            try shot("19-lock-screen", AnyView(VStack(spacing: 14) {
+                card(CallState(channel: "Lobby"))
+                card(CallState(channel: "Lobby", line: "Sharing your screen", micOff: true))
+                card(CallState(), gone: true)
+            }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray)), size: CGSize(width: 393, height: 330))
+        }
         s.settings.language = "en"
         // The buttons in other places, and the phone held sideways
         s.settings = VoiceSettings()

@@ -108,3 +108,5 @@ Gdy używasz innych aplikacji, aparat działa dalej w małym pływającym oknie.
 Szept wyłączony
 Szept włączony
 Chwileczkę…
+Pokazuj na ekranie blokady
+Gdy masz połączenie, przyciski mikrofonu, dźwięku i rozłączania są na ekranie blokady i w Dynamic Island (iOS 17 i nowsze). Są też w Skrótach, w centrum sterowania i dla przycisku czynności.

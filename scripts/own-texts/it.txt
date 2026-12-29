@@ -108,3 +108,5 @@ Mentre usi altre app, la fotocamera continua in una piccola finestra mobile. Chi
 Sussurro disattivato
 Sussurro attivato
 Un momento…
+Mostra nella schermata di blocco
+Mentre sei connesso, i pulsanti per microfono, audio e disconnessione sono nella schermata di blocco e nella Dynamic Island (iOS 17 e successivi). Ci sono anche in Comandi Rapidi, nel Centro di Controllo e per il tasto Azione.
