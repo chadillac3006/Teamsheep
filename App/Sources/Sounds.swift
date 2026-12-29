@@ -4,10 +4,10 @@ import AVFoundation
 /// The sounds that tell you what happened (Settings › Playback › Sound notifications). They are made here, as short
 /// tones, so the app needs no sound files.
 enum SoundEvent: String, CaseIterable {
-    case connected, disconnected
-    case joined, left
+    case connected, disconnected, reconnected
+    case joined, left, channelSwitched
     case message, privateMessage, poke
-    case micMuted, micUnmuted, soundMuted, soundUnmuted
+    case micMuted, micUnmuted, soundMuted, soundUnmuted, whisperOn, whisperOff
     case streamStarted, streamStopped
 
     enum Category: String, CaseIterable {
@@ -17,10 +17,10 @@ enum SoundEvent: String, CaseIterable {
 
     var category: Category {
         switch self {
-        case .connected, .disconnected: return .connection
-        case .joined, .left: return .people
+        case .connected, .disconnected, .reconnected: return .connection
+        case .joined, .left, .channelSwitched: return .people
         case .message, .privateMessage, .poke: return .chat
-        case .micMuted, .micUnmuted, .soundMuted, .soundUnmuted: return .buttons
+        case .micMuted, .micUnmuted, .soundMuted, .soundUnmuted, .whisperOn, .whisperOff: return .buttons
         case .streamStarted, .streamStopped: return .streams
         }
     }
@@ -29,6 +29,10 @@ enum SoundEvent: String, CaseIterable {
         switch self {
         case .connected: return "Connected"
         case .disconnected: return "Disconnected"
+        case .reconnected: return "Reconnected"
+        case .channelSwitched: return "You changed channel"
+        case .whisperOn: return "Whisper on"
+        case .whisperOff: return "Whisper off"
         case .joined: return "Someone joined"
         case .left: return "Someone left"
         case .message: return "Channel message"
@@ -48,6 +52,10 @@ enum SoundEvent: String, CaseIterable {
         switch self {
         case .connected: return [(523, 90), (659, 90), (784, 140)]
         case .disconnected: return [(784, 90), (659, 90), (523, 160)]
+        case .reconnected: return [(523, 70), (784, 70), (523, 70), (784, 130)]
+        case .channelSwitched: return [(740, 70), (932, 70), (740, 90)]
+        case .whisperOn: return [(330, 90), (415, 130)]
+        case .whisperOff: return [(415, 90), (330, 130)]
         case .joined: return [(659, 80), (880, 120)]
         case .left: return [(880, 80), (659, 120)]
         case .message: return [(988, 70), (0, 30), (988, 70)]

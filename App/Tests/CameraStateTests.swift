@@ -517,3 +517,17 @@ final class ConnectionRowsTests: XCTestCase {
         XCTAssertEqual(ConnectionRows.rate(12), "12 B/s")
     }
 }
+
+
+final class MoreSoundTests: XCTestCase {
+    func testNewEventsHaveTitlesNotesAndCategories() {
+        XCTAssertEqual(SoundEvent.allCases.count, 17)
+        XCTAssertEqual(SoundEvent.reconnected.category, .connection)
+        XCTAssertEqual(SoundEvent.channelSwitched.category, .people)
+        XCTAssertEqual(SoundEvent.whisperOn.category, .buttons)
+        XCTAssertEqual(Set(SoundEvent.allCases.map { $0.title }).count, 17, "every title is different")
+        var tunes = Set<String>()
+        for e in SoundEvent.allCases { tunes.insert(e.notes.map { "\($0.0)/\($0.1)" }.joined(separator: ",")) }
+        XCTAssertEqual(tunes.count, 17, "every event sounds different")
+    }
+}

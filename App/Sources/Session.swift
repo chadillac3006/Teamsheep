@@ -396,6 +396,7 @@ final class Session: ObservableObject {
     func toggleWhisperTarget(_ c: ServerModel.Client) {
         if let i = whisperList.firstIndex(of: c.id) { whisperList.remove(at: i) } else { whisperList.append(c.id) }
         syncWhisper()
+        sound(whisperList.contains(c.id) ? .whisperOn : .whisperOff)
     }
 
     func clearWhisperList() { whisperList = []; setWhispering(false); syncWhisper() }
@@ -543,7 +544,7 @@ final class Session: ObservableObject {
             guard id == self.attempt else { return }
             self.ownId = clientId
             self.phase = .connected
-            self.sound(.connected)
+            self.sound(self.reconnecting > 0 ? .reconnected : .connected)
             self.status = "Connected"
             self.wasConnected = true
             if let t = self.target { RecentServers.remember(RecentServer(address: t.address, nickname: t.nickname)) }
@@ -635,6 +636,7 @@ final class Session: ObservableObject {
     }
 
     private func announce(_ a: Watched, _ b: Watched) {
+        if phase == .connected, a.channel > 0, b.channel > 0, a.channel != b.channel { sound(.channelSwitched); return }
         guard phase == .connected, a.channel == b.channel, a.channel > 0 else { return }
         if !b.people.subtracting(a.people).isEmpty { sound(.joined) }
         if !a.people.subtracting(b.people).isEmpty { sound(.left) }

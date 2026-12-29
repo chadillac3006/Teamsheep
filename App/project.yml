@@ -47,7 +47,7 @@ targets:
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Teamsheep-Bridging-Header.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/Native/compat $(SRCROOT)/Native/rnnoise/src $(SRCROOT)/Native/rnnoise/include"
         MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "29"
+        CURRENT_PROJECT_VERSION: "30"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO

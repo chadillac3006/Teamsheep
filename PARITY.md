@@ -21,7 +21,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Channel file browser (1.4) | done | |
 | Files through S3 storage (1.11) | done | |
 | Pictures in chat | done | |
-| Sound notifications, 39 events (1.9) | partial | 13 events, no sound packs |
+| Sound notifications, 39 events (1.9) | partial | 17 events, no sound packs |
 | Mute during calls, streams pause (1.4) | done | test22 (watching pauses; a share keeps going) |
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode |
