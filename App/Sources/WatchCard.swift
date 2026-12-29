@@ -66,6 +66,7 @@ struct WatchCard: View {
                 button("arrow.up.left.and.arrow.down.right", "Full screen", onFullScreen)
                 button("xmark", "Stop watching") { streams.stopWatching() }
             }
+            StreamVolume(streams: streams)
         }
         .padding(12)
         .tsCard(Ts.accent.opacity(0.12), border: Ts.accent.opacity(0.8))
@@ -94,6 +95,21 @@ struct WatchCard: View {
     }
 }
 
+/// How loud the stream is (at the left end while its sound is off; moving it turns it on).
+struct StreamVolume: View {
+    @ObservedObject var streams: StreamEngine
+
+    var body: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "speaker.fill").font(.ts(13)).foregroundColor(Ts.muted)
+            Slider(value: Binding(get: { Double(streams.soundOn ? streams.watchVolume : 0) }, set: { streams.setWatchVolume(Float($0)) }), in: 0...1)
+                .tint(Ts.accent)
+                .accessibilityLabel(tr("Stream volume"))
+            Image(systemName: "speaker.wave.3.fill").font(.ts(13)).foregroundColor(Ts.muted)
+        }
+    }
+}
+
 /// The stream over the whole screen: pinch or double-tap to zoom in, drag to move about; a tap hides the buttons.
 /// It has its own microphone and talk buttons, as it covers the app's.
 struct WatchView: View {
@@ -119,6 +135,7 @@ struct WatchView: View {
                         chip("xmark", "Stop watching") { streams.stopWatching() }
                     }
                     Spacer()
+                    StreamVolume(streams: streams).padding(10).background(Color.black.opacity(0.6)).cornerRadius(10).frame(maxWidth: 420)
                     HStack(spacing: 24) {
                         Button(action: { session.setInputMuted(!session.inputMuted) }) {
                             RoundButton(icon: session.inputMuted ? "mic.slash.fill" : "mic.fill", label: "Microphone",

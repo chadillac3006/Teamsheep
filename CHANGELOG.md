@@ -4,6 +4,13 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test44
+A stream's sound, done again from the ground up:
+- Changed: the sound of a stream you watch is played by the same part of the app as the voices. Before, WebRTC opened a second audio unit of its own next to it. Two of those in one app fight over the microphone and the speaker on an iPhone, and echo cancellation didn't know about the stream's sound.
+- New: a volume slider for the stream, in its box and on the full screen. It is separate from the voices' volume, and turning voices off leaves the stream on, as in PocketTS.
+- Changed: a stream starts with its sound on. It started silent before, and you had to find the button.
+- Tested in CI: a tone shared by one side is really heard at the other, through two real connections and the app's own sound engine; its volume; and voices off with the stream on. Device-only: the speaker, headphones and Bluetooth.
+
 ## v0.3.0-test43
 - New: a camera you share goes on while you use other apps, in a small floating window that opens by itself when you leave Teamsheep, as a video call does. iOS allows this from iOS 18. On older ones, and when you close the window, the stream is paused until you come back (test42).
 - The share sheet says which of the two your iPhone does.

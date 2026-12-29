@@ -26,16 +26,24 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 
     static let factory: RTCPeerConnectionFactory = {
         RTCInitializeSSL()
-        // WebRTC's own audio unit stays off unless asked for: it would fight our microphone and speaker code for the
-        // audio session (and the stream's sound is optional: see setSound)
+        // WebRTC's own audio unit stays off: it would fight our microphone and speaker code for the audio session
+        // (a watched stream's sound is played by our own: `speaker`)
         let audio = RTCAudioSession.sharedInstance()
         audio.useManualAudio = true
         audio.isAudioEnabled = false
         return RTCPeerConnectionFactory(encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory())
     }()
 
+    /// Watching: its own factory, whose sound card is the app's own audio engine.
+    static let speaker = StreamSpeaker()
+    static let watchFactory: RTCPeerConnectionFactory = {
+        _ = factory   // SSL and the audio session settings first
+        return RTCPeerConnectionFactory(encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory(),
+                                        audioDevice: speaker)
+    }()
+
     /// The phone's sound for screen shares: its own factory, whose sound card is fed by the broadcast extension.
-    /// Watching and camera shares keep the plain factory above, so nothing about them changes.
+    /// Shares without sound keep the plain factory above.
     static let audioDevice = AppAudioDevice()
     static let shareFactory: RTCPeerConnectionFactory = {
         _ = factory   // SSL and the audio session settings first
@@ -148,18 +156,36 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         closeWatch(sendLeave: true)
         watch = Watch(streamerId: streamerId, streamId: streamId)
         watching = streamerId
+        soundOn = true
         status = "Requesting access…"
+        onWantsSpeaker?(true)
+        tellVolume()
         if let id = streamId { send?(Streams.join(streamId: id, streamerId: streamerId, returnCode: rc("join"))) }
         else { send?(Streams.requestInfo(clientId: streamerId, returnCode: rc("info"))) }
     }
 
     func stopWatching() { closeWatch(sendLeave: true) }
 
+    /// A stream is being watched (true) or not any more: its sound goes through the app's audio engine.
+    var onWantsSpeaker: ((Bool) -> Void)?
+    /// How loud it should be now, 0 to 1.
+    var onVolume: ((Float) -> Void)?
+    /// The watched stream's volume, 0 to 1.
+    @Published private(set) var watchVolume: Float = 1
+
     func setSound(_ on: Bool) {
         soundOn = on
-        RTCAudioSession.sharedInstance().isAudioEnabled = on
         watch?.audio?.isEnabled = on && !pausedByCall
+        tellVolume()
     }
+
+    /// Moving the slider also turns the sound on.
+    func setWatchVolume(_ v: Float) {
+        watchVolume = max(0, min(1, v))
+        if soundOn { tellVolume() } else { setSound(true) }
+    }
+
+    private func tellVolume() { onVolume?(soundOn ? watchVolume : 0) }
 
     /// A phone call has the audio: the stream being watched is switched off (no picture decoded, no sound) and
     /// comes back when the call ends. The connection stays, so it resumes at once.
@@ -179,7 +205,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         watch = nil
         if sendLeave, let id = w.streamId { send?(Streams.leave(streamId: id, streamerId: w.streamerId, returnCode: rc("leave"))) }
         w.pc?.close()
-        RTCAudioSession.sharedInstance().isAudioEnabled = false
+        onWantsSpeaker?(false)
         soundOn = false
         watching = 0
         status = ""
@@ -861,7 +887,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 
     private func makeConnection(_ w: Watch) -> RTCPeerConnection? {
         let config = StreamEngine.configuration(relay)
-        let pc = StreamEngine.factory.peerConnection(with: config, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: self)
+        let pc = StreamEngine.watchFactory.peerConnection(with: config, constraints: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil), delegate: self)
         w.pc = pc
         return pc
     }
