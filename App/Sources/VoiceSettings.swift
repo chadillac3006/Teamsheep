@@ -31,6 +31,7 @@ struct VoiceSettings: Codable, Equatable {
     var theme = Look.Theme.dark      // the app's colours: dark, light, or as the phone's dark mode is
     var picture = 0                  // the background picture's number (0: none), see Wallpaper
     var pictureShow = 15             // how much of it is seen through the boxes, 0 - 30 per cent
+    var language = ""                // a language's code (Tr.languages); "": the phone's
     var uiScale = 100                // the size of text and rows, per cent (Look.sizes)
 
     /// Under the header in their own bar; in that bar at the bottom with the Channels/Chat switch; in the header in
@@ -86,6 +87,7 @@ struct VoiceSettings: Codable, Equatable {
         theme = try c.decodeIfPresent(Look.Theme.self, forKey: .theme) ?? d.theme
         picture = try c.decodeIfPresent(Int.self, forKey: .picture) ?? d.picture
         pictureShow = try c.decodeIfPresent(Int.self, forKey: .pictureShow) ?? d.pictureShow
+        language = try c.decodeIfPresent(String.self, forKey: .language) ?? d.language
         uiScale = try c.decodeIfPresent(Int.self, forKey: .uiScale) ?? d.uiScale
         soundPack = try c.decodeIfPresent(Bool.self, forKey: .soundPack) ?? d.soundPack
         eventsOff = try c.decodeIfPresent([String].self, forKey: .eventsOff) ?? d.eventsOff
@@ -106,7 +108,7 @@ struct VoiceSettings: Codable, Equatable {
     /// How the app looks with these settings.
     func look(phoneDark: Bool) -> Look {
         Look(light: Look.isLight(theme, phoneDark: phoneDark), picture: picture,
-             show: Double(min(max(pictureShow, 0), 30)) / 100, scale: Double(min(max(uiScale, 85), 125)) / 100)
+             show: Double(min(max(pictureShow, 0), 30)) / 100, scale: Double(min(max(uiScale, 85), 125)) / 100, language: Tr.code)
     }
 
     func wants(_ e: SoundEvent) -> Bool { soundsOn && !soundsOff.contains(e.category.rawValue) && !eventsOff.contains(e.rawValue) }

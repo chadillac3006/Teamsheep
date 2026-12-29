@@ -11,18 +11,18 @@ struct PlacePictureView: View {
         ZStack {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 14) {
-                Text("Place the picture").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
-                Text("Pinch and drag: the part inside the frame is what every screen shows.")
+                Text(tr("Place the picture")).font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
+                Text(tr("Pinch and drag: the part inside the frame is what every screen shows."))
                     .font(.ts(13)).foregroundColor(Ts.muted).multilineTextAlignment(.center)
                 CropFrame(image: image, scroll: scroll)
                     .aspectRatio(Self.shape, contentMode: .fit)
                     .clipShape(RoundedRectangle(cornerRadius: 14))
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(Ts.accent, lineWidth: 2))
                 HStack {
-                    Button("Cancel") { done(nil) }.foregroundColor(Ts.muted)
+                    Button(tr("Cancel")) { done(nil) }.foregroundColor(Ts.muted)
                     Spacer()
                     Button(action: { done(Self.cut(image, scroll.part)) }) {
-                        Text("Use this part").font(.ts(16, weight: .bold)).foregroundColor(.white)
+                        Text(tr("Use this part")).font(.ts(16, weight: .bold)).foregroundColor(.white)
                             .padding(.horizontal, 22).padding(.vertical, 12).background(Capsule().fill(Ts.accentFill))
                     }
                     .buttonStyle(.plain)

@@ -290,9 +290,9 @@ final class ChannelInfoTests: XCTestCase {
         let r = Dictionary(uniqueKeysWithValues: ChannelInfo.rows(ch, people: 2).map { ($0.0, $0.1) })
         XCTAssertEqual(r["People"], "2 of 5")
         XCTAssertEqual(r["Password"], "Yes")
-        XCTAssertEqual(r["Sound"], "Opus music, quality 8")
-        XCTAssertEqual(r["Kind"], "Permanent")
-        XCTAssertNotNil(r["Default"]); XCTAssertEqual(r["Talk power"], "20 needed to talk"); XCTAssertEqual(r["Number"], "9")
+        XCTAssertEqual(r["Sound"], "Opus Music, Quality: 8")
+        XCTAssertEqual(r["Type"], "Permanent")
+        XCTAssertNotNil(r["Default"]); XCTAssertEqual(r["Needed talk power"], "20 needed to talk"); XCTAssertEqual(r["Number"], "9")
         ch.maxClients = -1
         XCTAssertEqual(Dictionary(uniqueKeysWithValues: ChannelInfo.rows(ch, people: 3).map { ($0.0, $0.1) })["People"], "3")
     }
@@ -1273,5 +1273,58 @@ final class SvgPictureTests: XCTestCase {
             XCTAssertNotNil(image)
             if let i = image { XCTAssertGreaterThan(pixel(i, 0.5, 0.5)[colour == "#00ff00" ? 1 : 2], 200) }
         }
+    }
+}
+
+
+final class LanguageTests: XCTestCase {
+    override func tearDown() { Tr.use("en"); super.tearDown() }
+
+    /// %1$@ and so on, sorted: a translation has to use the same ones.
+    private func places(_ s: String) -> [String] {
+        let re = try! NSRegularExpression(pattern: "%[0-9]\\$@")
+        let ns = s as NSString
+        return re.matches(in: s, range: NSRange(location: 0, length: ns.length)).map { ns.substring(with: $0.range) }.sorted()
+    }
+
+    func testEveryLanguageIsThereAndFits() {
+        for l in Tr.languages where l.code != "en" {
+            let t = Tr.load(l.code)
+            XCTAssertGreaterThan(t.count, 280, l.name)
+            for (english, there) in t {
+                XCTAssertEqual(places(english), places(there), "\(l.code): \(english)")
+                XCTAssertFalse(there.isEmpty, "\(l.code): \(english)")
+            }
+        }
+        XCTAssertTrue(Tr.load("en").isEmpty)
+        XCTAssertTrue(Tr.load("xx").isEmpty)
+    }
+
+    func testThePhonesLanguage() {
+        XCTAssertEqual(Tr.match(["de-AT", "en-US"]), "de")
+        XCTAssertEqual(Tr.match(["pt-PT"]), "pt")
+        XCTAssertEqual(Tr.match(["zh-Hans-CN"]), "zh-Hans")
+        XCTAssertEqual(Tr.match(["zh-Hant-TW", "fi-FI"]), "fi")
+        XCTAssertEqual(Tr.match(["ja-JP"]), "en")
+        XCTAssertEqual(Tr.match([]), "en")
+    }
+
+    func testTextsAndValues() {
+        Tr.use("de")
+        XCTAssertEqual(tr("Settings"), "Einstellungen")
+        XCTAssertEqual(tr("%1$@ poked you", "Lee"), "Lee hat dich angestupst")
+        XCTAssertEqual(tr("Nobody ever translated this"), "Nobody ever translated this")
+        XCTAssertFalse(Tr.rightToLeft)
+        Tr.use("ar")
+        XCTAssertTrue(Tr.rightToLeft)
+        Tr.use("", phone: ["en-GB"])
+        XCTAssertEqual(tr("Settings"), "Settings")
+        XCTAssertEqual(tr("%1$@ poked you", "100% Lee"), "100% Lee poked you", "a name is never read as a format")
+    }
+
+    func testSettingsAreFoundByTheirNameInTheLanguage() {
+        Tr.use("de")
+        XCTAssertTrue(SettingsIndex.search(tr("Identities")).contains { $0.title == "Identities" })
+        XCTAssertTrue(SettingsIndex.search("noise").contains { $0.title == "AI noise removal" }, "and by the English words")
     }
 }

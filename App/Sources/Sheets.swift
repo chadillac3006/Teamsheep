@@ -37,7 +37,7 @@ struct PersonSheet: View {
                         // Only their voice: the phone's own volume and a stream's sound are not touched
                         VStack(alignment: .leading, spacing: 8) {
                             HStack {
-                                Text("Volume for you").font(.ts(20, weight: .bold)).foregroundColor(Ts.bright)
+                                Text(tr("Volume for you")).font(.ts(20, weight: .bold)).foregroundColor(Ts.bright)
                                 Spacer()
                                 Text("\(Int(volume * 100))%").font(.ts(15, weight: .bold)).foregroundColor(Ts.sender)
                                     .padding(.horizontal, 12).padding(.vertical, 8)
@@ -50,7 +50,7 @@ struct PersonSheet: View {
                                     .tint(Ts.accent)
                                 Image(systemName: "speaker.wave.3.fill").foregroundColor(Ts.muted)
                             }
-                            Text("Changes only this person's voice. The stream's sound and the phone's volume stay as they are.")
+                            Text(tr("Changes only this person's voice. The stream's sound and the phone's volume stay as they are."))
                                 .font(.ts(12)).foregroundColor(Ts.muted)
                         }
                         .padding(16).tsCard(Ts.popField, radius: 16, border: Ts.popEdge)
@@ -69,9 +69,9 @@ struct PersonSheet: View {
                             HStack {
                                 TextField("", text: $pokeText)
                                     .foregroundColor(Ts.typed)
-                                    .placeholder(when: pokeText.isEmpty) { Text("Message (optional)").foregroundColor(Ts.placeholder) }
+                                    .placeholder(when: pokeText.isEmpty) { Text(tr("Message (optional)")).foregroundColor(Ts.placeholder) }
                                     .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
-                                Button(poked ? "Poked" : "Send") { session.poke(client, pokeText); poked = true; pokeText = "" }
+                                Button(tr(poked ? "Poked" : "Send")) { session.poke(client, pokeText); poked = true; pokeText = "" }
                                     .foregroundColor(.white).padding(.horizontal, 14).padding(.vertical, 10)
                                     .background(RoundedRectangle(cornerRadius: 8).fill(Ts.accentFill))
                             }
@@ -90,35 +90,35 @@ struct PersonSheet: View {
 
     private var adminSection: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("ADMIN").font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
+            Text(Tr.upper("Admin")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
             TextField("", text: $reason)
                 .foregroundColor(Ts.typed)
-                .placeholder(when: reason.isEmpty) { Text("Reason (optional)").foregroundColor(Ts.placeholder) }
+                .placeholder(when: reason.isEmpty) { Text(tr("Reason (optional)")).foregroundColor(Ts.placeholder) }
                 .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
             Button(action: { groups = true }) {
-                HStack { Image(systemName: "person.3.fill").frame(width: 24); Text("Groups…"); Spacer(); Image(systemName: "chevron.right").foregroundColor(Ts.muted) }
+                HStack { Image(systemName: "person.3.fill").frame(width: 24); Text(tr("Groups")); Spacer(); Image(systemName: "chevron.right").foregroundColor(Ts.muted) }
                     .foregroundColor(Ts.text).padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.row))
             }
             .buttonStyle(.plain)
             adminButton("Move to my channel", "arrow.right.circle") { session.moveHere(client) }
-            adminButton("Kick from the channel", "person.fill.xmark") { session.kick(client, fromServer: false, reason: reason) }
-            adminButton("Kick from the server", "xmark.octagon") { session.kick(client, fromServer: true, reason: reason) }
+            adminButton("\(tr("Kick")): \(tr("From the channel (into the default channel)"))", "person.fill.xmark") { session.kick(client, fromServer: false, reason: reason) }
+            adminButton("\(tr("Kick")): \(tr("From the server"))", "xmark.octagon") { session.kick(client, fromServer: true, reason: reason) }
             Menu {
-                Button("Ban for 1 hour") { session.ban(client, seconds: 3600, reason: reason) }
-                Button("Ban for 1 day") { session.ban(client, seconds: 86400, reason: reason) }
-                Button("Ban for ever", role: .destructive) { session.ban(client, seconds: 0, reason: reason) }
+                Button(tr("1 hour")) { session.ban(client, seconds: 3600, reason: reason) }
+                Button(tr("1 day")) { session.ban(client, seconds: 86400, reason: reason) }
+                Button(tr("Permanently"), role: .destructive) { session.ban(client, seconds: 0, reason: reason) }
             } label: {
-                HStack { Image(systemName: "hand.raised.fill").frame(width: 24); Text("Ban…"); Spacer() }
+                HStack { Image(systemName: "hand.raised.fill").frame(width: 24); Text(tr("Ban")); Spacer() }
                     .foregroundColor(Ts.redText).padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.row))
             }
-            Text("The server decides whether you may.").font(.ts(12)).foregroundColor(Ts.muted)
+            Text(tr("The server decides whether you may.")).font(.ts(12)).foregroundColor(Ts.muted)
         }
         .padding(16).tsCard(Ts.popField, radius: 16, border: Ts.popEdge)
     }
 
     private func adminButton(_ title: String, _ icon: String, _ run: @escaping () -> Void) -> some View {
         Button(action: { run(); presentation.wrappedValue.dismiss() }) {
-            HStack { Image(systemName: icon).frame(width: 24); Text(title); Spacer() }
+            HStack { Image(systemName: icon).frame(width: 24); Text(tr(title)); Spacer() }
                 .foregroundColor(Ts.text).padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.row))
         }
         .buttonStyle(.plain)
@@ -128,7 +128,7 @@ struct PersonSheet: View {
         Button(action: run) {
             VStack(spacing: 10) {
                 Image(systemName: icon).font(.ts(26)).foregroundColor(tint)
-                Text(title).font(.ts(20, weight: .bold)).foregroundColor(Ts.bright)
+                Text(tr(title)).font(.ts(20, weight: .bold)).foregroundColor(Ts.bright)
             }
             .frame(maxWidth: .infinity).padding(.vertical, 20)
             .tsCard(Ts.popField, radius: 16, border: Ts.popEdge)
@@ -170,12 +170,12 @@ struct SettingsView: View {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text("Settings").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
+                    Text(tr("Settings")).font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
                     Button(action: { presentation.wrappedValue.dismiss() }) {
                         Image(systemName: "xmark").font(.ts(18, weight: .semibold)).foregroundColor(Ts.muted)
                     }
-                    .accessibilityLabel("Close")
+                    .accessibilityLabel(tr("Close"))
                 }
                 .padding(16).background(Ts.header)
                 searchField
@@ -184,7 +184,7 @@ struct SettingsView: View {
                         ForEach(Tab.allCases, id: \.self) { t in
                             Button(action: { tab = t }) {
                                 VStack(spacing: 8) {
-                                    Text(t.rawValue).font(.ts(16, weight: .bold)).foregroundColor(tab == t ? Ts.bright : Ts.tab)
+                                    Text(tr(t.rawValue)).font(.ts(16, weight: .bold)).foregroundColor(tab == t ? Ts.bright : Ts.tab)
                                     Rectangle().fill(tab == t ? Ts.accent : Color.clear).frame(height: 2)
                                 }
                             }
@@ -235,7 +235,7 @@ struct SettingsView: View {
             TextField("", text: $query)
                 .foregroundColor(Ts.typed)
                 .autocapitalization(.none).disableAutocorrection(true)
-                .placeholder(when: query.isEmpty) { Text("Search settings").foregroundColor(Ts.placeholder) }
+                .placeholder(when: query.isEmpty) { Text(tr("Search settings")).foregroundColor(Ts.placeholder) }
                 .accessibility(identifier: "settings.search")
             if !query.isEmpty {
                 Button(action: { query = "" }) { Image(systemName: "xmark.circle.fill").foregroundColor(Ts.muted) }
@@ -249,14 +249,14 @@ struct SettingsView: View {
         let found = SettingsIndex.search(query)
         return VStack(alignment: .leading, spacing: 10) {
             if found.isEmpty {
-                Text("No setting matches").font(.ts(15)).foregroundColor(Ts.muted)
+                Text(tr("No matching settings")).font(.ts(15)).foregroundColor(Ts.muted)
             }
             ForEach(found, id: \.title) { item in
                 Button(action: { tab = item.tab; query = "" }) {
                     HStack {
-                        Text(item.title).font(.ts(16, weight: .semibold)).foregroundColor(Ts.title)
+                        Text(tr(item.title)).font(.ts(16, weight: .semibold)).foregroundColor(Ts.title)
                         Spacer()
-                        Text(item.tab.rawValue).font(.ts(13)).foregroundColor(Ts.muted)
+                        Text(tr(item.tab.rawValue)).font(.ts(13)).foregroundColor(Ts.muted)
                         Image(systemName: "chevron.right").foregroundColor(Ts.muted)
                     }
                     .padding(12).background(RoundedRectangle(cornerRadius: 10).fill(Ts.row))
@@ -274,24 +274,24 @@ struct SettingsView: View {
             HStack(spacing: 16) {
                 AvatarView(size: 88, client: session.ownClient)
                 Button(action: { picking = true }) {
-                    Text("Change").font(.ts(18, weight: .bold)).foregroundColor(Ts.bright)
+                    Text(tr("Change")).font(.ts(18, weight: .bold)).foregroundColor(Ts.bright)
                         .padding(.horizontal, 22).padding(.vertical, 14)
                         .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                 }
                 .buttonStyle(.plain)
                 if session.ownClient?.avatar.isEmpty == false {
-                    Button("Remove") { session.removeAvatar() }.foregroundColor(Ts.redText)
+                    Button(tr("Remove")) { session.removeAvatar() }.foregroundColor(Ts.redText)
                 }
             }
-            if !session.avatarStatus.isEmpty { Text(session.avatarStatus).font(.ts(13)).foregroundColor(Ts.muted) }
+            if !session.avatarStatus.isEmpty { Text(tr(session.avatarStatus)).font(.ts(13)).foregroundColor(Ts.muted) }
             check("Away", Binding(get: { session.away }, set: { session.setAway($0) }), "Shows you as away to the others.")
             check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone is muted while a phone call has the audio, and back on when it ends.")
             check("Pause streams during calls", $session.settings.pauseStreamsInCalls, "A stream you are watching stops showing and playing while a phone call has the audio, and carries on when it ends.")
             check("Allow joining spacer channels", $session.settings.joinSpacers, "Tapping a spacer (a divider line or title in the channel list) joins it like any channel. Some servers use one as their AFK channel. Off, spacers can't be joined by a stray tap.")
-            check("Headset button is push-to-talk", $session.settings.headsetPtt, "In push-to-talk mode, press the button on your headphones to start talking and press it again to stop. Works with the screen off too. While it's on, the button doesn't control your music.")
+            check("Headset button is push-to-talk", $session.settings.headsetPtt, "In push-to-talk mode, press the button on your headphones to start talking and press it again to stop. Works with the screen off too. While it's on, the button doesn't play or pause music.")
             check("Check for updates", $session.settings.checkUpdates, "Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.")
             historySection
-            check("Keep the screen on", $session.settings.keepScreenOn, "Keeps the screen from locking while you are connected. It always stays on while you share or watch.")
+            check("Keep the screen on", $session.settings.keepScreenOn, "The screen doesn't go dark while you're connected and the app is open. While you share or watch a stream, it stays on anyway.")
             about
         }
     }
@@ -305,28 +305,28 @@ struct SettingsView: View {
             }
             .padding(16).frame(maxWidth: .infinity, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
-            heading("Playback mode")
+            heading("Voices play as")
             ForEach(VoiceEngine.PlaybackMode.allCases, id: \.self) { m in
                 Button(action: { session.settings.playbackMode = m }) {
                     HStack(spacing: 14) {
                         Image(systemName: session.settings.playbackMode == m ? "largecircle.fill.circle" : "circle")
                             .font(.ts(24)).foregroundColor(session.settings.playbackMode == m ? Ts.accent : Ts.muted)
-                        Text(m.rawValue).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
+                        Text(tr(m.rawValue)).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
                         Spacer()
                     }
                 }
                 .buttonStyle(.plain)
             }
             Text(playbackNote).font(.ts(13)).foregroundColor(Ts.muted)
-            check("Use connected headphones", $session.settings.useHeadphones, "Off: voices always play from the phone's own speaker (or earpiece), even with headphones connected.")
+            check("Use connected headphones", $session.settings.useHeadphones, "Headphones, a headset or a Bluetooth speaker play the voices while connected. Off: the phone itself always plays them.")
             HStack {
                 heading("Voice volume")
                 pill("\(session.settings.voiceVolumeDb) dB")
             }
             Slider(value: Binding(get: { Double(session.settings.voiceVolumeDb) }, set: { session.settings.voiceVolumeDb = Int($0) }), in: -20...12, step: 1).tint(Ts.accent)
-            HStack { Text("Quiet"); Spacer(); Text("Loud") }.font(.ts(14, weight: .semibold)).foregroundColor(Ts.muted)
+            HStack { Text(tr("Quiet")); Spacer(); Text(tr("Loud")) }.font(.ts(14, weight: .semibold)).foregroundColor(Ts.muted)
             Rectangle().fill(Ts.separator).frame(height: 1)
-            check("Sound notifications", $session.settings.soundsOn, "Short tones for people coming and going, messages, pokes and your own buttons.")
+            check("Sound notifications", $session.settings.soundsOn, "Short sounds when someone comes into or leaves your channel, for messages, pokes and streams, and for the microphone and sound buttons.")
             if session.settings.soundsOn {
                 HStack {
                     heading("Sound volume")
@@ -335,7 +335,7 @@ struct SettingsView: View {
                 Slider(value: Binding(get: { Double(session.settings.soundVolume) }, set: { session.settings.soundVolume = Float($0) }), in: 0...1, step: 0.05).tint(Ts.accent)
                 soundPackSection
                 Button(action: { SoundPlayer.shared.play(.message, volume: session.settings.soundVolume) }) {
-                    Text("Play a sound").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
+                    Text(tr("Play a sound")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
                         .padding(.horizontal, 20).padding(.vertical, 12)
                         .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                 }
@@ -349,7 +349,7 @@ struct SettingsView: View {
                         }) {
                             HStack(spacing: 14) {
                                 Image(systemName: on ? "checkmark.square.fill" : "square").font(.ts(24)).foregroundColor(on ? Ts.accent : Ts.muted)
-                                Text(cat.rawValue).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
+                                Text(tr(cat.rawValue)).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
                                 Spacer()
                             }
                         }
@@ -369,18 +369,18 @@ struct SettingsView: View {
             heading("Sound pack")
             if let p = pack {
                 choices(["Tones", p.name], selected: session.settings.soundPack ? 1 : 0) { session.settings.soundPack = $0 == 1 }
-                Text("\(p.files.count) of \(SoundEvent.allCases.count) events have a sound").font(.ts(13)).foregroundColor(Ts.muted)
+                Text(tr("%1$@ of %2$@ events have a sound", "\(p.files.count)", "\(SoundEvent.allCases.count)")).font(.ts(13)).foregroundColor(Ts.muted)
             }
-            Text("Your own sounds in place of the tones: a TeamSpeak 3, 5 or 6 sound pack, as a folder or a .zip. The files stay on this phone.")
+            Text(tr("Your own sounds in place of the tones: a TeamSpeak 3, 5 or 6 sound pack, as a folder or a .zip. The files stay on this phone."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             HStack(spacing: 12) {
                 Button(action: { choosingPack = true }) {
-                    Text(pack == nil ? "Import" : "Replace").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
+                    Text(tr(pack == nil ? "Import" : "Replace")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
                         .padding(.horizontal, 18).padding(.vertical, 12).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                 }
                 .buttonStyle(.plain)
                 if pack != nil {
-                    Button("Remove") {
+                    Button(tr("Remove")) {
                         SoundPack.shared.remove(); pack = nil; packNote = ""
                         session.settings.soundPack = false
                         SoundPlayer.shared.packChanged()
@@ -388,7 +388,7 @@ struct SettingsView: View {
                     .foregroundColor(Ts.redText)
                 }
             }
-            if !packNote.isEmpty { Text(packNote).font(.ts(13)).foregroundColor(Ts.amber) }
+            if !packNote.isEmpty { Text(tr(packNote)).font(.ts(13)).foregroundColor(Ts.amber) }
         }
         .fileImporter(isPresented: $choosingPack, allowedContentTypes: [.folder, .zip, .data]) { result in
             guard case .success(let url) = result else { return }
@@ -400,7 +400,7 @@ struct SettingsView: View {
                     SoundPlayer.shared.packChanged()
                     switch done {
                     case .success(let p):
-                        packNote = "Imported \(p.name)."
+                        packNote = tr("Imported %1$@.", p.name)
                         session.settings.soundPack = true
                     case .failure(let e):
                         packNote = (e as? SoundPack.Failed)?.why ?? "The pack couldn't be imported."
@@ -422,9 +422,9 @@ struct SettingsView: View {
                 HStack(spacing: 12) {
                     Image(systemName: on ? "checkmark.square.fill" : "square").font(.ts(18)).foregroundColor(on ? Ts.accent : Ts.muted)
                     VStack(alignment: .leading, spacing: 1) {
-                        Text(e.title).font(.ts(14)).foregroundColor(on && heard ? Ts.text : Ts.muted).multilineTextAlignment(.leading)
+                        Text(tr(e.title)).font(.ts(14)).foregroundColor(on && heard ? Ts.text : Ts.muted).multilineTextAlignment(.leading)
                         if !heard {
-                            Text(session.settings.soundPack && pack != nil ? "Not in this pack" : "Only with a sound pack").font(.ts(11)).foregroundColor(Ts.muted)
+                            Text(tr(session.settings.soundPack && pack != nil ? "Not in this pack" : "Only with a sound pack")).font(.ts(11)).foregroundColor(Ts.muted)
                         }
                     }
                     Spacer(minLength: 4)
@@ -465,7 +465,7 @@ struct SettingsView: View {
                 }
             }
             .frame(height: 10)
-            Text("The bar shows your microphone while these settings are open, even when it's muted. Talking goes on as usual.")
+            Text(tr("The bar shows your microphone while these settings are open, even when it's muted. Talking goes on as usual."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             if session.settings.activation == .voice {
                 heading("Voice activation level")
@@ -479,28 +479,38 @@ struct SettingsView: View {
     private var ui: some View {
         Group {
             Group {
+            HStack {
+                heading("Language")
+                Spacer()
+                Picker(tr("Language"), selection: $session.settings.language) {
+                    Text(tr("Phone's language")).tag("")
+                    ForEach(Tr.languages, id: \.code) { Text($0.name).tag($0.code) }
+                }
+                .pickerStyle(MenuPickerStyle()).accentColor(Ts.accent)
+            }
+            Text(tr("The translations are PocketTS's. What Teamsheep has of its own is still in English.")).font(.ts(13)).foregroundColor(Ts.muted)
             heading("Theme")
             choices(Look.Theme.allCases.map { $0.rawValue }, selected: Look.Theme.allCases.firstIndex(of: session.settings.theme) ?? 0) {
                 session.settings.theme = Look.Theme.allCases[$0]
             }
-            Text("Automatic follows the phone's dark mode: dark when it's on, light when it's off.").font(.ts(13)).foregroundColor(Ts.muted)
+            Text(tr("Automatic follows the phone's dark mode: dark when it's on, light when it's off.")).font(.ts(13)).foregroundColor(Ts.muted)
             heading("Size")
             choices(Look.sizes.map { "\($0) %" }, selected: Look.sizes.firstIndex(of: session.settings.uiScale) ?? 1) {
                 session.settings.uiScale = Look.sizes[$0]
             }
-            Text("Text and rows larger or smaller, on every screen.").font(.ts(13)).foregroundColor(Ts.muted)
+            Text(tr("Everything in the app larger or smaller, text and spacing together, on top of the phone's own display size. Below 100% some buttons are smaller than is easy to tap.")).font(.ts(13)).foregroundColor(Ts.muted)
             heading("Background picture")
             HStack(spacing: 12) {
                 Button(action: { wallpaper = true }) {
-                    Text(session.settings.picture == 0 ? "Choose picture" : "Change").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
+                    Text(tr(session.settings.picture == 0 ? "Choose picture" : "Change")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
                         .padding(.horizontal, 18).padding(.vertical, 12).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                 }
                 .buttonStyle(.plain)
                 if session.settings.picture != 0 {
-                    Button("Remove") { session.settings.picture = 0; Wallpaper.remove() }.foregroundColor(Ts.redText)
+                    Button(tr("Remove")) { session.settings.picture = 0; Wallpaper.remove() }.foregroundColor(Ts.redText)
                 }
             }
-            Text(wallpaperFailed ? "The picture couldn't be used." : "A picture from your phone behind the screens. It's kept on this phone.")
+            Text(tr(wallpaperFailed ? "The picture couldn't be used." : "A picture from your phone behind the screens. It's kept on this phone."))
                 .font(.ts(13)).foregroundColor(wallpaperFailed ? Ts.redText : Ts.muted)
             if session.settings.picture != 0 {
                 HStack { heading("Picture shows through"); pill("\(session.settings.pictureShow) %") }
@@ -513,17 +523,17 @@ struct SettingsView: View {
                     HStack(spacing: 14) {
                         Image(systemName: session.settings.buttons == b ? "largecircle.fill.circle" : "circle")
                             .font(.ts(24)).foregroundColor(session.settings.buttons == b ? Ts.accent : Ts.muted)
-                        Text(b.title).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
+                        Text(tr(b.title)).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
                         Spacer()
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
-            Text("Where the microphone, sound and share buttons are. At the bottom, they and the Channels/Chat switch are within reach of your thumb. In the header, they take the place of the app's name, leaving more room for the channels and the chat. With the phone held sideways they are in a column on the left.")
+            Text(tr("Where the microphone, sound and share buttons are. At the bottom, they and the Channels/Chat switch are within reach of your thumb. In the header, they take the place of the app's name, leaving more room for the channels and the chat."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             check("Show admin functions", $session.settings.adminTools,
-                  "A person's menu also offers moving them to another channel, kicking them from the channel or the server, and banning them. The server decides whether you're allowed: without the permission it says no.")
+                  "Moving, kicking and banning in a person's menu. The server decides whether you're allowed.")
         }
     }
 
@@ -534,29 +544,29 @@ struct SettingsView: View {
                 if !on { session.clearHistory() }
             }), "Channel chats, private chats and who joined or left are kept on this phone, encrypted, and shown again when you connect to the same server: the last 90 days, at most 300 lines per conversation. Pokes aren't kept. Turning this off deletes what was kept.")
             if session.settings.keepHistory {
-                Button(historyCleared ? "Cleared." : "Clear chat history") { askClear = true }.font(.ts(15, weight: .bold)).foregroundColor(Ts.redText)
+                Button(tr(historyCleared ? "Cleared." : "Clear chat history")) { askClear = true }.font(.ts(15, weight: .bold)).foregroundColor(Ts.redText)
             }
         }
         .alert(isPresented: $askClear) {
-            Alert(title: Text("Clear chat history?"), message: Text("Every server's saved chat is removed from this phone, and the chat on screen now."),
-                  primaryButton: .destructive(Text("Clear")) { session.clearHistory(); historyCleared = true }, secondaryButton: .cancel())
+            Alert(title: Text(tr("Clear chat history?")), message: Text(tr("Every server's saved chat is removed from this phone, and the chat on screen now.")),
+                  primaryButton: .destructive(Text(tr("Clear"))) { session.clearHistory(); historyCleared = true }, secondaryButton: .cancel())
         }
     }
 
     private var relaySection: some View {
         VStack(alignment: .leading, spacing: 10) {
             heading("Video connection")
-            Text("Streams go straight between you and the other end. Behind some networks they need a relay (a TURN server): enter one here if you have it.")
+            Text(tr("Streams go straight between you and the other end. Behind some networks they need a relay (a TURN server): enter one here if you have it."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             relayField("Relay (turn:host:port)", $session.settings.relayUrl)
             if !session.settings.relayUrl.trimmingCharacters(in: .whitespaces).isEmpty {
                 if Relay(url: session.settings.relayUrl).address == nil {
-                    Text("That isn't a relay's address, so it isn't used.").font(.ts(13)).foregroundColor(Ts.redText)
+                    Text(tr("That isn't a relay's address, so it isn't used.")).font(.ts(13)).foregroundColor(Ts.redText)
                 }
                 relayField("Relay username", $session.settings.relayUser)
                 SecureField("", text: $relayPassword)
                     .foregroundColor(Ts.typed)
-                    .placeholder(when: relayPassword.isEmpty) { Text("Relay password").foregroundColor(Ts.placeholder) }
+                    .placeholder(when: relayPassword.isEmpty) { Text(tr("Relay password")).foregroundColor(Ts.placeholder) }
                     .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                     .onChange(of: relayPassword) { RecentServers.setPassword($0.isEmpty ? nil : $0, for: Session.relayPasswordKey); session.applyRelay() }
                 check("Always through the relay", $session.settings.relayOnly, "Streams don't try to go straight to the other end first.")
@@ -577,7 +587,7 @@ struct SettingsView: View {
         HStack(spacing: 4) {
             ForEach(Array(titles.enumerated()), id: \.offset) { i, t in
                 Button(action: { pick(i) }) {
-                    Text(t).font(.ts(15, weight: .bold)).foregroundColor(i == selected ? .white : Ts.muted).lineLimit(1).minimumScaleFactor(0.7)
+                    Text(tr(t)).font(.ts(15, weight: .bold)).foregroundColor(i == selected ? .white : Ts.muted).lineLimit(1).minimumScaleFactor(0.7)
                         .frame(maxWidth: .infinity).padding(.vertical, 10)
                         .background(RoundedRectangle(cornerRadius: 8).fill(i == selected ? Ts.accentFill : Color.clear))
                         .contentShape(Rectangle())
@@ -596,25 +606,25 @@ struct SettingsView: View {
     private var advanced: some View {
         Group {
             heading("Channel passwords")
-            Text("Passwords you chose to remember join their channels with one tap. They're kept on this phone, in the Keychain.")
+            Text(tr("Passwords you chose to remember join their channels with one tap. They're kept on this phone, encrypted."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             Button(action: { session.forgetSavedPasswords(); forgot = true }) {
-                Text(forgot ? "Forgotten" : "Forget saved passwords").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
+                Text(tr(forgot ? "Forgotten." : "Forget saved passwords")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
                     .padding(.horizontal, 20).padding(.vertical, 12)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
             }
             .buttonStyle(.plain)
             if session.phase == .connected {
                 heading("Privilege key")
-                Text("A key from the server (for becoming an administrator) is entered here. The server says whether it worked.")
+                Text(tr("A privilege key gives you rights on this server, such as a server group. Each key works once. Only use keys from someone you trust."))
                     .font(.ts(13)).foregroundColor(Ts.muted)
                 HStack(spacing: 10) {
                     TextField("", text: $privilegeKey)
                         .foregroundColor(Ts.typed).autocapitalization(.none).disableAutocorrection(true)
-                        .placeholder(when: privilegeKey.isEmpty) { Text("Paste the key").foregroundColor(Ts.placeholder) }
+                        .placeholder(when: privilegeKey.isEmpty) { Text(tr("Privilege key")).foregroundColor(Ts.placeholder) }
                         .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                     Button(action: { session.usePrivilegeKey(privilegeKey); keyUsed = true; privilegeKey = "" }) {
-                        Text(keyUsed ? "Sent" : "Use").font(.ts(16, weight: .bold)).foregroundColor(.white)
+                        Text(tr(keyUsed ? "Sent" : "Use")).font(.ts(16, weight: .bold)).foregroundColor(.white)
                             .padding(.horizontal, 18).padding(.vertical, 12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.accent))
                     }
@@ -622,20 +632,20 @@ struct SettingsView: View {
                 }
             }
             heading("Identities")
-            Text("Who servers know you as. Make more than one, choose which connects, raise the security level some servers ask for, or move one to another app.")
+            Text(tr("Who servers know you as. Make more than one, choose which connects, raise the security level some servers ask for, or move one to another app."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             Button(action: { showIdentities = true }) {
-                Text("Identities…").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
+                Text(tr("Identities")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
                     .padding(.horizontal, 20).padding(.vertical, 12)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
             }
             .buttonStyle(.plain)
             relaySection
             heading("Debug log")
-            Text("What the app did, for a bug report. Servers, people, channels and messages are left out. It also keeps the run before, so after a crash open this again.")
+            Text(tr("What the app did, for a bug report. Servers, people, channels and messages are left out. It also keeps the run before, so after a crash open this again."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             Button(action: { showLog = true }) {
-                Text("Open the debug log").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
+                Text(tr("Open the debug log")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
                     .padding(.horizontal, 20).padding(.vertical, 12)
                     .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
             }
@@ -651,9 +661,9 @@ struct SettingsView: View {
             heading("About")
             Text("Teamsheep \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")), \(UpdateCheck.ownTag)")
                 .font(.ts(14)).foregroundColor(Ts.text)
-            Text("Includes RNNoise by Xiph.Org (BSD licence) for the AI noise removal.")
+            Text(tr("Includes RNNoise by Xiph.Org (BSD licence) for the AI noise removal."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
-            Text("A TeamSpeak 6 client for iPhone, based on PocketTS by KorppuJauho. Free software, GPL-3.0.")
+            Text(tr("A TeamSpeak 6 client for iPhone, based on PocketTS by KorppuJauho. Free software, GPL-3.0."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
         }
         .padding(.top, 8)
@@ -661,9 +671,9 @@ struct SettingsView: View {
 
     private var playbackNote: String {
         switch session.settings.playbackMode {
-        case .media: return "Loudspeaker, follows the volume buttons."
-        case .call: return "Loudspeaker with echo cancellation, like a phone call: better when the microphone is open next to the speaker."
-        case .ear: return "Voices play from the earpiece, held at your ear."
+        case .media: return "Best sound quality, media volume"
+        case .call: return "Echo removed, call volume"
+        case .ear: return "The screen turns off at your ear"
         }
     }
 
@@ -682,7 +692,7 @@ struct SettingsView: View {
     }
 
     private func heading(_ t: String) -> some View {
-        Text(t).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
+        Text(tr(t)).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
     }
 
     private func pill(_ t: String) -> some View {
@@ -693,7 +703,7 @@ struct SettingsView: View {
 
     private func row(_ k: String, _ v: String) -> some View {
         HStack(alignment: .top) {
-            Text(k).font(.ts(15)).foregroundColor(Ts.muted).frame(width: 110, alignment: .leading)
+            Text(tr(k)).font(.ts(15)).foregroundColor(Ts.muted).frame(width: 110, alignment: .leading)
             Text(v).font(.ts(15, weight: .semibold)).foregroundColor(Ts.title)
             Spacer()
         }
@@ -705,12 +715,12 @@ struct SettingsView: View {
                 HStack(spacing: 14) {
                     Image(systemName: on.wrappedValue ? "checkmark.square.fill" : "square")
                         .font(.ts(26)).foregroundColor(on.wrappedValue ? Ts.accent : Ts.muted)
-                    Text(title).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
+                    Text(tr(title)).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
                 }
             }
             .buttonStyle(.plain)
-            Text(note).font(.ts(13)).foregroundColor(Ts.muted)
+            Text(tr(note)).font(.ts(13)).foregroundColor(Ts.muted)
         }
     }
 
@@ -719,7 +729,7 @@ struct SettingsView: View {
             HStack(spacing: 14) {
                 Image(systemName: session.settings.activation == value ? "largecircle.fill.circle" : "circle")
                     .font(.ts(26)).foregroundColor(session.settings.activation == value ? Ts.accent : Ts.muted)
-                Text(title).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
+                Text(tr(title)).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
                 Spacer()
             }
         }
@@ -743,27 +753,27 @@ struct ChannelPasswordSheet: View {
                     Image(systemName: "lock.fill").foregroundColor(Ts.accent)
                     Text(channel.displayName).font(.ts(20, weight: .bold)).foregroundColor(Ts.bright)
                 }
-                Text("This channel needs a password.").font(.ts(14)).foregroundColor(Ts.muted)
+                Text(tr("This channel has a password")).font(.ts(14)).foregroundColor(Ts.muted)
                 SecureField("", text: $password)
                     .foregroundColor(Ts.typed)
-                    .placeholder(when: password.isEmpty) { Text("Channel password").foregroundColor(Ts.placeholder) }
+                    .placeholder(when: password.isEmpty) { Text(tr("Channel password")).foregroundColor(Ts.placeholder) }
                     .padding(12).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                 Button(action: { remember.toggle() }) {
                     HStack(spacing: 10) {
                         Image(systemName: remember ? "checkmark.square.fill" : "square").foregroundColor(remember ? Ts.accent : Ts.muted)
-                        Text("Remember the password").font(.ts(14)).foregroundColor(Ts.text)
+                        Text(tr("Remember the password")).font(.ts(14)).foregroundColor(Ts.text)
                     }
                 }
                 .buttonStyle(.plain)
                 HStack {
-                    Button("Cancel") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
+                    Button(tr("Cancel")) { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
                     Spacer()
                     Button(action: {
                         if remember { session.saveChannelPassword(password, channel.id) }
                         session.join(channel.id, password: password)
                         presentation.wrappedValue.dismiss()
                     }) {
-                        Text("Join").fontWeight(.semibold).foregroundColor(.white).padding(.horizontal, 24).padding(.vertical, 10)
+                        Text(tr("Join")).fontWeight(.semibold).foregroundColor(.white).padding(.horizontal, 24).padding(.vertical, 10)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.accentFill).opacity(password.isEmpty ? 0.4 : 1))
                     }
                     .disabled(password.isEmpty)
@@ -789,16 +799,16 @@ struct DebugLogView: View {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text("Debug log").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
+                    Text(tr("Debug log")).font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
-                    Button("Done") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
+                    Button(tr("Done")) { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
                 }
                 .padding(16).background(Ts.header)
                 HStack(spacing: 10) {
                     tab("This run", !previous) { previous = false; reload() }
                     tab("Run before", previous) { previous = true; reload() }
                     Spacer()
-                    Button(action: reload) { Image(systemName: "arrow.clockwise").foregroundColor(Ts.text) }.accessibilityLabel("Refresh")
+                    Button(action: reload) { Image(systemName: "arrow.clockwise").foregroundColor(Ts.text) }.accessibilityLabel(tr("Refresh"))
                 }
                 .padding(12)
                 ScrollView {
@@ -808,12 +818,12 @@ struct DebugLogView: View {
                 }
                 HStack(spacing: 12) {
                     Button(action: { share = DebugLog.shared.exportFile(header() + text) }) {
-                        Text("Share").font(.ts(16, weight: .bold)).foregroundColor(.white)
+                        Text(tr("Share")).font(.ts(16, weight: .bold)).foregroundColor(.white)
                             .frame(maxWidth: .infinity).padding(.vertical, 12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.accent))
                     }
                     Button(action: { DebugLog.shared.clear(); reload() }) {
-                        Text("Clear").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
+                        Text(tr("Clear")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright)
                             .padding(.horizontal, 24).padding(.vertical, 12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                     }
@@ -833,7 +843,7 @@ struct DebugLogView: View {
 
     private func tab(_ title: String, _ on: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Text(title).font(.ts(14, weight: .bold)).foregroundColor(on ? .white : Ts.text)
+            Text(tr(title)).font(.ts(14, weight: .bold)).foregroundColor(on ? .white : Ts.text)
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? Ts.accent : Ts.button))
         }
@@ -850,7 +860,7 @@ struct ConnectionInfoCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
-                Text("CONNECTION").font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
+                Text(Tr.upper("Connection")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
                 Spacer()
                 Button(action: { session.requestConnectionInfo(clientId) }) {
                     Image(systemName: "arrow.clockwise").foregroundColor(Ts.accent)
@@ -860,13 +870,13 @@ struct ConnectionInfoCard: View {
             if let info = session.connectionInfo[clientId] {
                 ForEach(ConnectionRows.rows(info), id: \.0) { row in
                     HStack {
-                        Text(row.0).font(.ts(14)).foregroundColor(Ts.muted)
+                        Text(tr(row.0)).font(.ts(14)).foregroundColor(Ts.muted)
                         Spacer()
                         Text(row.1).font(.ts(14, weight: .semibold)).foregroundColor(Ts.text)
                     }
                 }
             } else {
-                Text("Asking the server…").font(.ts(13)).foregroundColor(Ts.muted)
+                Text(tr("Asking the server…")).font(.ts(13)).foregroundColor(Ts.muted)
             }
         }
         .padding(16).tsCard(Ts.popField, radius: 16, border: Ts.popEdge)

@@ -23,25 +23,25 @@ struct IdentitiesSheet: View {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text("Identities").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
+                    Text(tr("Identities")).font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
-                    Button("Done") { stop.on = true; presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
+                    Button(tr("Done")) { stop.on = true; presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
                 }
                 .padding(16).background(Ts.header)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text("An identity is who servers know you as: their groups and permissions belong to it. The one marked is used to connect; changing it takes effect the next time you connect.")
+                        Text(tr("An identity is who servers know you as: their groups and permissions belong to it. The one marked is used to connect; changing it takes effect the next time you connect."))
                             .font(.ts(13)).foregroundColor(Ts.muted)
                         ForEach(entries) { e in row(e) }
-                        if !note.isEmpty { Text(note).font(.ts(13)).foregroundColor(Ts.amber) }
+                        if !note.isEmpty { Text(tr(note)).font(.ts(13)).foregroundColor(Ts.amber) }
                         Rectangle().fill(Ts.separator).frame(height: 1)
-                        Text("NEW IDENTITY").font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
+                        Text(tr("New identity")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
                         field("Name", $newName)
-                        button("Make a new identity", busy: working == "new") { make() }
-                        Text("A new one starts at security level 8, which takes a moment.").font(.ts(12)).foregroundColor(Ts.muted)
-                        Text("IMPORT").font(.ts(11, weight: .bold)).foregroundColor(Ts.muted).padding(.top, 8)
+                        button("Make new", busy: working == "new") { make() }
+                        Text(tr("A new one starts at security level 8, which takes a moment.")).font(.ts(12)).foregroundColor(Ts.muted)
+                        Text(tr("Import")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted).padding(.top, 8)
                         field("Paste an exported identity", $importText)
-                        button("Import it", busy: false) { doImport() }
+                        button("Import", busy: false) { doImport() }
                     }
                     .padding(16)
                 }
@@ -67,7 +67,7 @@ struct IdentitiesSheet: View {
                 Spacer()
             }
             HStack(spacing: 8) {
-                small(raising == e.id ? "Stop raising" : "Raise level") { raising == e.id ? (stop.on = true) : raise(e) }
+                small(raising == e.id ? "Stop" : "Raise level") { raising == e.id ? (stop.on = true) : raise(e) }
                 small(copied == e.id ? "Copied" : "Copy") { copy(e) }
                 if e.id != active && entries.count > 1 { small("Delete") { delete(e) } }
             }
@@ -77,7 +77,7 @@ struct IdentitiesSheet: View {
 
     private func small(_ t: String, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            Text(t).font(.ts(13, weight: .bold)).foregroundColor(Ts.text)
+            Text(tr(t)).font(.ts(13, weight: .bold)).foregroundColor(Ts.text)
                 .padding(.horizontal, 12).padding(.vertical, 7)
                 .background(RoundedRectangle(cornerRadius: 8).fill(Ts.button))
         }
@@ -86,7 +86,7 @@ struct IdentitiesSheet: View {
 
     private func button(_ t: String, busy: Bool, _ run: @escaping () -> Void) -> some View {
         Button(action: run) {
-            HStack { if busy { ProgressView().tint(.white) }; Text(busy ? "Working…" : t).font(.ts(16, weight: .bold)).foregroundColor(.white) }
+            HStack { if busy { ProgressView().tint(.white) }; Text(tr(busy ? "Working…" : t)).font(.ts(16, weight: .bold)).foregroundColor(.white) }
                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(RoundedRectangle(cornerRadius: 10).fill(Ts.accent))
         }
@@ -96,7 +96,7 @@ struct IdentitiesSheet: View {
     private func field(_ hint: String, _ text: Binding<String>) -> some View {
         TextField("", text: text)
             .foregroundColor(Ts.typed).autocapitalization(.none).disableAutocorrection(true)
-            .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
+            .placeholder(when: text.wrappedValue.isEmpty) { Text(tr(hint)).foregroundColor(Ts.placeholder) }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
     }
 

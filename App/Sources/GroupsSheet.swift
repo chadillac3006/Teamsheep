@@ -15,26 +15,26 @@ struct GroupsSheet: View {
                 HStack {
                     Text(session.liveClient(clientId)?.nickname ?? "Groups").font(.ts(20, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
                     Spacer()
-                    Button("Done") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
+                    Button(tr("Done")) { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
                 }
                 .padding(16).background(Ts.header)
                 if let c = session.liveClient(clientId) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
                             if c.databaseId == 0 {
-                                Text("This person's server number isn't known yet, so groups can't be changed.").font(.ts(13)).foregroundColor(Ts.muted)
+                                Text(tr("This person's server number isn't known yet, so groups can't be changed.")).font(.ts(13)).foregroundColor(Ts.muted)
                             }
-                            Text("SERVER GROUPS").font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
+                            Text(Tr.upper("Server groups")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
                             ForEach(session.serverGroupChoices(), id: \.group.id) { choice in serverRow(c, choice) }
-                            Text("CHANNEL GROUP IN \((session.channel(c.channel)?.displayName ?? "THIS CHANNEL").uppercased())")
+                            Text(tr("Channel group in %1$@", session.channel(c.channel)?.displayName ?? tr("Channel")).uppercased())
                                 .font(.ts(11, weight: .bold)).foregroundColor(Ts.muted).padding(.top, 8)
                             ForEach(session.channelGroupChoices(), id: \.id) { g in channelRow(c, g) }
-                            Text("The server decides whether you may; a refusal shows at the top.").font(.ts(12)).foregroundColor(Ts.muted)
+                            Text(tr("The server decides whether you may; a refusal shows at the top.")).font(.ts(12)).foregroundColor(Ts.muted)
                         }
                         .padding(16)
                     }
                 } else {
-                    Text("They left").foregroundColor(Ts.muted).padding(40)
+                    Text(tr("They left")).foregroundColor(Ts.muted).padding(40)
                     Spacer()
                 }
             }
@@ -86,9 +86,9 @@ struct ChannelInfoSheet: View {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text("Channel info").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
+                    Text(tr("Channel info")).font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
-                    Button("Done") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
+                    Button(tr("Done")) { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
                 }
                 .padding(16).background(Ts.header)
                 if let ch = session.channel(channelId) {
@@ -97,7 +97,7 @@ struct ChannelInfoSheet: View {
                             Text(ch.displayName).font(.ts(22, weight: .bold)).foregroundColor(Ts.bright)
                             ForEach(ChannelInfo.rows(ch, people: session.peopleIn(channelId)), id: \.0) { k, v in
                                 HStack(alignment: .top) {
-                                    Text(k).font(.ts(14)).foregroundColor(Ts.muted).frame(width: 110, alignment: .leading)
+                                    Text(tr(k)).font(.ts(14)).foregroundColor(Ts.muted).frame(width: 110, alignment: .leading)
                                     Text(v).font(.ts(14, weight: .semibold)).foregroundColor(Ts.title)
                                     Spacer()
                                 }
@@ -108,7 +108,7 @@ struct ChannelInfoSheet: View {
                         .padding(16)
                     }
                 } else {
-                    Text("That channel is gone").foregroundColor(Ts.muted).padding(40)
+                    Text(tr("That channel is gone")).foregroundColor(Ts.muted).padding(40)
                     Spacer()
                 }
             }
@@ -119,7 +119,7 @@ struct ChannelInfoSheet: View {
 
     private func block(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased()).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
+            Text(Tr.upper(title)).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
             Text(text).font(.ts(14)).foregroundColor(Ts.text)
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -131,12 +131,12 @@ struct ChannelInfoSheet: View {
 enum ChannelInfo {
     static func rows(_ ch: ServerModel.Channel, people: Int) -> [(String, String)] {
         var out = [(String, String)]()
-        out.append(("Kind", ch.permanent ? "Permanent" : (ch.semiPermanent ? "Semi-permanent" : "Temporary")))
-        out.append(("Sound", (ch.codec == 5 ? "Opus music" : "Opus voice") + ", quality \(ch.codecQuality)"))
+        out.append(("Type", tr(ch.permanent ? "Permanent" : (ch.semiPermanent ? "Semi-permanent" : "Temporary"))))
+        out.append(("Sound", tr(ch.codec == 5 ? "Opus Music" : "Opus Voice") + ", " + tr("Quality: %1$@", "\(ch.codecQuality)")))
         out.append(("People", ch.maxClients < 0 ? "\(people)" : "\(people) of \(ch.maxClients)"))
         out.append(("Password", ch.hasPassword ? "Yes" : "No"))
         if ch.isDefault { out.append(("Default", "People join here when they connect")) }
-        if ch.neededTalkPower > 0 { out.append(("Talk power", "\(ch.neededTalkPower) needed to talk")) }
+        if ch.neededTalkPower > 0 { out.append(("Needed talk power", "\(ch.neededTalkPower) needed to talk")) }
         out.append(("Number", "\(ch.id)"))
         return out
     }

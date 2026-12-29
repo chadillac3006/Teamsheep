@@ -86,13 +86,13 @@ struct ConnectView: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top) {
                     Image(systemName: "link").foregroundColor(Ts.accent)
-                    Text(linkNote).font(.ts(14)).foregroundColor(Ts.text)
+                    Text(tr(linkNote)).font(.ts(14)).foregroundColor(Ts.text)
                     Spacer(minLength: 0)
-                    Button(action: { linkNote = ""; link = nil }) { Image(systemName: "xmark").foregroundColor(Ts.muted) }.accessibilityLabel("Dismiss")
+                    Button(action: { linkNote = ""; link = nil }) { Image(systemName: "xmark").foregroundColor(Ts.muted) }.accessibilityLabel(tr("Dismiss"))
                 }
                 if let l = link, !l.token.isEmpty {
-                    Toggle(isOn: $useKey) { Text("Use the privilege key in the link").font(.ts(15, weight: .semibold)).foregroundColor(Ts.title) }.tint(Ts.accent)
-                    Text("It gives you rights on this server, such as admin. Use it only if you trust who sent the link.").font(.ts(12)).foregroundColor(Ts.muted)
+                    Toggle(isOn: $useKey) { Text(tr("Use the privilege key in the link")).font(.ts(15, weight: .semibold)).foregroundColor(Ts.title) }.tint(Ts.accent)
+                    Text(tr("It gives you rights on this server, such as admin. Use it only if you trust who sent the link.")).font(.ts(12)).foregroundColor(Ts.muted)
                 }
             }
             .padding(14).tsCard(Ts.panel, radius: 14, border: Ts.accent.opacity(0.5))
@@ -122,14 +122,14 @@ struct ConnectView: View {
                                 HStack(spacing: 14) {
                                     Image(systemName: remember ? "checkmark.square.fill" : "square")
                                         .font(.ts(26)).foregroundColor(remember ? Ts.accent : Ts.muted)
-                                    Text("Remember the password").font(.ts(18, weight: .bold)).foregroundColor(Ts.text)
+                                    Text(tr("Remember the password")).font(.ts(18, weight: .bold)).foregroundColor(Ts.text)
                                     Spacer()
                                 }
                             }
                             .buttonStyle(.plain)
                             Button(action: connect) {
                                 HStack {
-                                    Text(session.phase == .connecting ? session.status : "Connect").font(.ts(18, weight: .bold))
+                                    Text(tr(session.phase == .connecting ? session.status : "Connect")).font(.ts(18, weight: .bold))
                                     if session.phase == .connecting { ProgressView().tint(.white) }
                                 }
                                 .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 16)
@@ -138,7 +138,7 @@ struct ConnectView: View {
                             .buttonStyle(.plain)
                             .disabled(!canConnect)
                             if session.phase == .connecting {
-                                Button("Cancel") { session.disconnect() }.foregroundColor(Ts.muted)
+                                Button(tr("Cancel")) { session.disconnect() }.foregroundColor(Ts.muted)
                             }
                         }
                         .padding(16).background(Ts.panel)
@@ -148,7 +148,7 @@ struct ConnectView: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Ts.buttonBorder, lineWidth: 1))
 
                     if let error = session.error {
-                        Text(error).font(.ts(14)).foregroundColor(Ts.errorText)
+                        Text(tr(error)).font(.ts(14)).foregroundColor(Ts.errorText)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.errorBg))
                     }
@@ -170,8 +170,8 @@ struct ConnectView: View {
             Text("Install it the way you installed this one (\(UpdateCheck.ownTag)). Your settings, favourites and identities stay.")
                 .font(.ts(13)).foregroundColor(Ts.muted)
             HStack(spacing: 20) {
-                Button("Download") { if let url = URL(string: new.page) { UIApplication.shared.open(url) } }.foregroundColor(Ts.accent)
-                Button("Not now") { updates.dismiss() }.foregroundColor(Ts.muted)
+                Button(tr("Download")) { if let url = URL(string: new.page) { UIApplication.shared.open(url) } }.foregroundColor(Ts.accent)
+                Button(tr("Not now")) { updates.dismiss() }.foregroundColor(Ts.muted)
                 Spacer()
             }
             .font(.ts(15, weight: .bold))
@@ -181,7 +181,7 @@ struct ConnectView: View {
 
     private func tabButton(_ title: String, _ index: Int) -> some View {
         Button(action: { tab = index }) {
-            Text(title).font(.ts(16, weight: .bold)).foregroundColor(tab == index ? Ts.bright : Ts.muted)
+            Text(tr(title)).font(.ts(16, weight: .bold)).foregroundColor(tab == index ? Ts.bright : Ts.muted)
                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(RoundedRectangle(cornerRadius: 8).fill(tab == index ? Ts.selected : Color.clear))
         }
@@ -192,7 +192,7 @@ struct ConnectView: View {
     private var community: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(nickname.trimmingCharacters(in: .whitespaces).isEmpty
-                 ? "Public servers run by TeamSpeak. Type a nickname on the Connect tab first, then tap one to join."
+                 ? "Public servers run by TeamSpeak. Type a nickname above to join one."
                  : "Public servers run by TeamSpeak. Tap one to join as \(nickname).")
                 .font(.ts(13)).foregroundColor(Ts.muted)
             ForEach(CommunityServers.list) { server in
@@ -209,7 +209,7 @@ struct ConnectView: View {
                 .disabled(session.phase == .connecting)
             }
             if session.phase == .connecting {
-                HStack { ProgressView().tint(.white); Text(session.status).font(.ts(14)).foregroundColor(Ts.muted); Spacer(); Button("Cancel") { session.disconnect() }.foregroundColor(Ts.muted) }
+                HStack { ProgressView().tint(.white); Text(tr(session.status)).font(.ts(14)).foregroundColor(Ts.muted); Spacer(); Button(tr("Cancel")) { session.disconnect() }.foregroundColor(Ts.muted) }
             }
         }
         .padding(16).background(Ts.panel)
@@ -226,7 +226,7 @@ struct ConnectView: View {
         VStack(spacing: 0) {
             Button(action: { withAnimation { favouritesOpen.toggle() } }) {
                 HStack {
-                    Text("Favourites").font(.ts(18, weight: .bold)).foregroundColor(Ts.bright)
+                    Text(tr("Favourites")).font(.ts(18, weight: .bold)).foregroundColor(Ts.bright)
                     Spacer()
                     Image(systemName: favouritesOpen ? "chevron.up" : "chevron.down").foregroundColor(Ts.muted)
                 }
@@ -250,7 +250,7 @@ struct ConnectView: View {
                                     VStack(alignment: .leading, spacing: 2) {
                                         HStack(spacing: 6) {
                                             Text(r.title).font(.ts(18, weight: .bold)).foregroundColor(Ts.bright).lineLimit(1)
-                                            if r.auto { Image(systemName: "bolt.fill").font(.ts(12)).foregroundColor(Ts.amber).accessibilityLabel("Connects when the app opens") }
+                                            if r.auto { Image(systemName: "bolt.fill").font(.ts(12)).foregroundColor(Ts.amber).accessibilityLabel(tr("Connects when the app opens")) }
                                         }
                                         if !r.name.isEmpty { Text(r.address).font(.ts(12)).foregroundColor(Ts.muted).lineLimit(1) }
                                         if !r.channel.isEmpty {
@@ -282,7 +282,7 @@ struct ConnectView: View {
                             Image(systemName: editing ? "checkmark" : "pencil").foregroundColor(Ts.muted).frame(width: 48, height: 40)
                                 .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                         }
-                        .accessibilityLabel("Edit favourites")
+                        .accessibilityLabel(tr("Edit favourite"))
                     }
                 }
                 .padding(16).background(Ts.panel)
@@ -327,7 +327,7 @@ struct ConnectView: View {
         .background(RoundedRectangle(cornerRadius: 14).fill(Ts.header))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Ts.buttonBorder, lineWidth: 1))
         .overlay(
-            Text(label).font(.ts(14, weight: .semibold)).foregroundColor(Ts.muted)
+            Text(tr(label)).font(.ts(14, weight: .semibold)).foregroundColor(Ts.muted)
                 .padding(.horizontal, 6).background(Ts.panel)
                 .offset(x: 12, y: -10),
             alignment: .topLeading)
@@ -379,7 +379,7 @@ struct ServerView: View {
             } label: {
                 Image(systemName: "star.fill").font(.ts(18)).foregroundColor(Ts.text).frame(width: 40, height: 40)
             }
-            .accessibilityLabel("Servers")
+            .accessibilityLabel(tr("Servers"))
             HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true }
         }
     }
@@ -434,8 +434,8 @@ struct ServerView: View {
         .onChange(of: streams.watching) { id in if id == 0 { fullStream = false } }
         .onReceive(session.$incomingLink) { l in if l != nil { askLeave = true } }
         .background(Color.clear.alert(isPresented: $askLeave) {
-            Alert(title: Text("Open the TeamSpeak link?"), message: Text("You'll leave \(session.serverName.isEmpty ? "this server" : session.serverName) first."),
-                  primaryButton: .default(Text("Leave and open")) { session.disconnect() },   // the connect screen takes the link
+            Alert(title: Text(tr("Open the TeamSpeak link?")), message: Text("You'll leave \(session.serverName.isEmpty ? "this server" : session.serverName) first."),
+                  primaryButton: .default(Text(tr("Leave and open"))) { session.disconnect() },   // the connect screen takes the link
                   secondaryButton: .cancel { session.incomingLink = nil })
         })
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
@@ -471,7 +471,7 @@ struct ServerView: View {
             .padding(10).background(Color.orange.opacity(0.3))
         }
         if let n = session.notice ?? session.voiceNote {
-            Text(n).font(.ts(13)).foregroundColor(Ts.errorText)
+            Text(tr(n)).font(.ts(13)).foregroundColor(Ts.errorText)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.errorBg)
         }
         if !session.whisperedBy.isEmpty {
@@ -484,7 +484,7 @@ struct ServerView: View {
                 Image(systemName: "hand.point.right.fill")
                 Text(poke).font(.ts(13))
                 Spacer()
-                Button("OK") { session.pokeText = nil }
+                Button(tr("OK")) { session.pokeText = nil }
             }
             .foregroundColor(Ts.afk).padding(10).background(Ts.afkBg)
         }
@@ -500,7 +500,7 @@ struct ServerView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityHint("Server info")
+            .accessibilityHint(tr("Server info"))
             Spacer()
             if let line = LineQuality.text(pingMs: session.pingMs, lossPercent: session.lossPercent) {
                 Text(line).font(.ts(11, weight: .semibold)).foregroundColor(LineQuality.color(pingMs: session.pingMs, lossPercent: session.lossPercent)).lineLimit(1)
@@ -508,16 +508,16 @@ struct ServerView: View {
             Button(action: { searching.toggle(); if !searching { query = "" } }) {
                 Image(systemName: searching ? "xmark.circle.fill" : "magnifyingglass").font(.ts(18)).foregroundColor(Ts.text)
             }
-            .accessibilityLabel(searching ? "Close search" : "Search")
+            .accessibilityLabel(tr(searching ? "Close search" : "Search"))
             if session.settings.adminTools {
                 Button(action: { editing = EditTarget(channel: nil, parent: 0) }) {
                     Image(systemName: "plus.circle.fill").font(.ts(20)).foregroundColor(Ts.accent)
                 }
-                .accessibilityLabel("New channel")
+                .accessibilityLabel(tr("New channel"))
             }
         }) {
             if searching {
-                TextField("Search people and channels", text: $query)
+                TextField(tr("Search people and channels"), text: $query)
                     .font(.ts(16)).foregroundColor(Ts.title)
                     .autocapitalization(.none).disableAutocorrection(true)
                     .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
@@ -526,7 +526,7 @@ struct ServerView: View {
             ScrollView {
                 LazyVStack(spacing: 8) {
                     if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty, shownRows.isEmpty {
-                        Text("Nobody and no channel by that name").font(.ts(13)).foregroundColor(Ts.muted).padding(.top, 20)
+                        Text(tr("No matches")).font(.ts(13)).foregroundColor(Ts.muted).padding(.top, 20)
                     }
                     ForEach(shownRows, id: \.channel.id) { row in
                         ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) }, onNew: { editing = $0 }, onInfo: { info = $0 }, onMove: { moving = $0 })
@@ -614,16 +614,16 @@ struct ChannelBox: View {
         .buttonStyle(.plain)
         .contextMenu {
             if ch.spacer == nil {
-                Button(action: { onInfo(ch) }) { Label("Channel info", systemImage: "info.circle") }
+                Button(action: { onInfo(ch) }) { Label(tr("Channel info"), systemImage: "info.circle") }
                 Button(action: { session.toggleWhisperChannel(ch) }) {
-                    Label(session.whisperChannels.contains(ch.id) ? "Stop whispering to channel" : "Whisper to channel", systemImage: "ear")
+                    Label(tr(session.whisperChannels.contains(ch.id) ? "Stop whispering to channel" : "Whisper to channel"), systemImage: "ear")
                 }
             }
             if session.settings.adminTools {
-                Button(action: { onEdit(ch) }) { Label("Edit the channel", systemImage: "pencil") }
-                Button(action: { onMove(ch) }) { Label("Move the channel", systemImage: "arrow.up.arrow.down") }
-                Button(action: { onNew(EditTarget(channel: nil, parent: ch.parent, after: ch.id)) }) { Label("New channel below", systemImage: "plus.rectangle.on.rectangle") }
-                Button(action: { onNew(EditTarget(channel: nil, parent: ch.id)) }) { Label("New sub-channel", systemImage: "arrow.turn.down.right") }
+                Button(action: { onEdit(ch) }) { Label(tr("Edit"), systemImage: "pencil") }
+                Button(action: { onMove(ch) }) { Label(tr("Move the channel"), systemImage: "arrow.up.arrow.down") }
+                Button(action: { onNew(EditTarget(channel: nil, parent: ch.parent, after: ch.id)) }) { Label(tr("New channel below"), systemImage: "plus.rectangle.on.rectangle") }
+                Button(action: { onNew(EditTarget(channel: nil, parent: ch.id)) }) { Label(tr("New sub-channel"), systemImage: "arrow.turn.down.right") }
             }
         }
     }
@@ -668,7 +668,7 @@ struct PersonRow: View {
                     }
                     if c.streaming {
                         if !me && c.channel == session.ownChannelId {
-                            Text("WATCH").font(.ts(10, weight: .bold)).foregroundColor(.white)
+                            Text(tr("WATCH")).font(.ts(10, weight: .bold)).foregroundColor(.white)
                                 .padding(.horizontal, 7).padding(.vertical, 3)
                                 .background(RoundedRectangle(cornerRadius: 5).fill(Ts.watch))
                                 .onTapGesture { session.watch(c.id) }
@@ -722,7 +722,7 @@ struct ChatPane: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 6) {
                             if session.chat.isEmpty {
-                                Text("No messages yet").font(.ts(13)).foregroundColor(Ts.muted).padding(.top, 20).frame(maxWidth: .infinity)
+                                Text(tr("No messages yet.")).font(.ts(13)).foregroundColor(Ts.muted).padding(.top, 20).frame(maxWidth: .infinity)
                             }
                             ForEach(session.chat, id: \.id) { e in line(e).id(e.id) }
                         }
@@ -741,15 +741,15 @@ struct ChatPane: View {
                             .frame(width: 40, height: 40).background(Circle().fill(Ts.button))
                         }
                         .disabled(session.sendingPicture)
-                        .accessibilityLabel("Send a picture")
-                        .confirmationDialog("Send a picture", isPresented: $askWhere) {
-                            Button("Take a photo") { camera = true }
-                            Button("Choose pictures") { photos = true }
+                        .accessibilityLabel(tr("Send a picture"))
+                        .confirmationDialog(tr("Send a picture"), isPresented: $askWhere) {
+                            Button(tr("Take a photo")) { camera = true }
+                            Button(tr("Choose pictures")) { photos = true }
                         }
                     }
                     TextField("", text: $message, onCommit: send)
                         .foregroundColor(Ts.typed)
-                        .placeholder(when: message.isEmpty) { Text(session.conversation == nil ? "Message the channel" : "Private message").foregroundColor(Ts.placeholder) }
+                        .placeholder(when: message.isEmpty) { Text(tr(session.conversation == nil ? "Message to the channel…" : "Message to them…")).foregroundColor(Ts.placeholder) }
                         .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                     Button(action: send) {
                         Image(systemName: "paperplane.fill").foregroundColor(.white).frame(width: 40, height: 40)
@@ -868,11 +868,11 @@ struct FavouriteSheet: View {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Button("Cancel") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
+                    Button(tr("Cancel")) { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
                     Spacer()
-                    Text("Favourite").font(.ts(17, weight: .bold)).foregroundColor(Ts.bright)
+                    Text(tr("Edit favourite")).font(.ts(17, weight: .bold)).foregroundColor(Ts.bright)
                     Spacer()
-                    Button("Save") {
+                    Button(tr("Save")) {
                         RecentServers.update(address: server.address, folder: folder, channel: channel,
                                              channelPassword: channelPassword.isEmpty && hadPassword ? nil : channelPassword,
                                              identity: identity, name: name, nickname: nickname, auto: auto)
@@ -884,25 +884,25 @@ struct FavouriteSheet: View {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(server.address).font(.ts(16, weight: .bold)).foregroundColor(Ts.title)
-                        label("NAME IN YOUR LISTS"); field(server.address, $name)
-                        label("YOUR NICKNAME ON THIS SERVER"); field("Nickname", $nickname)
-                        Toggle(isOn: $auto) { Text("Connect automatically when the app opens").font(.ts(15, weight: .semibold)).foregroundColor(Ts.title) }
+                        label("Name in your lists"); field(server.address, $name)
+                        label("Your nickname on this server"); field("Nickname", $nickname)
+                        Toggle(isOn: $auto) { Text(tr("Connect automatically when the app opens")).font(.ts(15, weight: .semibold)).foregroundColor(Ts.title) }
                             .tint(Ts.accent)
-                        label("FOLDER"); field("Folder (optional)", $folder)
-                        label("CHANNEL TO JOIN"); field("Channel name, or Parent/Child", $channel)
-                        label("CHANNEL PASSWORD"); secure("Leave blank to keep the saved one", $channelPassword)
-                        label("IDENTITY")
-                        Picker("Identity", selection: $identity) {
-                            Text("Active identity").tag("")
+                        label("Folder"); field("Folder", $folder)
+                        label("Channel to join"); field("The server's default channel", $channel)
+                        label("Channel password"); secure("Leave blank to keep the saved one", $channelPassword)
+                        label("Identity")
+                        Picker(tr("Identity"), selection: $identity) {
+                            Text(tr("Active identity")).tag("")
                             ForEach(identities) { Text($0.name).tag($0.id) }
                         }
                         .pickerStyle(MenuPickerStyle()).accentColor(Ts.accent)
-                        Text("Which identity this server sees you as. Servers remember an identity, so changing it makes you a new person there.")
+                        Text(tr("Which identity this server sees you as. Servers remember an identity, so changing it makes you a new person there."))
                             .font(.ts(12)).foregroundColor(Ts.muted)
-                        Text("After connecting, Teamsheep joins this channel as soon as the server lists it. Leave it empty to stay in the server's default channel.")
+                        Text(tr("The channel's name, written as the server shows it. For a channel inside another one, give its path: Games/Lobby."))
                             .font(.ts(12)).foregroundColor(Ts.muted)
-                        label("FILE TRANSFER PORT"); field("The server's own (usually 30033)", $filePort)
-                        Text("Only if the server's pictures and avatars don't load: its file transfer is on another port.")
+                        label("File transfer port"); field("The server's own (usually 30033)", $filePort)
+                        Text(tr("Only if the server's pictures and avatars don't load: its file transfer is on another port."))
                             .font(.ts(12)).foregroundColor(Ts.muted)
                     }
                     .padding(16)
@@ -917,17 +917,17 @@ struct FavouriteSheet: View {
         }
     }
 
-    private func label(_ t: String) -> some View { Text(t).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted) }
+    private func label(_ t: String) -> some View { Text(Tr.upper(t)).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted) }
 
     private func field(_ hint: String, _ text: Binding<String>) -> some View {
         TextField("", text: text).foregroundColor(Ts.typed)
-            .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
+            .placeholder(when: text.wrappedValue.isEmpty) { Text(tr(hint)).foregroundColor(Ts.placeholder) }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
     }
 
     private func secure(_ hint: String, _ text: Binding<String>) -> some View {
         SecureField("", text: text).foregroundColor(Ts.typed)
-            .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
+            .placeholder(when: text.wrappedValue.isEmpty) { Text(tr(hint)).foregroundColor(Ts.placeholder) }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
     }
 }

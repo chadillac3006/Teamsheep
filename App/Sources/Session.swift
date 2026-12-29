@@ -96,7 +96,7 @@ final class Session: ObservableObject {
     func connect(address: String, nickname: String, password: String, link: JoinLink? = nil, useKey: Bool = false) {
         guard phase == .idle else { return }
         guard ServerAddress.parse(address) != nil else {
-            error = "That doesn't look like a server address."
+            error = "That doesn't look like a server address"
             return
         }
         error = nil
@@ -288,12 +288,12 @@ final class Session: ObservableObject {
                     try ft.upload(cid: 0, name: Pictures.avatarUploadName, data: [UInt8](data), overwrite: true)
                     let flag = Insecure.MD5.hash(data: data).map { String(format: "%02x", $0) }.joined()
                     c.sendCommand(Commands.build("clientupdate", ("client_flag_avatar", flag)))
-                    status = "Profile picture set"
+                    status = "Profile picture set."
                     break
                 } catch let e as FileTransferError {
                     // too big for this server: the next smaller one
                     if i < versions.count - 1, e.code == 2565 { continue }
-                    status = e.code == 2568 ? "The server doesn't let you set a profile picture" : "Couldn't set the picture: \(e.message)"
+                    status = e.code == 2568 ? "This server doesn't allow you a profile picture." : "Couldn't set the picture: \(e.message)"
                     break
                 } catch { status = "Couldn't set the picture: \(error)"; break }
             }
@@ -303,7 +303,7 @@ final class Session: ObservableObject {
 
     func removeAvatar() {
         client?.sendCommand(Commands.build("clientupdate", ("client_flag_avatar", "")))
-        avatarStatus = "Profile picture removed"
+        avatarStatus = "Profile picture removed."
     }
 
     func forgetSavedPasswords() { RecentServers.forgetAllPasswords() }
@@ -560,6 +560,7 @@ final class Session: ObservableObject {
     }
 
     private func applyLook() {
+        Tr.use(settings.language)
         let now = settings.look(phoneDark: phoneDark)
         Ts.look = now
         if look != now { look = now }
@@ -748,7 +749,7 @@ final class Session: ObservableObject {
             return
         }
         if cmd.name == "error", cmd["return_code"] == "token-use", cmd["id"] == "0" {
-            notice = "The privilege key worked"
+            notice = "Privilege key used: your new rights are on."
             return
         }
         if cmd.name == "error", let id = Int(cmd["id"] ?? ""), id != 0, !(cmd["return_code"] ?? "").hasPrefix("quiet") {
@@ -783,7 +784,7 @@ final class Session: ObservableObject {
             else { eventSound(.message) }
         }
         if result.poke != nil { eventSound(.poke) }
-        if let poke = result.poke { pokeText = poke.text.isEmpty ? "\(poke.fromName) poked you" : "\(poke.fromName) poked you: \(poke.text)" }
+        if let poke = result.poke { pokeText = tr("%1$@ poked you", poke.fromName) + (poke.text.isEmpty ? "" : ": \(poke.text)") }
         if !result.changed.isEmpty { refreshChat(); saveHistorySoon() }
     }
 
@@ -862,8 +863,8 @@ final class Session: ObservableObject {
             self.phase = .connecting
             self.reconnecting = attempt
             self.waitingForOld = old
-            self.error = old ? nil : (reason ?? "The connection was lost")
-            self.status = old ? "The server still has the old connection…" : "Connection lost. Trying again…"
+            self.error = old ? nil : (reason ?? "Connection lost")
+            self.status = old ? "Reconnecting… The server still has your old connection: waiting for it to let go." : "Connection lost. Trying again…"
             self.scheduleRetry(seconds)
         }
     }

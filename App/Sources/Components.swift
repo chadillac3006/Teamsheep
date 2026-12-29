@@ -19,7 +19,7 @@ struct AppHeader<Right: View>: View {
             } else {
             HStack(spacing: 8) {
                 Image("HeaderIcon").resizable().frame(width: 24, height: 24).cornerRadius(5)
-                Text("Teamsheep").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright).lineLimit(1).minimumScaleFactor(0.6)
+                Text(tr("Teamsheep")).font(.ts(16, weight: .bold)).foregroundColor(Ts.bright).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer()
                 right()
             }
@@ -41,7 +41,7 @@ struct HeaderButton: View {
         Button(action: action) {
             Image(systemName: icon).font(.ts(18)).foregroundColor(tint).frame(width: 40, height: 40)
         }
-        .accessibilityLabel(label)
+        .accessibilityLabel(tr(label))
     }
 }
 
@@ -70,7 +70,7 @@ struct RoundButton: View {
         }
         .frame(width: side, height: side)
         .contentShape(Circle())
-        .accessibilityLabel(label)
+        .accessibilityLabel(tr(label))
     }
 }
 
@@ -158,7 +158,7 @@ struct ControlsBar: View {
         }
         gap
         Button(action: { share() }) {
-            RoundButton(icon: "rectangle.on.rectangle", label: "Share my screen",
+            RoundButton(icon: "rectangle.on.rectangle", label: "Share your screen",
                         fill: streams.sharing ? Ts.share : Ts.button,
                         border: streams.sharing ? Ts.share : Ts.buttonBorder,
                         tint: streams.sharing ? .white : Ts.text)
@@ -250,7 +250,7 @@ struct ViewSwitch: View {
     private func tab(_ title: String, active: Bool, dot: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Text(title).font(.ts(14, weight: .semibold)).foregroundColor(active ? Ts.bright : Ts.tab)
+                Text(tr(title)).font(.ts(14, weight: .semibold)).foregroundColor(active ? Ts.bright : Ts.tab)
                 if dot { Circle().fill(Ts.red).frame(width: 8, height: 8) }
             }
             .frame(maxWidth: .infinity).padding(.vertical, 8)

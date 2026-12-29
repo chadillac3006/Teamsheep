@@ -107,6 +107,7 @@ struct Look: Equatable, Hashable {
     var picture = 0          // which background picture (its number goes up with each new one); 0: none
     var show = 0.15          // how much of it is seen through the boxes
     var scale = 1.0
+    var language = "en"      // here so that the screens are drawn again in another one
 
     static let sizes = [85, 100, 115, 125]   // per cent
 
@@ -196,7 +197,10 @@ extension Font {
 
 extension View {
     /// The keyboard, the menus and the status bar follow the app's theme.
-    func tsScheme() -> some View { preferredColorScheme(Ts.look.light ? .light : .dark) }
+    /// Arabic and Persian are mirrored, right to left.
+    func tsScheme() -> some View {
+        preferredColorScheme(Ts.look.light ? .light : .dark).environment(\.layoutDirection, Tr.rightToLeft ? .rightToLeft : .leftToRight)
+    }
 
     /// A rounded box with a hairline edge, as the Android app's cards.
     func tsCard(_ fill: Color = Ts.card, radius: CGFloat = 12, border: Color = Ts.hairline) -> some View {

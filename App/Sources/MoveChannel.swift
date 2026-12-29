@@ -58,16 +58,16 @@ struct MoveChannelSheet: View {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text("Move \(channel.displayName)").font(.ts(18, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
+                    Text(tr("Move %1$@", channel.displayName)).font(.ts(18, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
                     Spacer()
-                    Button("Cancel") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
+                    Button(tr("Cancel")) { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
                 }
                 .padding(16).background(Ts.header)
-                Text("Choose where it goes: below another channel, or inside it. Its sub-channels go with it.")
+                Text(tr("Choose where it goes: below another channel, or inside it. Its sub-channels go with it."))
                     .font(.ts(13)).foregroundColor(Ts.muted).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 16).padding(.top, 12)
                 ScrollView {
                     LazyVStack(spacing: 6) {
-                        HStack { Text("At the top").font(.ts(14, weight: .semibold)).foregroundColor(Ts.title); Spacer(); chip("Here", .top) }
+                        HStack { Text(tr("Top level")).font(.ts(14, weight: .semibold)).foregroundColor(Ts.title); Spacer(); chip("Here", .top) }
                             .padding(.horizontal, 12).padding(.vertical, 8).background(RoundedRectangle(cornerRadius: 8).fill(Ts.card))
                         ForEach(ChannelMove.rows(session.tree, moving: channel.id)) { r in
                             HStack(spacing: 8) {
@@ -91,7 +91,7 @@ struct MoveChannelSheet: View {
     @ViewBuilder private func chip(_ title: String, _ spot: ChannelMove.Spot) -> some View {
         if ChannelMove.place(spot, of: channel, in: session.tree) != nil {
             Button(action: { session.moveChannel(channel, to: spot); presentation.wrappedValue.dismiss() }) {
-                Text(title).font(.ts(13, weight: .bold)).foregroundColor(.white)
+                Text(tr(title)).font(.ts(13, weight: .bold)).foregroundColor(.white)
                     .padding(.horizontal, 12).padding(.vertical, 7).background(Capsule().fill(Ts.accentFill))
             }
             .buttonStyle(.plain)

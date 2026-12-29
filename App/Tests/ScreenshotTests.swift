@@ -60,13 +60,13 @@ final class ScreenshotTests: XCTestCase {
         try shot("5-sharing", AnyView(RootView().environmentObject(s)))
 
         let w = StreamEngine()
-        w.status = "Waiting for the picture…"
+        w.status = "Connected, waiting for the picture…"
         try shot("6-watching", AnyView(WatchView(streams: w).environmentObject(s)))
         s.streams.sharing = false
         s.voiceNote = nil
         s.streams.shareNote = nil
         s.streams.watching = 7
-        s.streams.status = "Waiting for the picture…"
+        s.streams.status = "Connected, waiting for the picture…"
         try shot("3-stream", AnyView(RootView().environmentObject(s)))
         s.streams.watching = 0
         s.streams.status = ""
@@ -95,13 +95,20 @@ final class ScreenshotTests: XCTestCase {
         s.settings.pictureShow = 30
         try shot("13-picture", AnyView(RootView().environmentObject(s)))
         Wallpaper.remove()
+        // Another language, and one written from right to left
+        s.settings = VoiceSettings()
+        s.settings.language = "de"
+        try shot("16-german", AnyView(SettingsView(tab: .general).environmentObject(s)))
+        s.settings.language = "ar"
+        try shot("17-arabic", AnyView(RootView().environmentObject(s)))
+        s.settings.language = "en"
         // The buttons in other places, and the phone held sideways
         s.settings = VoiceSettings()
         s.settings.buttons = .allBottom
         try shot("14-all-bottom", AnyView(RootView().environmentObject(s)))
         s.settings.buttons = .underHeader
         s.streams.watching = 7
-        s.streams.status = "Waiting for the picture…"
+        s.streams.status = "Connected, waiting for the picture…"
         try shot("15-sideways", AnyView(RootView().environmentObject(s).environment(\.verticalSizeClass, .compact)), size: CGSize(width: 852, height: 393))
         s.streams.watching = 0
         s.streams.status = ""

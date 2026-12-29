@@ -43,9 +43,9 @@ struct ServerInfoSheet: View {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text("Server info").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
+                    Text(tr("Server info")).font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
-                    Button("Done") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
+                    Button(tr("Done")) { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
                 }
                 .padding(16).background(Ts.header)
                 ScrollView {
@@ -54,14 +54,14 @@ struct ServerInfoSheet: View {
                         if let banner = session.serverBanner { BannerView(banner: banner) }
                         ForEach(session.serverInfo, id: \.0) { k, v in
                             HStack(alignment: .top) {
-                                Text(k).font(.ts(14)).foregroundColor(Ts.muted).frame(width: Ts.size(100), alignment: .leading)
+                                Text(tr(k)).font(.ts(14)).foregroundColor(Ts.muted).frame(width: Ts.size(100), alignment: .leading)
                                 Text(v).font(.ts(14, weight: .semibold)).foregroundColor(Ts.title)
                                 Spacer()
                             }
                         }
                         if !session.welcomeMessage.isEmpty {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text("WELCOME MESSAGE").font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
+                                Text(tr("WELCOME MESSAGE")).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
                                 Text(session.welcomeMessage).font(.ts(14)).foregroundColor(Ts.text)
                             }
                             .padding(12).frame(maxWidth: .infinity, alignment: .leading)
@@ -101,7 +101,7 @@ struct BannerView: View {
     var body: some View {
         picture.frame(maxWidth: .infinity).frame(maxHeight: 200).clipShape(RoundedRectangle(cornerRadius: 10))
             .onTapGesture { if let l = banner.link { UIApplication.shared.open(l) } }
-            .accessibilityLabel("The server's banner")
+            .accessibilityLabel(tr("The server's banner"))
     }
 
     @ViewBuilder private var picture: some View {

@@ -26,13 +26,13 @@ final class FileBrowserModel: ObservableObject {
     static func join(_ folder: String, _ name: String) -> String { (folder == "/" ? "" : folder) + "/" + name }
 
     private func work(_ job: @escaping (FileTransfer, String) throws -> Void, then: (() -> Void)? = nil) {
-        guard let ft = ft else { message = "Not connected"; return }
+        guard let ft = ft else { message = "Not connected to the server."; return }
         let pw = cpw
         loading = true
         DispatchQueue.global().async {
             var failure: String?
             do { try job(ft, pw) } catch let e as FileTransferError {
-                failure = e.code == 2568 ? "The server says you don't have permission for that" : e.message
+                failure = e.code == 2568 ? "The server doesn't let you do that here." : e.message
             } catch { failure = "\(error)" }
             DispatchQueue.main.async {
                 self.loading = false
@@ -42,7 +42,7 @@ final class FileBrowserModel: ObservableObject {
     }
 
     func reload() {
-        guard let ft = ft else { message = "Not connected"; return }
+        guard let ft = ft else { message = "Not connected to the server."; return }
         let c = cid, p = path, pw = cpw
         loading = true
         DispatchQueue.global().async {
@@ -57,7 +57,7 @@ final class FileBrowserModel: ObservableObject {
                 case .failure(let e):
                     self.entries = []
                     let code = (e as? FileTransferError)?.code ?? 0
-                    self.message = code == 2568 ? "The server says you don't have permission to see these files" : ((e as? FileTransferError)?.message ?? "\(e)")
+                    self.message = code == 2568 ? "You don't have permission to see these files." : ((e as? FileTransferError)?.message ?? "\(e)")
                 }
             }
         }
@@ -139,17 +139,17 @@ struct FileBrowserView: View {
             Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
-                    Text("Files").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
+                    Text(tr("Files")).font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
                     Button(action: { presentation.wrappedValue.dismiss() }) {
                         Image(systemName: "xmark").font(.ts(18, weight: .semibold)).foregroundColor(Ts.muted)
                     }
-                    .accessibilityLabel("Close")
+                    .accessibilityLabel(tr("Close"))
                 }
                 .padding(16).background(Ts.header)
                 toolbar
                 if let m = model.message {
-                    Text(m).font(.ts(13)).foregroundColor(Ts.errorText)
+                    Text(tr(m)).font(.ts(13)).foregroundColor(Ts.errorText)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.errorBg)
                 }
                 List {
@@ -163,12 +163,12 @@ struct FileBrowserView: View {
                         }
                         .listRowBackground(Ts.row)
                         .contextMenu {
-                            Button("Rename") { renaming = e; renameTo = e.name }
-                            Button("Delete") { deleting = e }
+                            Button(tr("Rename")) { renaming = e; renameTo = e.name }
+                            Button(tr("Delete")) { deleting = e }
                         }
                     }
                     if model.entries.isEmpty && !model.loading && model.message == nil {
-                        Text("Nothing here").foregroundColor(Ts.muted).listRowBackground(Color.clear)
+                        Text(tr("This folder is empty.")).foregroundColor(Ts.muted).listRowBackground(Color.clear)
                     }
                 }
                 .listStyle(.plain)
@@ -204,18 +204,18 @@ struct FileBrowserView: View {
                 Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { newFolder = false; renaming = nil; deleting = nil }
                 VStack(alignment: .leading, spacing: 14) {
                     if let d = deleting {
-                        Text("Delete \(d.name)?").font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
-                        if d.folder { Text("The folder goes with everything in it.").font(.ts(14)).foregroundColor(Ts.muted) }
+                        Text(tr("Delete %1$@?", d.name)).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
+                        if d.folder { Text(tr("The folder and everything in it are removed from the server for everyone.")).font(.ts(14)).foregroundColor(Ts.muted) }
                     } else {
-                        Text(newFolder ? "New folder" : "Rename").font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
+                        Text(tr(newFolder ? "New folder" : "Rename")).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
                         TextField("", text: newFolder ? $folderName : $renameTo)
                             .textInputAutocapitalization(.never).disableAutocorrection(true)
                             .foregroundColor(Ts.typed).padding(12).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                     }
                     HStack {
                         Spacer()
-                        Button("Cancel") { newFolder = false; renaming = nil; deleting = nil }.foregroundColor(Ts.muted).padding(.trailing, 16)
-                        Button(deleting != nil ? "Delete" : "OK") {
+                        Button(tr("Cancel")) { newFolder = false; renaming = nil; deleting = nil }.foregroundColor(Ts.muted).padding(.trailing, 16)
+                        Button(tr(deleting != nil ? "Delete" : "OK")) {
                             if let d = deleting { model.delete(d) }
                             else if let r = renaming { model.rename(r, to: renameTo) }
                             else { model.newFolder(folderName); folderName = "" }
@@ -233,7 +233,7 @@ struct FileBrowserView: View {
         VStack(spacing: 8) {
             HStack(spacing: 8) {
                 Menu {
-                    Button("Server files") { model.choose(0) }
+                    Button(tr("Server files")) { model.choose(0) }
                     ForEach(channels(), id: \.id) { ch in Button(ch.displayName) { model.choose(ch.id) } }
                 } label: {
                     HStack(spacing: 6) {
@@ -247,7 +247,7 @@ struct FileBrowserView: View {
                 Spacer()
                 tool("folder.badge.plus", "New folder") { newFolder = true }
                 tool("photo", "Upload a photo") { photos = true }
-                tool("square.and.arrow.up", "Upload a file") { importing = true }
+                tool("square.and.arrow.up", "Upload") { importing = true }
                 tool("arrow.clockwise", "Refresh") { model.reload() }
             }
             Text(model.path).font(.ts(12, design: .monospaced)).foregroundColor(Ts.muted)
@@ -298,7 +298,7 @@ struct ShareButton: View {
                 .background(Circle().fill(Color.white.opacity(0.2)))
         }
         .sheet(isPresented: $sharing) { ActivityView(url: url) }
-        .accessibilityLabel("Share")
+        .accessibilityLabel(tr("Share"))
     }
 }
 

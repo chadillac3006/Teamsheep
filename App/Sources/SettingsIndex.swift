@@ -20,7 +20,7 @@ enum SettingsIndex {
         Item(title: "Allow joining spacer channels", words: "spacer line title afk", tab: .general),
         Item(title: "About", words: "version licence license credits pocketts", tab: .general),
         Item(title: "Audio in use", words: "route output input bluetooth", tab: .playback),
-        Item(title: "Playback mode", words: "media call ear speaker earpiece loud", tab: .playback),
+        Item(title: "Voices play as", words: "media call ear speaker earpiece loud", tab: .playback),
         Item(title: "Use connected headphones", words: "bluetooth headset earphones", tab: .playback),
         Item(title: "Voice volume", words: "loudness gain db", tab: .playback),
         Item(title: "Sound notifications", words: "chime beep alert tones events", tab: .playback),
@@ -31,6 +31,7 @@ enum SettingsIndex {
         Item(title: "AI noise removal", words: "rnnoise hiss denoise", tab: .capture),
         Item(title: "Activation", words: "push to talk voice activation vox button", tab: .capture),
         Item(title: "Voice activation level", words: "threshold sensitivity", tab: .capture),
+        Item(title: "Language", words: "translation translate english german spanish french", tab: .ui),
         Item(title: "Theme", words: "dark light automatic colours colors appearance", tab: .ui),
         Item(title: "Size", words: "text font larger smaller bigger scale", tab: .ui),
         Item(title: "Background picture", words: "wallpaper photo image", tab: .ui),
@@ -48,7 +49,7 @@ enum SettingsIndex {
         let wanted = text.split(separator: " ").map { String($0) }
         guard !wanted.isEmpty else { return [] }
         return items.filter { item in
-            let hay = item.title + " " + item.words + " " + item.tab.rawValue
+            let hay = item.title + " " + tr(item.title) + " " + item.words + " " + item.tab.rawValue
             return wanted.allSatisfy { hay.range(of: $0, options: [.caseInsensitive, .diacriticInsensitive]) != nil }
         }
     }

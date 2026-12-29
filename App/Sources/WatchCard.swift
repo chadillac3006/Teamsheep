@@ -82,7 +82,7 @@ struct WatchCard: View {
                     chosen = Double(min(max(from + d.translation.height, WatchHeight.least), highest))
                 }
                 .onEnded { _ in dragFrom = nil })
-            .accessibilityLabel("Stream height")
+            .accessibilityLabel(tr("Drag to change the stream's size"))
     }
 
     private func button(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
@@ -90,7 +90,7 @@ struct WatchCard: View {
             Image(systemName: icon).font(.ts(16, weight: .semibold)).foregroundColor(Ts.text).frame(width: 38, height: 34)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(tr(label))
     }
 }
 
@@ -140,7 +140,7 @@ struct WatchView: View {
                 .frame(width: 44, height: 44).background(Color.black.opacity(0.6)).cornerRadius(10)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(label)
+        .accessibilityLabel(tr(label))
     }
 }
 
@@ -164,7 +164,7 @@ struct StreamPicture: View {
                 }
             }
             if !streams.status.isEmpty {
-                Text(streams.status).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
+                Text(tr(streams.status)).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
                     .allowsHitTesting(false)
             }
         }

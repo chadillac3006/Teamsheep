@@ -147,7 +147,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         closeWatch(sendLeave: true)
         watch = Watch(streamerId: streamerId, streamId: streamId)
         watching = streamerId
-        status = "Asking to watch…"
+        status = "Requesting access…"
         if let id = streamId { send?(Streams.join(streamId: id, streamerId: streamerId, returnCode: rc("join"))) }
         else { send?(Streams.requestInfo(clientId: streamerId, returnCode: rc("info"))) }
     }
@@ -627,14 +627,14 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             let id = g["id"] ?? g["stream_id"]
             let clid = Int(g["clid"] ?? "") ?? 0
             if let id = id, id == shareId { endShare(); shareNote = "Your share ended" }
-            if let w = watch, (id != nil && id == w.streamId) || clid == w.streamerId { endWatch("The stream ended") }
+            if let w = watch, (id != nil && id == w.streamId) || clid == w.streamerId { endWatch("Stream ended.") }
         case "notifyrespondjoinstreamrequest":
             guard let w = watch else { return }
             if g["decision"] == "1", let offer = g["offer"], !offer.isEmpty, let id = g["id"] ?? g["stream_id"] ?? w.streamId {
                 onOffer(id, offer)
             } else {
                 let msg = g["msg"] ?? ""
-                endWatch(msg.isEmpty ? "They didn't let you watch" : msg)
+                endWatch(msg.isEmpty ? "The stream request was denied." : msg)
             }
         case "notifystreamsignaling":
             guard let s = Streams.readSignal(cmd) else { return }
@@ -661,7 +661,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         case "notifyclientmoved", "notifyclientleftview":
             // Like the desktop app: watching ends when you and the streamer are no longer in the same channel
             guard let w = watch else { return }
-            if ownChannel > 0, channelOf(w.streamerId) != ownChannel { endWatch("The stream ended: you're no longer in the same channel") }
+            if ownChannel > 0, channelOf(w.streamerId) != ownChannel { endWatch("Stream ended (you are no longer in the same channel).") }
         case "error":
             let code = g["return_code"] ?? ""
             if g["id"] == "0" || !code.hasPrefix("stream-") || code.hasPrefix("stream-leave") { return }
@@ -688,21 +688,21 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         let profile: String? = profiles.contains("640c") ? nil : ["6400", "42e0", "4200"].first(where: { profiles.contains($0) })
         let relabel = Streams.relabelOfferH264(offerSdp, profile: profile, otherPlayable: Streams.offerHasOther(offerSdp, playable: supported.map { $0.name }))
         w.original = relabel.original
-        guard let pc = w.pc ?? makeConnection(w) else { endWatch("Couldn't open the stream"); return }
+        guard let pc = w.pc ?? makeConnection(w) else { endWatch("The stream couldn't be opened."); return }
         pc.setRemoteDescription(RTCSessionDescription(type: .offer, sdp: relabel.sdp)) { [weak self, weak w] error in
             DispatchQueue.main.async {
                 guard let self = self, let w = w, self.watch === w else { return }
-                if error != nil { return self.endWatch("Couldn't open the stream") }
+                if error != nil { return self.endWatch("The stream couldn't be opened.") }
                 w.pending.forEach { pc.add($0) { _ in } }
                 w.pending.removeAll()
                 pc.answer(for: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)) { local, error in
                     DispatchQueue.main.async {
                         guard self.watch === w else { return }
-                        guard let local = local, error == nil else { return self.endWatch("Couldn't open the stream") }
+                        guard let local = local, error == nil else { return self.endWatch("The stream couldn't be opened.") }
                         pc.setLocalDescription(local) { error in
                             DispatchQueue.main.async {
                                 guard self.watch === w else { return }
-                                if error != nil { return self.endWatch("Couldn't open the stream") }
+                                if error != nil { return self.endWatch("The stream couldn't be opened.") }
                                 let ours = pc.localDescription?.sdp ?? local.sdp
                                 let sdp = Streams.withOfferSessionVersion(Streams.restoreH264(ours, w.original), offerSdp)
                                 self.debugAnswer = sdp
@@ -753,11 +753,11 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         DispatchQueue.main.async {
             guard let w = self.watch, w.pc === peerConnection else { return }
             switch newState {
-            case .connected: self.status = w.paused ? "Paused" : (self.videoTrack == nil ? "Waiting for the picture…" : "")
+            case .connected: self.status = w.paused ? "Paused" : (self.videoTrack == nil ? "Connected, waiting for the picture…" : "")
             case .failed:
-                self.status = "Connection trouble, trying again…"
+                self.status = "Connection problem, still trying…"
                 DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
-                    if self.watch === w, w.pc?.connectionState == .failed { self.endWatch("The connection was lost") }
+                    if self.watch === w, w.pc?.connectionState == .failed { self.endWatch("Connection lost") }
                 }
             default: break
             }

@@ -4,6 +4,12 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test40
+- New: fifteen languages: English, Finnish, German, Spanish, French, Italian, Portuguese (Brazil), Polish, Turkish, Simplified Chinese, Russian, Ukrainian, Czech, Arabic and Persian. Teamsheep follows the phone's language, or the one chosen in Settings, UI, Language. Arabic and Persian are mirrored, right to left.
+- The translations are PocketTS's own, about 300 texts. What only Teamsheep has (explanations about the iPhone, mostly) is still in English in every language, and so are some messages about errors.
+- Changed: many English texts now read as they do in PocketTS, so they could be translated.
+- Tested in CI: every language loads, no translation lost the place for a name or a number, and pictures of the German and Arabic screens. The translations were made for PocketTS with AI help; most haven't been checked by a native speaker.
+
 ## v0.3.0-test39
 - Fixed: other people can now see your ping, packet loss and traffic in their TeamSpeak app. test28 said they could, but it listened for the wrong message, so the server never got an answer and they saw zeros. It now answers as PocketTS does, with the same figures in the same order.
 - Fixed: packet loss in another person's Connection card. It looked for a field servers don't send for people, so the line stayed empty.

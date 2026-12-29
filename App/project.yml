@@ -8,8 +8,8 @@ options:
 settings:
   base:
     MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "40"
-    RELEASE_TAG: v0.3.0-test39
+    CURRENT_PROJECT_VERSION: "41"
+    RELEASE_TAG: v0.3.0-test40
 packages:
   TSProto:
     path: ../TSProto
@@ -40,6 +40,7 @@ targets:
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         TeamsheepRelease: $(RELEASE_TAG)
+        CFBundleLocalizations: [en, fi, de, es, fr, it, pt, pl, tr, zh-Hans, ru, uk, cs, ar, fa]
         UILaunchScreen: {}
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]

@@ -19,7 +19,7 @@ struct PictureViewer: View {
                         Image(systemName: "xmark").font(.ts(20, weight: .semibold)).foregroundColor(.white).padding(12)
                             .background(Circle().fill(Color.black.opacity(0.5)))
                     }
-                    .accessibilityLabel("Close")
+                    .accessibilityLabel(tr("Close"))
                 }
                 Spacer()
             }

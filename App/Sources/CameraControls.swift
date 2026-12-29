@@ -105,7 +105,7 @@ struct CameraBar: View {
                     Text(String(format: "%.1f×", streams.zoom)).font(.ts(13, weight: .bold)).foregroundColor(Ts.title).frame(width: 44)
                 }
             }
-            Text("Tap the picture to focus there.").font(.ts(12)).foregroundColor(Ts.muted)
+            Text(tr("Tap the picture to focus there.")).font(.ts(12)).foregroundColor(Ts.muted)
         }
         .padding(12)
         .tsCard()
@@ -115,7 +115,7 @@ struct CameraBar: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                Text(text).font(.ts(14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(tr(text)).font(.ts(14, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
             }
             .foregroundColor(on ? .white : Ts.text)
             .padding(.horizontal, 12).padding(.vertical, 8)
