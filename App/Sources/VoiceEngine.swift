@@ -13,6 +13,8 @@ final class VoiceEngine {
     var onInterruption: ((Bool) -> Void)?
 
     private let engine = AVAudioEngine()
+    /// Everyone's voices together: the voice volume and "sound off" are for them, not for a stream being watched.
+    private let voices = AVAudioMixerNode()
     private let audioQueue = DispatchQueue(label: "voice-audio")
     private let format = AVAudioFormat(commonFormat: .pcmFormatFloat32, sampleRate: Opus.sampleRate, channels: 1, interleaved: false)!
 
@@ -44,7 +46,7 @@ final class VoiceEngine {
     private var speakers = [Int: Speaker]()
     private(set) var running = false
     private var tapped = false
-    var outputMuted = false { didSet { engine.mainMixerNode.outputVolume = outputMuted ? 0 : voiceVolume } }
+    var outputMuted = false { didSet { voices.outputVolume = outputMuted ? 0 : voiceVolume } }
 
     /// Where voices play: as media (loudspeaker, follows the volume buttons), like a phone call (echo-cancelled), or
     /// held at your ear (the earpiece).
@@ -110,7 +112,7 @@ final class VoiceEngine {
     /// Used by the tests: sending on or off, whatever the mode.
     func setTransmitting(_ on: Bool) { setGate(allowed: on, held: on) }
 
-    var voiceVolume: Float = 1 { didSet { engine.mainMixerNode.outputVolume = outputMuted ? 0 : voiceVolume } }
+    var voiceVolume: Float = 1 { didSet { voices.outputVolume = outputMuted ? 0 : voiceVolume } }
 
     // MARK: Start and stop
 
@@ -142,6 +144,7 @@ final class VoiceEngine {
             }
             tapped = true
         }
+        audioQueue.sync { wire() }
         engine.prepare()
         try engine.start()
         running = true
@@ -244,6 +247,7 @@ final class VoiceEngine {
         audioQueue.async { [weak self] in
             guard let self = self, self.running else { return }
             if !self.engine.isRunning {
+                self.onRestart?()
                 self.engine.prepare()
                 try? self.engine.start()
             }
@@ -267,6 +271,7 @@ final class VoiceEngine {
         try engine.enableManualRenderingMode(.offline, format: format, maximumFrameCount: 4096)
         // The mixer must be wired to the output before the engine starts, or players attached later have no chain to run in
         engine.connect(engine.mainMixerNode, to: engine.outputNode, format: format)
+        audioQueue.sync { wire() }
         engine.prepare()
         try engine.start()
         running = true
@@ -287,8 +292,12 @@ final class VoiceEngine {
         guard running else { return }
         unwatchAudioChanges()
         if tapped { engine.inputNode.removeTap(onBus: 0); tapped = false }
-        for s in speakers.values { s.node.stop(); engine.detach(s.node) }
-        speakers.removeAll()
+        // On the queue that adds people to the engine, so the two never change it at once
+        audioQueue.sync {
+            for s in speakers.values { s.node.stop(); engine.detach(s.node) }
+            speakers.removeAll()
+            if let n = streamNode { engine.detach(n); streamNode = nil }   // `wire` puts it back
+        }
         engine.stop()
         running = false
         updateScreenAtEar()
@@ -380,6 +389,65 @@ final class VoiceEngine {
         return result
     }
 
+    /// The voices' mixer in its place, and a watched stream's sound when there is one.
+    private func wire() {
+        if voices.engine == nil {
+            engine.attach(voices)
+            engine.connect(voices, to: engine.mainMixerNode, format: format)
+            voices.outputVolume = outputMuted ? 0 : voiceVolume
+        }
+        if let fill = streamFill, streamNode == nil { attachStream(fill) }
+    }
+
+    // MARK: A watched stream's sound
+
+    /// Writes the next [Int] samples (mono, 48 kHz) to the pointer; false: there is nothing to play.
+    typealias Fill = (UnsafeMutablePointer<Int16>, Int) -> Bool
+    private var streamFill: Fill?
+    private var streamNode: AVAudioSourceNode?
+
+    /// How loud the stream is, 0 to 1 (0: silent, but it keeps up with the picture).
+    var streamVolume: Float = 1 { didSet { let v = streamVolume; audioQueue.async { self.streamNode?.volume = v } } }
+    /// Called when the audio was interrupted and starts again, perhaps on another thread.
+    var onRestart: (() -> Void)?
+
+    /// Plays a stream's sound with the voices, through the one engine: a second one in the app would fight it for the
+    /// microphone and the speaker, and echo cancellation wouldn't know the stream's sound. nil: no stream any more.
+    func playStream(_ fill: Fill?) {
+        audioQueue.async { [weak self] in
+            guard let self = self else { return }
+            if let old = self.streamNode { self.engine.detach(old); self.streamNode = nil }
+            self.streamFill = fill
+            if let fill = fill, self.running { self.attachStream(fill) }
+        }
+    }
+
+    /// Room for a piece of sound, made once: the audio thread mustn't ask for memory.
+    private final class Room {
+        static let most = 8192
+        let samples = UnsafeMutablePointer<Int16>.allocate(capacity: most)
+        deinit { samples.deallocate() }
+    }
+
+    private func attachStream(_ fill: @escaping Fill) {
+        let room = Room()
+        let node = AVAudioSourceNode(format: format) { silent, _, frames, list in
+            let n = Int(frames)
+            let out = UnsafeMutableAudioBufferListPointer(list)
+            let real = n <= Room.most && fill(room.samples, n)
+            for buffer in out {
+                guard let data = buffer.mData?.assumingMemoryBound(to: Float.self) else { continue }
+                if real { for i in 0..<n { data[i] = Float(room.samples[i]) / 32768 } } else { for i in 0..<n { data[i] = 0 } }
+            }
+            if !real { silent.pointee = true }
+            return noErr
+        }
+        engine.attach(node)
+        engine.connect(node, to: engine.mainMixerNode, format: format)
+        node.volume = streamVolume
+        streamNode = node
+    }
+
     // MARK: Other people
 
     /// A voice packet from [clientId]; an empty one means they stopped.
@@ -395,7 +463,7 @@ final class VoiceEngine {
                 guard let d = try? Opus.Decoder() else { return }
                 let s = Speaker(decoder: d)
                 self.engine.attach(s.node)
-                self.engine.connect(s.node, to: self.engine.mainMixerNode, format: self.format)
+                self.engine.connect(s.node, to: self.voices, format: self.format)
                 self.speakers[clientId] = s
                 self.lock.lock(); let v = self.volumes[clientId]; self.lock.unlock()
                 if let v = v { s.node.volume = v }

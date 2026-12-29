@@ -8,8 +8,8 @@ options:
 settings:
   base:
     MARKETING_VERSION: "0.3.0"
-    CURRENT_PROJECT_VERSION: "44"
-    RELEASE_TAG: v0.3.0-test43
+    CURRENT_PROJECT_VERSION: "45"
+    RELEASE_TAG: v0.3.0-test44
 packages:
   TSProto:
     path: ../TSProto

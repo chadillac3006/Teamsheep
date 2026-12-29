@@ -34,6 +34,9 @@ final class Session: ObservableObject {
         applyLook()
         applyRelay()
         SoundPlayer.shared.usePack(settings.soundPack)
+        streams.onWantsSpeaker = { [weak self] on in self?.voice.playStream(on ? { StreamEngine.speaker.fetch($0, $1) } : nil) }
+        streams.onVolume = { [weak self] v in self?.voice.streamVolume = v }
+        voice.onRestart = { StreamEngine.speaker.interrupted() }
         streams.onWantsMicrophone = { [weak self] on in
             self?.voice.onMicrophone = on ? { StreamEngine.audioDevice.feed.push($0, rate: AudioFeed.rate) } : nil
         }

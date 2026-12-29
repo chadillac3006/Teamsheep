@@ -17,6 +17,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Stream quality, frame rate, bitrate, viewer limit | done | |
 | Stream privacy, server connection mode | extra | not in PocketTS; how TeamSpeak asks for them isn't known |
 | Screen share with phone audio (1.3) | done | test16: own audio device, simulator-tested loopback; real ReplayKit sound device-only |
+| A watched stream's sound and volume | done | test44: played by the app's own engine, volume slider |
 | Resizable stream view / floating picture (1.3) | done | test31: in the app with a height handle, full screen with zoom; test26: floating picture |
 | Channel file browser (1.4) | done | |
 | Files through S3 storage (1.11) | done | |
@@ -45,7 +46,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Light theme, size, background picture (1.11) | done | test32; test38: choosing which part shows |
 | Search people and channels (1.11) | done | test18 |
 | Debug log for bug reports (1.6) | done | test18, with the run before |
-| Connection info others see: ping, loss, bandwidth (1.11) | done | test39 (test28 did not work); not checked with another TeamSpeak app yet |
+| Connection info others see: ping, loss, bandwidth (1.11) | done | test39 (test28 did not work); seen by a second client on a real TeamSpeak 6 server |
 | RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
 | Fifteen languages (1.3 to 1.9) | partial | test40: PocketTS's translations; Teamsheep's own texts are English only |
 | Camera stream with your voice in it (1.6) | done | test34; device-only |

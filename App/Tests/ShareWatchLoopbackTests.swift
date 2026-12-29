@@ -167,6 +167,76 @@ final class ShareWatchLoopbackTests: XCTestCase {
         }
     }
 
+    /// What one side shares is heard at the other: a tone through two real connections, WebRTC's decoder and the app's
+    /// own audio engine (rendered without a loudspeaker).
+    func testAWatchedStreamIsHeard() throws {
+        let server = FakeServer()
+        let voice = VoiceEngine()
+        try voice.startManualRendering()
+        defer { voice.stop() }
+        server.watcher.onWantsSpeaker = { on in voice.playStream(on ? { StreamEngine.speaker.fetch($0, $1) } : nil) }
+        server.watcher.onVolume = { voice.streamVolume = $0 }
+
+        server.sharer.prepareShare(name: "Test screen", listen: false, sound: true)
+        var step = 0
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            step += 1
+            server.sharer.shareFrame(makeNV12(width: 640, height: 360, step: step))
+        }
+        var phase = 0.0
+        let tone = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+            var piece = [Int16]()
+            for _ in 0..<960 { phase += 2.0 * Double.pi * 440.0 / 48000.0; piece.append(Int16(sin(phase) * 9000.0)) }
+            StreamEngine.audioDevice.feed.push(piece, rate: 48000)
+        }
+        // The phone asking for the next 20 ms of sound, over and over
+        var heard = [Float]()
+        let ear = Timer.scheduledTimer(withTimeInterval: 0.02, repeats: true) { _ in
+            heard += (try? voice.render(frames: 960)) ?? []
+            if heard.count > 48000 { heard.removeFirst(heard.count - 48000) }
+        }
+        defer { timer.invalidate(); tone.invalidate(); ear.invalidate() }
+        func loudness() -> Float { let last = heard.suffix(9600); return sqrt(last.map { $0 * $0 }.reduce(0, +) / Float(max(1, last.count))) }
+
+        XCTAssertTrue(waitUntil(10) { server.sharer.shareLive })
+        server.watcher.watch(streamerId: 1, streamId: server.streamId)
+        XCTAssertTrue(server.watcher.soundOn, "a stream starts with its sound on")
+        XCTAssertTrue(waitUntil(40) { loudness() > 0.05 }, "not heard: \(loudness()), playing \(StreamEngine.speaker.isPlaying)")
+        _ = waitUntil(1) { false }
+        let full = loudness()
+        let last = Array(heard.suffix(9600))
+        // How long one wave takes, from its clear rises (a busy test machine leaves short gaps in the tone, so the middle
+        // value counts): 48000 / 440 = 109 samples. Played too fast or too slow it would be another.
+        var rises = [Int](), low = false
+        for (i, v) in last.enumerated() {
+            if v < -0.05 { low = true } else if v > 0.05, low { rises.append(i); low = false }
+        }
+        let waves = zip(rises.dropFirst(), rises).map { $0 - $1 }.sorted()
+        XCTAssertGreaterThan(waves.count, 20)
+        XCTAssertEqual(Double(waves[waves.count / 2]), 109, accuracy: 6, "waves \(waves.count)")
+        print("LOOPBACK heard rms=\(full)")
+
+        // Voices off leaves the stream on
+        voice.outputMuted = true
+        _ = waitUntil(1) { false }
+        XCTAssertGreaterThan(loudness(), full * 0.5)
+        server.watcher.setWatchVolume(0.25)
+        _ = waitUntil(1) { false }
+        XCTAssertLessThan(loudness(), full * 0.5)
+        XCTAssertGreaterThan(loudness(), full * 0.05)
+        server.watcher.setSound(false)
+        _ = waitUntil(1) { false }
+        XCTAssertLessThan(loudness(), 0.001)
+        server.watcher.setWatchVolume(1)
+        XCTAssertTrue(server.watcher.soundOn, "moving the slider turns the sound on")
+        XCTAssertTrue(waitUntil(5) { loudness() > full * 0.5 })
+
+        server.watcher.stopWatching()
+        _ = waitUntil(1) { false }
+        XCTAssertLessThan(loudness(), 0.001)
+        server.sharer.stopShare()
+    }
+
     func testTwoViewersAndOneLeaving() throws {
         // One viewer is enough to exercise the signalling; this checks a share keeps running after a viewer leaves
         let server = FakeServer()
