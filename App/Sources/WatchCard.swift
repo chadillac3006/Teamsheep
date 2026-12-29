@@ -6,6 +6,9 @@ import WebRTC
 enum WatchHeight {
     static let least: CGFloat = 96
 
+    /// The handle is so far above the smallest height that the stream is meant to go out of the way.
+    static func pastTop(_ height: CGFloat) -> Bool { height < least - 50 }
+
     static func most(width: CGFloat, aspect: CGFloat, screen: CGFloat) -> CGFloat {
         let natural = width / max(0.1, aspect)
         return max(least, min(natural, screen * 0.75))
@@ -25,6 +28,8 @@ struct WatchCard: View {
     @ObservedObject var streams: StreamEngine
     let title: String
     let onFullScreen: () -> Void
+    /// The handle was pulled up past the top: the stream becomes a small picture over the app.
+    var onSmall: () -> Void = {}
     /// False while the full screen shows the stream (one place at a time draws it).
     let drawing: Bool
 
@@ -32,6 +37,7 @@ struct WatchCard: View {
     @StateObject private var floating = FloatingPicture()
     @State private var width: CGFloat = UIScreen.main.bounds.width - 54
     @State private var dragFrom: CGFloat?
+    @State private var pastTop = false
 
     private var screen: CGFloat { UIScreen.main.bounds.height }
     @Environment(\.verticalSizeClass) private var tall
@@ -49,6 +55,7 @@ struct WatchCard: View {
                 if drawing { StreamPicture(streams: streams, floating: floating, zoomable: false).allowsHitTesting(false) }
             }
             .frame(height: height)
+            .opacity(pastTop ? 0.5 : 1)      // letting go here makes it small
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .background(GeometryReader { g in
                 Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { width = $0 }
@@ -80,9 +87,14 @@ struct WatchCard: View {
                 .onChanged { d in
                     let from = dragFrom ?? height
                     dragFrom = from
+                    pastTop = WatchHeight.pastTop(from + d.translation.height)
                     chosen = Double(min(max(from + d.translation.height, WatchHeight.least), highest))
                 }
-                .onEnded { _ in dragFrom = nil })
+                .onEnded { _ in
+                    // Made small: the box comes back as tall as it was before the drag
+                    if pastTop { pastTop = false; if let was = dragFrom { chosen = Double(was) }; onSmall() }
+                    dragFrom = nil
+                })
             .accessibilityLabel(tr("Drag to change the stream's size"))
     }
 
@@ -92,6 +104,51 @@ struct WatchCard: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(tr(label))
+    }
+}
+
+/// Where the small picture is: anywhere on the screen, but always wholly on it.
+enum SmallPlace {
+    static func size(aspect: CGFloat) -> CGSize {
+        aspect >= 1 ? CGSize(width: 168, height: 168 / aspect) : CGSize(width: 150 * max(0.4, aspect), height: 150)
+    }
+
+    /// [p] (the picture's middle) moved so that the picture stays inside [area].
+    static func inside(_ p: CGPoint, _ size: CGSize, _ area: CGSize) -> CGPoint {
+        let gap: CGFloat = 8
+        func fit(_ v: CGFloat, _ s: CGFloat, _ whole: CGFloat) -> CGFloat { max(s / 2 + gap, min(whole - s / 2 - gap, v)) }
+        return CGPoint(x: fit(p.x, size.width, area.width), y: fit(p.y, size.height, area.height))
+    }
+}
+
+/// The stream as a small picture over the app: drag it anywhere; a tap brings its box back.
+struct SmallWatch: View {
+    @ObservedObject var streams: StreamEngine
+    let onBack: () -> Void
+    @StateObject private var floating = FloatingPicture()
+    @State private var place: CGPoint?
+    @GestureState private var moved = CGSize.zero
+
+    var body: some View {
+        GeometryReader { g in
+            let size = SmallPlace.size(aspect: streams.videoAspect)
+            let from = place ?? CGPoint(x: g.size.width, y: g.size.height * 0.3)
+            StreamPicture(streams: streams, floating: floating, zoomable: false).allowsHitTesting(false)
+                .frame(width: size.width, height: size.height)
+                .background(Color.black)
+                .clipShape(RoundedRectangle(cornerRadius: 10))
+                .overlay(RoundedRectangle(cornerRadius: 10).stroke(Ts.accent, lineWidth: 1))
+                .shadow(radius: 6)
+                .contentShape(Rectangle())
+                .onTapGesture(perform: onBack)
+                .gesture(DragGesture(coordinateSpace: .global)
+                    .updating($moved) { v, state, _ in state = v.translation }
+                    .onEnded { v in place = SmallPlace.inside(CGPoint(x: from.x + v.translation.width, y: from.y + v.translation.height), size, g.size) })
+                .accessibilityLabel(tr("Bring the stream back"))
+                .accessibilityAddTraits(.isButton)
+                .position(SmallPlace.inside(CGPoint(x: from.x + moved.width, y: from.y + moved.height), size, g.size))
+        }
+        .environment(\.layoutDirection, .leftToRight)   // the finger's way is the same in every language
     }
 }
 
@@ -149,6 +206,8 @@ struct WatchView: View {
             }
         }
         .preferredColorScheme(.dark)
+        .onAppear { ScreenTurn.show(aspect: streams.videoAspect) }
+        .onDisappear { ScreenTurn.back() }
     }
 
     private func chip(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {

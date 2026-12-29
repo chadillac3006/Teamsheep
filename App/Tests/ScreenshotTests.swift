@@ -68,6 +68,7 @@ final class ScreenshotTests: XCTestCase {
         s.streams.watching = 7
         s.streams.status = "Connected, waiting for the picture…"
         try shot("3-stream", AnyView(RootView().environmentObject(s)))
+        try shot("18-small-stream", AnyView(ZStack { RootView().environmentObject(s); SmallWatch(streams: s.streams) {} }))
         s.streams.watching = 0
         s.streams.status = ""
         s.streams.sharing = false

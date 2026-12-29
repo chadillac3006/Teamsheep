@@ -54,7 +54,7 @@ struct AvatarPicker: UIViewControllerRepresentable {
 }
 
 
-/// Photos for the chat: up to five, each shrunk to 1600 px on the long side as a JPEG.
+/// Photos for the chat: up to ten, each shrunk to 1600 px on the long side as a JPEG.
 struct PhotoPicker: UIViewControllerRepresentable {
     let picked: ([Data]) -> Void
     @Environment(\.presentationMode) private var presentation
@@ -62,7 +62,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> PHPickerViewController {
         var config = PHPickerConfiguration()
         config.filter = .images
-        config.selectionLimit = 5
+        config.selectionLimit = 10
         let vc = PHPickerViewController(configuration: config)
         vc.delegate = context.coordinator
         return vc

@@ -349,6 +349,8 @@ struct ServerView: View {
     @EnvironmentObject var session: Session
     @ObservedObject var streams: StreamEngine   // a stream's box comes and goes with it
     @State private var fullStream = false
+    @State private var smallStream = false
+    private var boxed: Bool { streams.watching != 0 && !smallStream }
     @State private var askLeave = false
     @State private var moving: ServerModel.Channel?
     @State private var serverInfo = false
@@ -389,13 +391,13 @@ struct ServerView: View {
     @ViewBuilder private var pane: some View { if chat { ChatPane(message: $message) } else { channelPanel } }
 
     private var watchCard: some View {
-        WatchCard(streams: streams, title: session.name(of: streams.watching), onFullScreen: { fullStream = true }, drawing: !fullStream)
+        WatchCard(streams: streams, title: session.name(of: streams.watching), onFullScreen: { fullStream = true }, onSmall: { smallStream = true }, drawing: !fullStream)
     }
 
     private var upright: some View {
         let place = session.settings.buttons
         return VStack(spacing: 12) {
-            if streams.watching != 0 { watchCard }
+            if boxed { watchCard }
             if place == .underHeader { ControlsBar(streams: streams) }
             if place == .underHeader || place == .header { ControlsNotes(streams: streams); viewSwitch }
             pane
@@ -409,7 +411,7 @@ struct ServerView: View {
     private var sideways: some View {
         HStack(alignment: .top, spacing: 10) {
             if !session.settings.buttons.inHeader { ControlsBar(streams: streams, shape: .column) }
-            if streams.watching != 0 { watchCard }
+            if boxed { watchCard }
             VStack(spacing: 8) {
                 ControlsNotes(streams: streams)
                 viewSwitch
@@ -427,11 +429,12 @@ struct ServerView: View {
             if session.settings.buttons == .allBottom { header }
         }
         .id(session.look)
+        .overlay { if streams.watching != 0, smallStream { SmallWatch(streams: streams) { smallStream = false } } }
         .overlay { if streams.ringLight { RingLight() } }
         .fullScreenCover(isPresented: Binding(get: { fullStream && streams.watching != 0 }, set: { fullStream = $0 })) {
             WatchView(streams: streams, onSmaller: { fullStream = false }).environmentObject(session)
         }
-        .onChange(of: streams.watching) { id in if id == 0 { fullStream = false } }
+        .onChange(of: streams.watching) { id in if id == 0 { fullStream = false; smallStream = false } }
         .onReceive(session.$incomingLink) { l in if l != nil { askLeave = true } }
         .background(Color.clear.alert(isPresented: $askLeave) {
             Alert(title: Text(tr("Open the TeamSpeak link?")), message: Text("You'll leave \(session.serverName.isEmpty ? "this server" : session.serverName) first."),

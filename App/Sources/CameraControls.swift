@@ -27,14 +27,38 @@ enum CameraControls {
 struct CameraPreview: UIViewRepresentable {
     let session: AVCaptureSession?
     let onTap: (CGPoint) -> Void
+    /// A pinch: how much larger than when it started, and whether it just started.
+    var onPinch: (CGFloat, Bool) -> Void = { _, _ in }
+    var onDoubleTap: () -> Void = {}
 
     final class PreviewView: UIView {
         override class var layerClass: AnyClass { AVCaptureVideoPreviewLayer.self }
         var layer_: AVCaptureVideoPreviewLayer { layer as! AVCaptureVideoPreviewLayer }
         var onTap: ((CGPoint) -> Void)?
+        var onPinch: ((CGFloat, Bool) -> Void)?
+        var onDoubleTap: (() -> Void)?
+        @objc func pinched(_ g: UIPinchGestureRecognizer) { onPinch?(g.scale, g.state == .began) }
+        @objc func tappedTwice() { onDoubleTap?() }
+
+        /// A ring where the finger was, for a moment.
+        func ring(at p: CGPoint) {
+            let r = CAShapeLayer()
+            r.path = UIBezierPath(ovalIn: CGRect(x: p.x - 28, y: p.y - 28, width: 56, height: 56)).cgPath
+            r.fillColor = nil
+            r.strokeColor = UIColor.systemYellow.cgColor
+            r.lineWidth = 2
+            r.opacity = 0
+            layer.addSublayer(r)
+            let fade = CABasicAnimation(keyPath: "opacity")
+            fade.fromValue = 1; fade.toValue = 0; fade.duration = 1.2
+            r.add(fade, forKey: nil)
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { r.removeFromSuperlayer() }
+        }
+
         @objc func tapped(_ g: UITapGestureRecognizer) {
             // The preview layer knows the real mapping (rotation, mirroring, cropping)
             let p = layer_.captureDevicePointConverted(fromLayerPoint: g.location(in: self))
+            ring(at: g.location(in: self))
             onTap?(p)
         }
     }
@@ -45,12 +69,20 @@ struct CameraPreview: UIViewRepresentable {
         v.backgroundColor = .black
         v.layer.cornerRadius = 12
         v.clipsToBounds = true
-        v.addGestureRecognizer(UITapGestureRecognizer(target: v, action: #selector(PreviewView.tapped(_:))))
+        let twice = UITapGestureRecognizer(target: v, action: #selector(PreviewView.tappedTwice))
+        twice.numberOfTapsRequired = 2
+        let once = UITapGestureRecognizer(target: v, action: #selector(PreviewView.tapped(_:)))
+        once.require(toFail: twice)
+        v.addGestureRecognizer(twice)
+        v.addGestureRecognizer(once)
+        v.addGestureRecognizer(UIPinchGestureRecognizer(target: v, action: #selector(PreviewView.pinched(_:))))
         return v
     }
 
     func updateUIView(_ v: PreviewView, context: Context) {
         v.onTap = onTap
+        v.onPinch = onPinch
+        v.onDoubleTap = onDoubleTap
         if v.layer_.session !== session { v.layer_.session = session }
         if let c = v.layer_.connection, c.isVideoOrientationSupported { c.videoOrientation = .portrait }
     }
@@ -59,6 +91,8 @@ struct CameraPreview: UIViewRepresentable {
 /// The controls under the share bar while the camera is shared.
 struct CameraBar: View {
     @ObservedObject var streams: StreamEngine
+    @State private var big = false
+    @State private var pinchFrom = 1.0
     var flip = false      // with a button for the other camera (when the buttons' own row has none)
 
     var body: some View {
@@ -67,11 +101,23 @@ struct CameraBar: View {
                 if streams.dualCamera {
                     VideoView(track: streams.ownTrack).clipShape(RoundedRectangle(cornerRadius: 10))
                 } else {
-                    CameraPreview(session: streams.cameraSession) { streams.focus(at: $0) }
+                    CameraPreview(session: streams.cameraSession, onTap: { streams.focus(at: $0) }, onPinch: { scale, began in
+                        if began { pinchFrom = streams.zoom }
+                        streams.setZoom(pinchFrom * Double(scale))
+                    }, onDoubleTap: { streams.setZoom(1) })
                 }
             }
-            .frame(height: 200)
+            .frame(height: big ? min(460, UIScreen.main.bounds.height * 0.5) : 200)
             .background(FloatingCameraSource(track: streams.ownTrack))
+            .overlay(alignment: .topTrailing) {
+                Button(action: { big.toggle() }) {
+                    Image(systemName: big ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                        .font(.ts(14, weight: .semibold)).foregroundColor(.white).frame(width: 40, height: 40)
+                        .background(Color.black.opacity(0.5)).cornerRadius(10)
+                }
+                .buttonStyle(.plain).padding(6)
+                .accessibilityLabel(tr(big ? "Make the preview small" : "Make the preview bigger"))
+            }
             HStack(spacing: 10) {
                 if streams.torchAvailable {
                     chip(streams.torchOn ? "flashlight.on.fill" : "flashlight.off.fill", streams.torchOn ? "Light on" : "Light", on: streams.torchOn) {
@@ -114,7 +160,7 @@ struct CameraBar: View {
                     Text(String(format: "%.1f×", streams.zoom)).font(.ts(13, weight: .bold)).foregroundColor(Ts.title).frame(width: 44)
                 }
             }
-            if !streams.dualCamera { Text(tr("Tap the picture to focus there.")).font(.ts(12)).foregroundColor(Ts.muted) }
+            if !streams.dualCamera { Text(tr("Tap the picture to focus there, pinch it to zoom.")).font(.ts(12)).foregroundColor(Ts.muted) }
         }
         .padding(12)
         .tsCard()

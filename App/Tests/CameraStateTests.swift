@@ -1423,3 +1423,34 @@ final class FloatingCameraTests: XCTestCase {
         XCTAssertEqual(Set(modes), ["audio", "voip"])
     }
 }
+
+
+final class SmallWatchTests: XCTestCase {
+    func testAPictureTurnsTheScreenItsWay() {
+        XCTAssertEqual(ScreenTurn.wanted(aspect: 16.0 / 9), .landscape)
+        XCTAssertEqual(ScreenTurn.wanted(aspect: 9.0 / 19.5), .portrait)
+        XCTAssertNil(ScreenTurn.wanted(aspect: 1))
+        XCTAssertEqual(ScreenTurn.allowed, .allButUpsideDown)
+        ScreenTurn.show(aspect: 16.0 / 9)
+        XCTAssertEqual(ScreenTurn.allowed, .landscape)
+        ScreenTurn.back()
+        XCTAssertEqual(ScreenTurn.allowed, .allButUpsideDown)
+    }
+
+    func testTheSmallPictureStaysOnTheScreen() {
+        let area = CGSize(width: 390, height: 800)
+        let wide = SmallPlace.size(aspect: 16.0 / 9), tall = SmallPlace.size(aspect: 0.46)
+        XCTAssertGreaterThan(wide.width, wide.height)
+        XCTAssertGreaterThan(tall.height, tall.width)
+        for p in [CGPoint(x: -500, y: -500), CGPoint(x: 900, y: 2000), CGPoint(x: 200, y: 300)] {
+            for size in [wide, tall] {
+                let at = SmallPlace.inside(p, size, area)
+                let box = CGRect(x: at.x - size.width / 2, y: at.y - size.height / 2, width: size.width, height: size.height)
+                XCTAssertTrue(CGRect(origin: .zero, size: area).contains(box), "\(box)")
+            }
+        }
+        XCTAssertEqual(SmallPlace.inside(CGPoint(x: 200, y: 300), wide, area), CGPoint(x: 200, y: 300))
+        XCTAssertFalse(WatchHeight.pastTop(WatchHeight.least))
+        XCTAssertTrue(WatchHeight.pastTop(0))
+    }
+}

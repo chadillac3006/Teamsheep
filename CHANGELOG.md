@@ -4,6 +4,14 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test45
+- New: a stream on the full screen turns the way its picture is (wide: sideways, tall: upright), also when the phone's orientation is locked, and turns back when you leave it.
+- New: pull the handle under a stream up past the top and it becomes a small picture over the app. Drag it anywhere; a tap brings the box back.
+- New: pinch the camera's preview to zoom and tap it twice for 1×. A tap to focus shows a ring. A button makes the preview bigger.
+- Fixed: after a tap to focus, the camera stayed focused on that distance for the rest of the stream. It follows the scene again after 5 seconds, as in PocketTS.
+- Changed: up to ten pictures at once in the chat (five before).
+- Tested in CI: which way a picture turns the screen, and that the small picture stays on it. Device-only: the turning itself, and the camera.
+
 ## v0.3.0-test44
 A stream's sound, done again from the ground up:
 - Changed: the sound of a stream you watch is played by the same part of the app as the voices. Before, WebRTC opened a second audio unit of its own next to it. Two of those in one app fight over the microphone and the speaker on an iPhone, and echo cancellation didn't know about the stream's sound.

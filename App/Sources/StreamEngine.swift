@@ -458,7 +458,17 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                 d.exposurePointOfInterest = point; d.exposureMode = .autoExpose
             }
         }
+        // The scene moves on: after a few seconds the camera follows it again
+        focusRound += 1
+        let mine = focusRound
+        DispatchQueue.main.asyncAfter(deadline: .now() + StreamEngine.focusStays) { [weak self] in
+            guard let self = self, self.focusRound == mine, self.cameraOn, !self.focusLocked else { return }
+            self.setFocusLocked(false)
+        }
     }
+
+    static let focusStays = 5.0
+    private var focusRound = 0
 
     /// Keeps the focus and exposure where they are (or lets the camera follow the scene again).
     func setFocusLocked(_ on: Bool) {
@@ -467,7 +477,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                 if d.isFocusModeSupported(.locked) { d.focusMode = .locked }
                 if d.isExposureModeSupported(.locked) { d.exposureMode = .locked }
             } else {
+                let middle = CGPoint(x: 0.5, y: 0.5)
+                if d.isFocusPointOfInterestSupported { d.focusPointOfInterest = middle }
                 if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
+                if d.isExposurePointOfInterestSupported { d.exposurePointOfInterest = middle }
                 if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
             }
         }

@@ -13,10 +13,11 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Profile picture upload | done | |
 | Screen sharing and watching | done | |
 | Camera streaming (1.6) | done | |
-| Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | done | test17; pinch zoom is a slider; device-only |
+| Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | done | test17, test45 (pinch, bigger preview); device-only |
 | Stream quality, frame rate, bitrate, viewer limit | done | |
 | Stream privacy, server connection mode | extra | not in PocketTS; how TeamSpeak asks for them isn't known |
 | Screen share with phone audio (1.3) | done | test16: own audio device, simulator-tested loopback; real ReplayKit sound device-only |
+| Full screen turned the way the picture is; small picture inside the app (1.0, 1.3) | done | test45; device-only |
 | A watched stream's sound and volume | done | test44: played by the app's own engine, volume slider |
 | Resizable stream view / floating picture (1.3) | done | test31: in the app with a height handle, full screen with zoom; test26: floating picture |
 | Channel file browser (1.4) | done | |
@@ -62,7 +63,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Favourite's own name, nickname, connecting when the app opens | done | test37 |
 | Telling when a newer version is out | done | test37 |
 | A favourite's own file transfer port | done | test38 |
-| Several pictures at once, taking a photo in the chat (1.1) | done | test38; up to five at once |
+| Several pictures at once, taking a photo in the chat (1.1) | done | test38; up to ten at once |
 | Ring light (1.6) | done | test39 |
 | Both cameras at once (1.6) | done | test41; device-only |
 | Headset button as push-to-talk | done | test38; device-only |
