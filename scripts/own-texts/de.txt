@@ -90,7 +90,7 @@ Das Mikrofon konnte nicht starten (%1$@): Du kannst zuhören, aber nicht spreche
 Das Mikrofon ist immer offen (mit seiner Taste stummschalten).
 Das Mikrofon ist nur offen, solange du die Sprechtaste hältst.
 Das Mikrofon öffnet sich, wenn du sprichst. Die Sprechtaste geht auch.
-Die eigene Rauschentfernung, Echounterdrückung und Pegelregelung des Handys für das Mikrofon. Gilt ab der nächsten Verbindung.
+Die eigene Rauschentfernung, Echounterdrückung und Pegelregelung des Handys für das Mikrofon.
 Der Server entscheidet, ob du das darfst.
 Der Server hat das abgelehnt: %1$@
 Das Banner des Servers
@@ -110,3 +110,12 @@ Flüstern an
 Einen Moment…
 Auf dem Sperrbildschirm anzeigen
 Solange du verbunden bist, gibt es auf dem Sperrbildschirm und in der Dynamic Island Tasten für Mikrofon, Ton und Trennen (ab iOS 17). Auch in Kurzbefehle, im Kontrollzentrum und auf der Aktionstaste.
+Das Telefon entfernt Rauschen und Echo selbst aus dem Mikrofon, solange Stimmen wie ein Telefonanruf abgespielt werden (Wiedergabe).
+Die Bildschirmfreigabe wurde beim Installieren von Teamsheep weggelassen. Installiere es noch einmal und behalte die App-Erweiterungen.
+Öffne das Kontrollzentrum, halte die Aufnahmetaste gedrückt und wähle „Teamsheep Screen“
+Öffne zuerst Teamsheep und starte die Übertragung dort.
+Das Teilen wurde beendet.
+Teamsheep nutzt die Kamera, wenn du sie mit dem Channel teilst oder ein Foto für den Chat aufnimmst.
+Teamsheep nutzt das Mikrofon, um deine Stimme in deinen Channel zu senden.
+Teamsheep verbindet sich mit TeamSpeak-Servern in deinem eigenen Netzwerk und sendet Streams direkt an Leute im selben WLAN.
+Teamsheep sichert ein Bild in deinen Fotos, wenn du „Bild sichern“ wählst.

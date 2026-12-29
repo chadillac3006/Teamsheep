@@ -5,6 +5,7 @@ permissions:
 
 on:
   push:
+    branches-ignore: ["deep-*"]     # those are for deep.yml
   pull_request:
   workflow_dispatch:
     inputs:
@@ -32,7 +33,7 @@ jobs:
         working-directory: TSProto
         run: |
           swift test > ../protocol-test.log 2>&1 || { grep -E "error:|failed" ../protocol-test.log | head -30; exit 1; }
-          grep "KEYS took" ../protocol-test.log || true
+          grep -E "KEYS took|ADDRESS " ../protocol-test.log || true
           tail -n 30 ../protocol-test.log
 
       - name: Fetch RNNoise (checked against its SHA-256)
@@ -96,6 +97,11 @@ jobs:
           unzip -l Teamsheep.ipa | grep -E 'Teamsheep.app/Metadata.appintents/.*actionsdata'
           unzip -l Teamsheep.ipa | grep -E 'PlugIns/TeamsheepWidgets.appex/(Info.plist|TeamsheepWidgets)$'
           unzip -l Teamsheep.ipa | grep -E 'Payload/Teamsheep.app/Assets.car'
+          # The release needs these too: the build's number and tag as project.yml has them, and the source for the installers
+          TAG=$(grep -m1 'RELEASE_TAG:' project.yml | sed 's/.*: *//'); WANT=$(grep -m1 'CURRENT_PROJECT_VERSION:' project.yml | sed 's/[^0-9]//g')
+          P=Payload/Teamsheep.app/Info.plist
+          [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' $P)" = "$WANT" ] && [ "$(/usr/libexec/PlistBuddy -c 'Print :TeamsheepRelease' $P)" = "$TAG" ]
+          python3 ../scripts/make-source.py Teamsheep.ipa "$TAG" ../CHANGELOG.md "$RUNNER_TEMP/apps.json"
       - uses: actions/upload-artifact@v4
         with:
           name: Teamsheep-ipa

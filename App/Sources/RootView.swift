@@ -191,9 +191,9 @@ struct ConnectView: View {
     /// TeamSpeak's public servers: a tap joins (with the nickname typed on the Connect tab).
     private var community: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(nickname.trimmingCharacters(in: .whitespaces).isEmpty
-                 ? "Public servers run by TeamSpeak. Type a nickname above to join one."
-                 : tr("Public servers run by TeamSpeak. Tap one to join."))
+            Text(tr(nickname.trimmingCharacters(in: .whitespaces).isEmpty
+                    ? "Public servers run by TeamSpeak. Type a nickname above to join one."
+                    : "Public servers run by TeamSpeak. Tap one to join."))
                 .font(.ts(13)).foregroundColor(Ts.muted)
             ForEach(CommunityServers.list) { server in
                 Button(action: { join(server) }) {
@@ -300,6 +300,8 @@ struct ConnectView: View {
 
 
     private func connect() {
+        // The keyboard's suggestions and pasting leave a space behind
+        address = address.trimmingCharacters(in: .whitespacesAndNewlines)
         // A link pasted into the address field is read first
         if JoinLink.isLink(address), address.contains("?") || !address.lowercased().hasPrefix("ts3server://") {
             guard let l = JoinLink.parse(address) else { linkNote = "That link doesn't name a server."; return }
@@ -829,9 +831,15 @@ struct ChatPane: View {
 
 final class PickerBox {
     weak var view: RPSystemBroadcastPickerView?
-    /// Opens the system's screen-recording sheet (the picker's own button does it).
-    func open() {
-        view?.subviews.compactMap { $0 as? UIButton }.first?.sendActions(for: .touchUpInside)
+    /// Opens the system's screen-recording sheet (the picker's own button does it); false: this iOS has no such button.
+    func open() -> Bool {
+        func button(in v: UIView) -> UIButton? {
+            for s in v.subviews { if let b = (s as? UIButton) ?? button(in: s) { return b } }
+            return nil
+        }
+        guard let b = view.flatMap(button) else { return false }
+        b.sendActions(for: .touchUpInside)
+        return true
     }
 }
 
@@ -840,7 +848,7 @@ struct BroadcastPicker: UIViewRepresentable {
 
     func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
         let v = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
-        v.preferredExtension = "dev.teamsheep.app.broadcast"
+        v.preferredExtension = ScreenPart.identifier()
         v.showsMicrophoneButton = false
         box.view = v
         return v

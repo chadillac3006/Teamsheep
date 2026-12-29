@@ -8,7 +8,7 @@ import TSProto
 final class Session: ObservableObject {
     enum Phase { case idle, connecting, connected }
 
-    @Published var phase = Phase.idle { didSet { if phase != oldValue { DebugLog.shared.add("Connection: \(phase)"); updateHeadsetButton() } } }
+    @Published var phase = Phase.idle { didSet { if phase != oldValue { DebugLog.shared.add("Connection: \(phase)"); updateHeadsetButton(); stayAwake() } } }
     @Published var status = ""
     @Published var serverName = ""
     @Published var tree: [ServerModel.Node] = []
@@ -16,7 +16,7 @@ final class Session: ObservableObject {
     @Published var chat: [Chat.Entry] = []
     @Published var error: String?
 
-    private var client: TsClient?
+    private var client: TsClient? { didSet { let c = client; _outlet.change { $0.client = c } } }
     private var link: Link? // the client holds its listener weakly
     private var files: FileTransfer?
     private let model = ServerModel()
@@ -86,8 +86,9 @@ final class Session: ObservableObject {
     @Published var retryPassword = 0            // a channel whose password was refused (asked again)
     private var lastJoin = 0
     private var whisperFrom = [Int: Date]()
-    private final class WhisperState { let lock = NSLock(); var on = false; var clients = [Int](); var channels = [Int](); var lastWasWhisper = false }
-    private let whisperState = WhisperState()
+    /// Where our voice goes. The audio thread reads it, so it holds copies: the model is the main thread's.
+    private struct Outlet { var client: TsClient?; var codec = 4; var whisper = false; var clients = [Int](); var channels = [Int](); var lastWasWhisper = false }
+    @Guarded private var outlet = Outlet()
     @Published var notice: String?   // the server refused something we asked (no permission, wrong channel password...)
 
     struct PrivateTab: Identifiable, Equatable { let uid: String; let name: String; var id: String { uid } }
@@ -100,7 +101,9 @@ final class Session: ObservableObject {
     private var wasConnected = false
     /// How far the tries got that were made again without a word (for the tests).
     private(set) var earlierTries = [String]()
-    private(set) var attempt = 0
+    private(set) var attempt = 0 { didSet { heardFrom = attempt } }
+    /// The connection whose voices are heard (its own thread asks).
+    @Guarded private var heardFrom = 0
     private var retryWork: DispatchWorkItem?
     private var monitor: NWPathMonitor?
     private var lastPath: (status: NWPath.Status, interface: String?)?
@@ -153,6 +156,7 @@ final class Session: ObservableObject {
                     self.client = c
                     self.streams.send = { [weak c] cmd in c?.sendCommand(cmd) }
                     let ft = FileTransfer(host: c, portOverride: RecentServers.filePort(for: t.address))
+                    l.files = ft
                     self.files = ft
                     ServerImages.shared.use(ft, server: t.address)
                     c.connect(TsClient.Options(host: found.host, port: found.port, identity: identity, nickname: t.nickname, serverPassword: t.password))
@@ -167,11 +171,13 @@ final class Session: ObservableObject {
     private final class Link: TsClientListener {
         private weak var session: Session?
         private let id: Int
+        /// This connection's own transfers (set before it starts).
+        var files: FileTransfer?
         init(_ session: Session, _ id: Int) { self.session = session; self.id = id }
         func onConnected(clientId: Int) { session?.connected(id, clientId) }
-        func onCommand(_ cmd: Command) { session?.files?.onCommand(cmd); session?.handle(id, cmd) }
+        func onCommand(_ cmd: Command) { files?.onCommand(cmd); session?.handle(id, cmd) }
         func onVoice(_ voice: TsClient.Voice) { session?.heard(id, voice) }
-        func onDisconnected(reason: String?) { session?.files?.onDisconnected(); session?.ended(id, reason) }
+        func onDisconnected(reason: String?) { files?.onDisconnected(); session?.ended(id, reason) }
         func onLineQuality(pingMs: Int?, lossPercent: Int) {
             DispatchQueue.main.async { [weak session, id] in
                 guard let s = session, id == s.attempt, s.phase == .connected else { return }
@@ -221,6 +227,8 @@ final class Session: ObservableObject {
         talkTimer?.invalidate(); talkTimer = nil
         lastHeard.removeAll()
         inputMuted = false; pushing = false
+        voiceNote = nil; audioNote = nil
+        mutedByCall = false; streams.setPausedByCall(false)    // nobody will tell us any more when the call ends
         client = nil
         model.clear()
         chatLog.clear()
@@ -376,11 +384,27 @@ final class Session: ObservableObject {
 
     // MARK: Voice
 
+    /// While connecting there may be no sound yet that keeps the app running: iOS is asked for a little time, so leaving the
+    /// app at that moment doesn't end the try. (Connected, and while connecting again, the audio does it.)
+    private var time = UIBackgroundTaskIdentifier.invalid
+    private func stayAwake() {
+        if phase == .connecting {
+            guard time == .invalid else { return }
+            time = UIApplication.shared.beginBackgroundTask(withName: "connecting") { [weak self] in self?.letSleep() }
+        } else { DispatchQueue.main.async { [weak self] in if self?.phase != .connecting { self?.letSleep() } } }
+    }
+    private func letSleep() {
+        guard time != .invalid else { return }
+        UIApplication.shared.endBackgroundTask(time)
+        time = .invalid
+    }
+
     private var mutedByCall = false
+    private var audioNote: String?      // what the note says about the audio, to take back once it works
 
     private func startVoice() {
         voice.onInterruption = { [weak self] began in
-            guard let self = self, self.phase == .connected else { return }
+            guard let self = self, self.phase != .idle else { return }
             if self.settings.pauseStreamsInCalls || !began {
                 self.streams.setPausedByCall(began)
                 self.streams.setSharePaused(began, .call)
@@ -393,41 +417,43 @@ final class Session: ObservableObject {
                 self.setInputMuted(false)
             }
         }
+        voice.onTrouble = { [weak self] trouble in
+            guard let self = self, self.phase != .idle else { return }
+            if let shown = self.audioNote, self.voiceNote == shown { self.voiceNote = nil }
+            switch trouble {
+            case .microphone(let why)?: self.audioNote = "The microphone couldn't start (\(why)): you can listen but not talk."
+            case .audio(let why)?: self.audioNote = "Audio couldn't start: \(why)"
+            case nil: self.audioNote = nil
+            }
+            if let note = self.audioNote { self.voiceNote = note }
+        }
         applyVoiceSettings()
         updateTransmitting()
         voice.onFrame = { [weak self] packet in
-            guard let self = self, let c = self.client else { return }
-            let w = self.whisperState
-            w.lock.lock(); let on = w.on, targets = w.clients, rooms = w.channels; w.lastWasWhisper = on; w.lock.unlock()
-            if on { c.sendWhisper(codec: self.sendCodec, opus: packet, channels: rooms, clients: targets) }
-            else { c.sendVoice(codec: self.sendCodec, opus: packet) }
+            guard let self = self else { return }
+            let to = self.outlet
+            guard let c = to.client else { return }
+            if to.whisper != to.lastWasWhisper { self._outlet.change { $0.lastWasWhisper = to.whisper } }
+            if to.whisper { c.sendWhisper(codec: to.codec, opus: packet, channels: to.channels, clients: to.clients) }
+            else { c.sendVoice(codec: to.codec, opus: packet) }
         }
         voice.onStopped = { [weak self] in
-            guard let self = self, let c = self.client else { return }
-            let w = self.whisperState
-            w.lock.lock(); let was = w.lastWasWhisper, targets = w.clients, rooms = w.channels; w.lastWasWhisper = false; w.lock.unlock()
-            if was { c.sendWhisper(codec: self.sendCodec, opus: [], channels: rooms, clients: targets) }
-            else { c.sendVoiceStop(codec: self.sendCodec) }
+            guard let self = self else { return }
+            let to = self.outlet
+            guard let c = to.client else { return }
+            self._outlet.change { $0.lastWasWhisper = false }
+            if to.lastWasWhisper { c.sendWhisper(codec: to.codec, opus: [], channels: to.channels, clients: to.clients) }
+            else { c.sendVoiceStop(codec: to.codec) }
         }
         voice.requestPermission { [weak self] ok in
             Notices.shared.ask()      // after the microphone's question, not on top of it
             guard let self = self, self.phase == .connected else { return }
             if !ok { self.voiceNote = "Microphone access is off: you can listen but not talk. Turn it on in Settings → Teamsheep." }
-            do { try self.voice.start(capture: ok) } catch {
-                if ok {
-                    // The microphone itself is the problem: still listen
-                    self.voiceNote = "The microphone couldn't start (\(error)): you can listen but not talk."
-                    do { try self.voice.start(capture: false) } catch { self.voiceNote = "Audio couldn't start: \(error)" }
-                } else {
-                    self.voiceNote = "Audio couldn't start: \(error)"
-                }
-            }
+            self.voice.start(capture: ok)
         }
+        talkTimer?.invalidate()
         talkTimer = Timer.scheduledTimer(withTimeInterval: 0.25, repeats: true) { [weak self] _ in self?.clearStaleTalking() }
     }
-
-    /// The codec of the channel we are in (4 voice, 5 music).
-    private var sendCodec: Int { model.ownChannel?.codec ?? 4 }
 
     private func updateTransmitting() {
         voice.setGate(allowed: !inputMuted && !deafened, held: pushing || whispering)
@@ -475,7 +501,8 @@ final class Session: ObservableObject {
     }
 
     private func syncWhisper() {
-        whisperState.lock.lock(); whisperState.on = whispering; whisperState.clients = whisperList; whisperState.channels = whisperChannels; whisperState.lock.unlock()
+        let on = whispering, clients = whisperList, channels = whisperChannels
+        _outlet.change { $0.whisper = on; $0.clients = clients; $0.channels = channels }
     }
 
     // MARK: Admin (the server decides who may)
@@ -611,7 +638,8 @@ final class Session: ObservableObject {
         voice.configure(activation: settings.activation, threshold: settings.threshold, tailMs: settings.tailMs, micGain: settings.micVolume)
         voice.voiceVolume = settings.voiceGain
         voice.aiNoiseRemoval = settings.aiNoiseRemoval
-        voice.changePlayback(mode: settings.playbackMode, headphones: settings.useHeadphones, noise: settings.noiseRemoval)
+        // iOS gives the headset's button only to an app that has the audio to itself
+        voice.change(to: .init(mode: settings.playAs, headphones: settings.useHeadphones, noiseRemoval: settings.noiseRemoval, mixing: !headset.isOn))
         streams.keepAwakeAlways = settings.keepScreenOn && phase == .connected
     }
 
@@ -836,7 +864,7 @@ final class Session: ObservableObject {
     }
 
     fileprivate func heard(_ id: Int, _ v: TsClient.Voice) {
-        if id != attempt { return }
+        if id != heardFrom { return }
         voice.play(clientId: v.clientId, packetId: v.packetId, opus: v.data)
         DispatchQueue.main.async {
             if id != self.attempt { return }
@@ -892,7 +920,7 @@ final class Session: ObservableObject {
             self.client = nil
             self.streams.stopShare()
             self.streams.stopWatching()
-            self.voice.stop()
+            self.voice.hold()
             self.talkTimer?.invalidate(); self.talkTimer = nil
             self.lastHeard.removeAll()
             self.model.clear()   // people come back with new ids; the chat stays
@@ -904,6 +932,9 @@ final class Session: ObservableObject {
             self.scheduleRetry(seconds)
         }
     }
+
+    /// Whether the phone's audio is on (for the tests).
+    var audioOn: Bool { voice.running }
 
     /// Cuts the connection as if the network had failed (for the tests).
     func debugDropConnection() { client?.networkGone("test: network lost") }
@@ -962,6 +993,8 @@ final class Session: ObservableObject {
 
     private func refresh() {
         for c in model.clients.values { if let v = volumes[c.uid] { voice.setVolume(clientId: c.id, volume: v) } }
+        let codec = model.ownChannel?.codec ?? 4     // of the channel we are in: 4 voice, 5 music
+        if codec != outlet.codec { _outlet.change { $0.codec = codec } }
         tree = model.tree()
         serverName = model.serverName
         ownChannelId = model.ownClient?.channel ?? 0

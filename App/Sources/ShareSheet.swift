@@ -73,7 +73,7 @@ struct ShareSheet: View {
                             heading("Viewer limit")
                             Spacer()
                             stepButton("minus") { options.viewerLimit = max(0, options.viewerLimit - 1) }
-                            Text(options.viewerLimit == 0 ? "None" : "\(options.viewerLimit)").font(.ts(16, weight: .bold)).foregroundColor(Ts.title).frame(minWidth: 50)
+                            Text(options.viewerLimit == 0 ? tr("None") : "\(options.viewerLimit)").font(.ts(16, weight: .bold)).foregroundColor(Ts.title).frame(minWidth: 50)
                             stepButton("plus") { options.viewerLimit = min(99, options.viewerLimit + 1) }
                         }
                         if what == .screen {
@@ -99,9 +99,9 @@ struct ShareSheet: View {
                                 }
                             }
                             .buttonStyle(.plain)
-                            Text(options.cameraSound
+                            Text(tr(options.cameraSound
                                  ? "Viewers hear your microphone with the picture. It goes quiet while your microphone is muted and while you talk in the channel, so you're not heard twice."
-                                 : "No sound with the picture: talk in the channel as usual.")
+                                 : "No sound with the picture: talk in the channel as usual."))
                                 .font(.ts(13)).foregroundColor(Ts.muted)
                         }
                         heading("Privacy")

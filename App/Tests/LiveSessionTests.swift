@@ -25,8 +25,11 @@ final class LiveSessionTests: XCTestCase {
         print("LIVE connected: channels=\(count(s.tree)) ownId>0=\(s.ownId > 0) nameKnown=\(!s.serverName.isEmpty)")
 
         // The network fails: the app must notice, say so, and come back by itself
+        let sounding = s.audioOn
         s.debugDropConnection()
         XCTAssertTrue(waitUntil(20) { s.reconnecting > 0 }, "the drop wasn't noticed")
+        XCTAssertEqual(s.audioOn, sounding, "the audio must stay on, or iOS puts the app to sleep before it is back")
+        print("LIVE audio on while reconnecting: \(s.audioOn)")
         XCTAssertTrue(waitUntil(120) { s.phase == .connected && s.reconnecting == 0 }, "never reconnected; reconnecting=\(s.reconnecting) old=\(s.waitingForOld)")
         XCTAssertTrue(waitUntil(15) { !s.tree.isEmpty }, "no channels after reconnecting")
         print("LIVE reconnected: channels=\(count(s.tree))")

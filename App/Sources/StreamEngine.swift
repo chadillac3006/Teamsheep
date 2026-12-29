@@ -4,7 +4,7 @@ import TSProto
 import WebRTC
 import AVFoundation
 
-/// Watching someone's screen or camera share (TeamSpeak 6 streams over WebRTC). Sharing our own comes later.
+/// Watching someone's screen or camera share and sharing our own (TeamSpeak 6 streams over WebRTC).
 /// All state changes happen on the main queue; WebRTC's callbacks are moved there.
 final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate {
     @Published var watching = 0 { didSet { keepAwake() } }           // client id being watched (0 = none)
@@ -31,7 +31,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         let audio = RTCAudioSession.sharedInstance()
         audio.useManualAudio = true
         audio.isAudioEnabled = false
-        return RTCPeerConnectionFactory(encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory())
+        return RTCPeerConnectionFactory(encoderFactory: ShareEncoders(), decoderFactory: RTCDefaultVideoDecoderFactory())
     }()
 
     /// Watching: its own factory, whose sound card is the app's own audio engine.
@@ -47,7 +47,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     static let audioDevice = AppAudioDevice()
     static let shareFactory: RTCPeerConnectionFactory = {
         _ = factory   // SSL and the audio session settings first
-        return RTCPeerConnectionFactory(encoderFactory: RTCDefaultVideoEncoderFactory(), decoderFactory: RTCDefaultVideoDecoderFactory(),
+        return RTCPeerConnectionFactory(encoderFactory: ShareEncoders(), decoderFactory: RTCDefaultVideoDecoderFactory(),
                                         audioDevice: audioDevice)
     }()
 
@@ -94,6 +94,9 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         var answered = false
         var offerSent = false
         var toldPaused = false    // what our last offer said
+        var taken = -1, made = -1   // pictures that went into the encoder and came out of it, at the last look
+        var stuck = 0               // looks in a row at which none had come out
+        var software = false        // the phone's encoder gave nothing: this viewer gets a stream made without it
         var original = [String: String]()
         init(id: Int, pc: RTCPeerConnection) { self.id = id; self.pc = pc }
     }
@@ -110,6 +113,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     private var shareCapturer: RTCVideoCapturer?
     private var shareTrack: RTCVideoTrack?
     private let receiver = FrameReceiver()
+    private var feed: ScreenFeed?
     private var shareName = "Screen"
     private var shareKind: Streams.Kind = .screen
     private var cameraCapturer: RTCCameraVideoCapturer?
@@ -231,13 +235,12 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         shareKind = .screen
         cameraOn = false
         sourceShortSide = 0
-        framesShared = 0
         let withSound = sound ?? (options.shareAudio && listen)
         shareFactory = withSound ? StreamEngine.shareFactory : StreamEngine.factory
         let source = shareFactory.videoSource(forScreenCast: true)
-        let capturer = RTCVideoCapturer(delegate: source)
+        let feed = ScreenFeed(source)
+        self.feed = feed
         shareSource = source
-        shareCapturer = capturer
         shareTrack = shareFactory.videoTrack(with: source, trackId: "share")
         if withSound {
             makeShareSound()
@@ -245,35 +248,101 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         }
         if listen {
             receiver.onConnected = { [weak self] in DispatchQueue.main.async { self?.shareNote = "Starting…" } }
-            receiver.onFrame = { [weak self] buffer in self?.shareFrame(buffer) }
+            receiver.onFrame = { [weak self] picture in
+                if feed.show(picture) { DispatchQueue.main.async { self?.firstPicture(feed) } }
+            }
             receiver.onEnded = { [weak self] in DispatchQueue.main.async { self?.stopShare(note: "Sharing stopped") } }
             do { try receiver.start() } catch {
+                endShare()
                 shareNote = "The share couldn't start."
-            DebugLog.shared.add("Couldn't get ready to share: \(error)")
+                DebugLog.shared.add("Couldn't get ready to share: \(error)")
                 return
             }
         }
         sharing = true
+        startClock()
         shareLive = false
         announced = false
         shareNote = listen ? "Now choose “Teamsheep Screen” and tap Start Broadcast" : nil
     }
 
-    /// One picture of the screen (NV12 or BGRA): into the stream; the first one announces the stream to the server.
-    func shareFrame(_ buffer: CVPixelBuffer) {
-        guard let source = shareSource, let capturer = shareCapturer else { return }
-        let frame = RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: buffer), rotation: ._0,
-                                  timeStampNs: Int64(CACurrentMediaTime() * 1_000_000_000))
-        source.capturer(capturer, didCapture: frame)
-        framesShared += 1
-        if sourceShortSide == 0 { sourceShortSide = min(CVPixelBufferGetWidth(buffer), CVPixelBufferGetHeight(buffer)) }
-        if !announced {
-            announced = true
-            DispatchQueue.main.async { self.announceShare() }
+    /// One picture of the screen into the stream (the tests' way in; else the broadcast's pictures go straight to the feed).
+    func shareFrame(_ picture: CVPixelBuffer) {
+        guard let feed = feed, feed.show(picture) else { return }
+        DispatchQueue.main.async { self.firstPicture(feed) }
+    }
+
+    /// The stream is announced to the server once there is something to see.
+    private func firstPicture(_ of: ScreenFeed) {
+        guard feed === of, !announced else { return }
+        announced = true
+        sourceShortSide = of.shortSide
+        announceShare()
+    }
+
+    /// How often the last picture was sent again because the screen stood still (for the tests).
+    var picturesSentAgain: Int { feed?.sentAgain ?? 0 }
+
+    // MARK: Looking after our share
+
+    private var clock: Timer?
+    private var ticks = 0
+
+    private func startClock() {
+        clock?.invalidate()
+        ticks = 0
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.tick() }
+        RunLoop.main.add(t, forMode: .common)
+        clock = t
+    }
+
+    private func tick() {
+        guard shareLive, !sharePaused else { return }
+        feed?.again(after: 0.9)
+        ticks += 1
+        if ticks % 3 == 0 { viewers.values.forEach(look) }
+    }
+
+    /// The phone's H.264 encoder can stop giving anything (iOS may take it away while another app is in front): pictures go
+    /// in and none come out. Then this viewer's stream goes on as VP8, which the app encodes itself.
+    private func look(at v: Viewer) {
+        guard v.answered, !v.software, v.pc.connectionState == .connected else { v.stuck = 0; return }
+        v.pc.statistics { [weak self] report in
+            var taken = 0, made = 0
+            for s in report.statistics.values where (s.values["kind"] as? String) == "video" {
+                if s.type == "media-source" { taken += (s.values["frames"] as? NSNumber)?.intValue ?? 0 }
+                if s.type == "outbound-rtp" { made += (s.values["framesEncoded"] as? NSNumber)?.intValue ?? 0 }
+            }
+            DispatchQueue.main.async {
+                guard let self = self, self.viewers[v.id] === v, !self.sharePaused else { return }
+                v.stuck = v.taken >= 0 && taken > v.taken + 1 && made <= v.made ? v.stuck + 1 : 0
+                v.taken = taken; v.made = made
+                if v.stuck >= 2, v.answered, !v.software { self.goOnInSoftware(v) }
+            }
         }
     }
 
-    private(set) var framesShared = 0
+    private var softwareFrom = false    // this share's later viewers get the software stream from the start
+
+    private func goOnInSoftware(_ v: Viewer) {
+        DebugLog.shared.add("The phone's video encoder gives nothing: the share goes on as VP8")
+        v.software = true
+        softwareFrom = true
+        for t in v.pc.transceivers where t.mediaType == .video { try? t.setCodecPreferences(codecs(software: true)) }
+        offerAgain(v)
+    }
+
+    /// The codecs we offer, the one we want first: H.264 (what the TeamSpeak app prefers), or VP8 when the phone's encoder
+    /// doesn't work.
+    private func codecs(software: Bool) -> [RTCRtpCodecCapability] {
+        let order = software ? ["vp8", "h264", "vp9", "av1"] : ["h264", "vp8", "vp9", "av1"]
+        let caps = shareFactory.rtpSenderCapabilities(forKind: kRTCMediaStreamTrackKindVideo).codecs
+        return caps.enumerated().sorted { a, b in
+            let x = order.firstIndex(of: a.element.name.lowercased()) ?? order.count
+            let y = order.firstIndex(of: b.element.name.lowercased()) ?? order.count
+            return x != y ? x < y : a.offset < b.offset
+        }.map { $0.element }
+    }
 
     // MARK: Sharing the camera
 
@@ -328,6 +397,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         announced = false
         cameraOn = true
         cameraFront = front
+        startClock()
         shareNote = "Starting…"
         watchCamera(cap.captureSession)
         beginCapture(front: front)
@@ -371,6 +441,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         cameraOn = true
         cameraFront = false
         dualCamera = true
+        startClock()
         shareNote = "Starting…"
         cameras.onPicture = { picture in
             source.capturer(capturer, didCapture: RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: picture), rotation: ._0,
@@ -388,7 +459,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     private func beginCapture(front: Bool, lens: AVCaptureDevice.DeviceType? = nil) {
         guard let cap = cameraCapturer else { return }
         let position: AVCaptureDevice.Position = front ? .front : .back
-        let devices = RTCCameraVideoCapturer.captureDevices()
+        let devices = CameraControls.cameras()
         let found = lens.flatMap { t in devices.first(where: { $0.position == position && $0.deviceType == t }) }
             ?? devices.first(where: { $0.position == position && $0.deviceType == .builtInWideAngleCamera })
             ?? devices.first(where: { $0.position == position })
@@ -403,22 +474,15 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         zoomMax = CameraControls.maxZoom(device.maxAvailableVideoZoomFactor)
         lenses = CameraControls.lenses(in: devices.filter { $0.position == position }.map { $0.deviceType })
         lensIndex = lenses.firstIndex { $0.type == device.deviceType } ?? 0
-        // the format closest to the chosen quality (Source: the largest)
-        let target = options.height == 0 ? 4320 : options.height
         let formats = RTCCameraVideoCapturer.supportedFormats(for: device)
-        let best = formats.min { a, b in
-            let da = CMVideoFormatDescriptionGetDimensions(a.formatDescription)
-            let db = CMVideoFormatDescriptionGetDimensions(b.formatDescription)
-            return abs(Int(da.height) - target) < abs(Int(db.height) - target)
-        }
-        guard let format = best else { stopShare(note: "The share couldn't start."); return }
+        let wanted = options
+        guard let format = formats.min(by: { CameraControls.Form($0).cost(wanted) < CameraControls.Form($1).cost(wanted) }) else { stopShare(note: "The share couldn't start."); return }
         let maxFps = Int(format.videoSupportedFrameRateRanges.map { $0.maxFrameRate }.max() ?? 30)
         let fps = max(1, min(options.fps, maxFps))
         cap.startCapture(with: device, format: format, fps: fps) { [weak self] error in
             DispatchQueue.main.async {
                 guard let self = self else { return }
                 if let error = error { DebugLog.shared.add("Camera failed: \((error as NSError).code)"); self.stopShare(note: "The share couldn't start."); return }
-                self.framesShared += 1
                 if !self.announced { self.announced = true; self.announceShare() }
             }
         }
@@ -551,6 +615,9 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         dual?.stop()
         dual = nil
         dualCamera = false
+        feed = nil
+        clock?.invalidate(); clock = nil
+        softwareFrom = false
         cameraDevice = nil
         cameraTurn = nil
         turnLocked = false
@@ -584,15 +651,8 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         videoInit.direction = sharePaused ? .inactive : .sendOnly
         videoInit.streamIds = ["share"]
         guard let video = pc.addTransceiver(with: track, init: videoInit) else { dropViewer(clid); return }
-        // H.264 first (what the TeamSpeak app prefers)
-        let order = ["h264", "vp8", "vp9", "av1"]
-        let caps = shareFactory.rtpSenderCapabilities(forKind: kRTCMediaStreamTrackKindVideo).codecs
-        let sorted = caps.enumerated().sorted { a, b in
-            let x = order.firstIndex(of: a.element.name.lowercased()) ?? order.count
-            let y = order.firstIndex(of: b.element.name.lowercased()) ?? order.count
-            return x != y ? x < y : a.offset < b.offset
-        }.map { $0.element }
-        try? video.setCodecPreferences(sorted)
+        v.software = softwareFrom
+        try? video.setCodecPreferences(codecs(software: softwareFrom))
         // The sound line: the TeamSpeak app never answers an offer with video only. Ours sends nothing.
         let audioInit = RTCRtpTransceiverInit()
         audioInit.direction = sharePaused ? .inactive : .sendOnly
@@ -651,11 +711,16 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     /// A new offer to a viewer with every line `inactive` (paused) or `sendonly` (going on). One who hasn't answered the
     /// last offer yet is told once they have.
     private func tellPause(_ v: Viewer) {
-        guard let id = shareId, v.answered, v.toldPaused != sharePaused else { return }
-        let paused = sharePaused
-        v.toldPaused = paused
+        guard v.answered, v.toldPaused != sharePaused else { return }
+        v.toldPaused = sharePaused
+        for t in v.pc.transceivers { t.setDirection(sharePaused ? .inactive : .sendOnly, error: nil) }
+        offerAgain(v)
+    }
+
+    /// Another offer on a viewer's running connection, with what has changed.
+    private func offerAgain(_ v: Viewer) {
+        guard let id = shareId else { return }
         v.answered = false
-        for t in v.pc.transceivers { t.setDirection(paused ? .inactive : .sendOnly, error: nil) }
         v.pc.offer(for: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)) { [weak self] sdp, error in
             DispatchQueue.main.async {
                 guard let self = self, self.viewers[v.id] === v else { return }

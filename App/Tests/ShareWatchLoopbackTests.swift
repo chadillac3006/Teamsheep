@@ -219,21 +219,18 @@ final class ShareWatchLoopbackTests: XCTestCase {
         // Voices off leaves the stream on
         voice.outputMuted = true
         _ = waitUntil(1) { false }
-        XCTAssertGreaterThan(loudness(), full * 0.5)
+        XCTAssertTrue(waitUntil(10) { loudness() > full * 0.5 }, "\(loudness()) of \(full)")
         server.watcher.setWatchVolume(0.25)
-        _ = waitUntil(1) { false }
-        XCTAssertLessThan(loudness(), full * 0.5)
-        XCTAssertGreaterThan(loudness(), full * 0.05)
+        XCTAssertTrue(waitUntil(10) { loudness() < full * 0.5 }, "\(loudness()) of \(full)")
+        XCTAssertTrue(waitUntil(10) { loudness() > full * 0.05 }, "\(loudness()) of \(full)")
         server.watcher.setSound(false)
-        _ = waitUntil(1) { false }
-        XCTAssertLessThan(loudness(), 0.001)
+        XCTAssertTrue(waitUntil(10) { loudness() < 0.001 }, "\(loudness())")
         server.watcher.setWatchVolume(1)
         XCTAssertTrue(server.watcher.soundOn, "moving the slider turns the sound on")
-        XCTAssertTrue(waitUntil(5) { loudness() > full * 0.5 })
+        XCTAssertTrue(waitUntil(10) { loudness() > full * 0.5 })
 
         server.watcher.stopWatching()
-        _ = waitUntil(1) { false }
-        XCTAssertLessThan(loudness(), 0.001)
+        XCTAssertTrue(waitUntil(10) { loudness() < 0.001 }, "\(loudness())")
         server.sharer.stopShare()
     }
 

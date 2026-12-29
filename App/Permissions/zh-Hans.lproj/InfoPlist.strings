@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "当你选择与频道共享摄像头或为聊天拍照时，Teamsheep 会使用摄像头。";
+"NSMicrophoneUsageDescription" = "Teamsheep 使用麦克风将你的声音发送到你所在的频道。";
+"NSLocalNetworkUsageDescription" = "Teamsheep 会连接你自己网络中的 TeamSpeak 服务器，并将直播直接发送给同一 Wi-Fi 上的人。";
+"NSPhotoLibraryAddUsageDescription" = "当你选择“存储图像”时，Teamsheep 会将图片保存到你的照片中。";

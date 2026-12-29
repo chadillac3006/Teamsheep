@@ -90,7 +90,7 @@ Le micro n’a pas pu démarrer (%1$@) : vous pouvez écouter mais pas parler.
 Le micro est toujours ouvert (coupez-le avec son bouton).
 Le micro ne s’ouvre que pendant que vous maintenez le bouton pour parler.
 Le micro s’ouvre quand vous parlez. Le bouton pour parler marche aussi.
-La suppression de bruit, l’annulation d’écho et le réglage du gain du téléphone pour le micro. Prend effet à la prochaine connexion.
+La suppression de bruit, l’annulation d’écho et le réglage du gain du téléphone pour le micro.
 C’est le serveur qui décide si vous le pouvez.
 Le serveur a refusé : %1$@
 La bannière du serveur
@@ -110,3 +110,12 @@ Chuchotement activé
 Un instant…
 Afficher sur l’écran verrouillé
 Tant que vous êtes connecté, des boutons pour le micro, le son et la déconnexion sont sur l’écran verrouillé et dans la Dynamic Island (iOS 17 et versions ultérieures). Ils existent aussi dans Raccourcis, dans le centre de contrôle et pour le bouton Action.
+Le téléphone supprime lui-même le bruit et l'écho du micro tant que les voix sont lues comme un appel (Lecture).
+Le partage d'écran a été laissé de côté à l'installation de Teamsheep. Réinstallez-la en gardant les extensions de l'app.
+Ouvrez le Centre de contrôle, maintenez le bouton d'enregistrement et choisissez « Teamsheep Screen »
+Ouvrez d'abord Teamsheep et lancez-y le direct.
+Le partage est terminé.
+Teamsheep utilise l'appareil photo quand vous choisissez de le partager avec le canal ou de prendre une photo pour le chat.
+Teamsheep utilise le micro pour envoyer votre voix au canal où vous êtes.
+Teamsheep se connecte aux serveurs TeamSpeak de votre propre réseau et envoie les streams directement aux personnes sur le même Wi-Fi.
+Teamsheep enregistre une image dans vos photos quand vous choisissez Enregistrer l'image.

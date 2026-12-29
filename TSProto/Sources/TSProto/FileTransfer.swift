@@ -58,6 +58,8 @@ public final class FileTransfer {
         self.http = http
     }
 
+    deinit { (http as? S3UrlSession)?.finish() }
+
     /// Whether this server keeps its files in S3 storage (it said so when we connected).
     public var s3: Bool { lock.lock(); defer { lock.unlock() }; return _s3 }
     private var ownUid: String { lock.lock(); defer { lock.unlock() }; return _ownUid }

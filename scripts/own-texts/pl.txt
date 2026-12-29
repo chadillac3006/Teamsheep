@@ -90,7 +90,7 @@ Nie udało się uruchomić mikrofonu (%1$@): możesz słuchać, ale nie mówić.
 Mikrofon jest zawsze otwarty (wycisz go przyciskiem).
 Mikrofon jest otwarty tylko wtedy, gdy trzymasz przycisk mówienia.
 Mikrofon otwiera się, gdy mówisz. Przycisk mówienia też działa.
-Wbudowane w telefon usuwanie szumów, tłumienie echa i regulacja wzmocnienia mikrofonu. Działa od następnego połączenia.
+Wbudowane w telefon usuwanie szumów, tłumienie echa i regulacja wzmocnienia mikrofonu.
 O tym, czy możesz, decyduje serwer.
 Serwer odmówił: %1$@
 Baner serwera
@@ -110,3 +110,12 @@ Szept włączony
 Chwileczkę…
 Pokazuj na ekranie blokady
 Gdy masz połączenie, przyciski mikrofonu, dźwięku i rozłączania są na ekranie blokady i w Dynamic Island (iOS 17 i nowsze). Są też w Skrótach, w centrum sterowania i dla przycisku czynności.
+Telefon sam usuwa szum i echo z mikrofonu, dopóki głosy są odtwarzane jak rozmowa telefoniczna (Odtwarzanie).
+Udostępnianie ekranu zostało pominięte przy instalacji Teamsheep. Zainstaluj ponownie i zachowaj rozszerzenia aplikacji.
+Otwórz Centrum sterowania, przytrzymaj przycisk nagrywania i wybierz „Teamsheep Screen”
+Najpierw otwórz Teamsheep i tam rozpocznij transmisję.
+Udostępnianie zostało zakończone.
+Teamsheep używa aparatu, gdy udostępniasz go na kanale lub robisz zdjęcie do czatu.
+Teamsheep używa mikrofonu, aby wysyłać Twój głos na kanał, na którym jesteś.
+Teamsheep łączy się z serwerami TeamSpeak w Twojej sieci i wysyła transmisje bezpośrednio do osób w tej samej sieci Wi-Fi.
+Teamsheep zapisuje obraz w Twoich zdjęciach, gdy wybierzesz Zachowaj obraz.

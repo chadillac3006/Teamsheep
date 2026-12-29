@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Teamsheep usa la cámara cuando decides compartirla con el canal o hacer una foto para el chat.";
+"NSMicrophoneUsageDescription" = "Teamsheep usa el micrófono para enviar tu voz al canal en el que estás.";
+"NSLocalNetworkUsageDescription" = "Teamsheep se conecta a servidores de TeamSpeak de tu propia red y envía las transmisiones directamente a quienes están en la misma Wi-Fi.";
+"NSPhotoLibraryAddUsageDescription" = "Teamsheep guarda una imagen en tus fotos cuando eliges Guardar imagen.";
