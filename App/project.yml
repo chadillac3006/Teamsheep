@@ -4,6 +4,11 @@ options:
   deploymentTarget:
     iOS: "15.0"
   createIntermediateGroups: true
+# The version of the app and its screen-share extension (they must be the same)
+settings:
+  base:
+    MARKETING_VERSION: "0.3.0"
+    CURRENT_PROJECT_VERSION: "32"
 packages:
   TSProto:
     path: ../TSProto
@@ -31,6 +36,8 @@ targets:
       path: Sources/Info.plist
       properties:
         CFBundleDisplayName: Teamsheep
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         UILaunchScreen: {}
         UIRequiredDeviceCapabilities: [arm64]
         UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait, UIInterfaceOrientationLandscapeLeft, UIInterfaceOrientationLandscapeRight]
@@ -46,8 +53,6 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app
         SWIFT_OBJC_BRIDGING_HEADER: Sources/Teamsheep-Bridging-Header.h
         HEADER_SEARCH_PATHS: "$(SRCROOT)/Native/compat $(SRCROOT)/Native/rnnoise/src $(SRCROOT)/Native/rnnoise/include"
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "31"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO
@@ -63,6 +68,8 @@ targets:
       path: Broadcast/Info.plist
       properties:
         CFBundleDisplayName: Teamsheep Screen
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         NSExtension:
           NSExtensionPointIdentifier: com.apple.broadcast-services-upload
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).SampleHandler
@@ -70,8 +77,6 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app.broadcast
-        MARKETING_VERSION: "0.3.0"
-        CURRENT_PROJECT_VERSION: "1"
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1,2"
         GENERATE_INFOPLIST_FILE: NO

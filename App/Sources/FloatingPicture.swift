@@ -7,7 +7,7 @@ import WebRTC
 /// The floating picture (Picture in Picture) of a stream being watched: the stream's pictures go to a display layer
 /// that iOS can lift into a small window above other apps, so the stream goes on while you use something else.
 /// The stream's sound already plays in the background (the app has the audio background mode).
-final class FloatingPicture: NSObject, RTCVideoRenderer, AVPictureInPictureSampleBufferPlaybackDelegate, AVPictureInPictureControllerDelegate {
+final class FloatingPicture: NSObject, ObservableObject, RTCVideoRenderer, AVPictureInPictureSampleBufferPlaybackDelegate, AVPictureInPictureControllerDelegate {
     let layer = AVSampleBufferDisplayLayer()
     private var controller: AVPictureInPictureController?
     private let lock = NSLock()

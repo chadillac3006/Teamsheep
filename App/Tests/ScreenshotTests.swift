@@ -62,7 +62,15 @@ final class ScreenshotTests: XCTestCase {
 
         let w = StreamEngine()
         w.status = "Waiting for the picture…"
-        try shot("6-watching", AnyView(WatchView(streams: w)))
+        try shot("6-watching", AnyView(WatchView(streams: w).environmentObject(s)))
+        s.streams.sharing = false
+        s.voiceNote = nil
+        s.streams.shareNote = nil
+        s.streams.watching = 7
+        s.streams.status = "Waiting for the picture…"
+        try shot("3-stream", AnyView(RootView().environmentObject(s)))
+        s.streams.watching = 0
+        s.streams.status = ""
         s.streams.sharing = false
         s.inputMuted = false
         s.voiceNote = nil

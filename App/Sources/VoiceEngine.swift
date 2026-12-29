@@ -1,6 +1,7 @@
 import AVFoundation
 import Foundation
 import TSProto
+import UIKit
 
 /// The microphone and speaker side of a call: our voice out as Opus frames, other people's voices in.
 final class VoiceEngine {
@@ -145,6 +146,7 @@ final class VoiceEngine {
         try engine.start()
         running = true
         watchAudioChanges()
+        updateScreenAtEar()
     }
 
     /// Without headphones: the loudspeaker (media, call) or the earpiece (at your ear), whatever is connected.
@@ -158,6 +160,21 @@ final class VoiceEngine {
         try? session.overrideOutputAudioPort(playbackMode == .ear ? .none : .speaker)
     }
 
+    /// The screen goes off at the ear only while the earpiece plays, so a cheek can't press anything.
+    static func screenOffAtEar(running: Bool, mode: PlaybackMode, outputs: [AVAudioSession.Port]) -> Bool {
+        running && mode == .ear && outputs.contains(.builtInReceiver)
+    }
+
+    /// Always decided on the main thread from how things are then: the sound stops and the route changes on others.
+    private func updateScreenAtEar() {
+        DispatchQueue.main.async { [weak self] in
+            let on = self.map { e in
+                Self.screenOffAtEar(running: e.running, mode: e.playbackMode, outputs: AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType })
+            } ?? false
+            if UIDevice.current.isProximityMonitoringEnabled != on { UIDevice.current.isProximityMonitoringEnabled = on }
+        }
+    }
+
     /// A new mode takes effect at once while a call is on.
     func changePlayback(mode: PlaybackMode, headphones: Bool, noise: Bool) {
         let changed = mode != playbackMode || headphones != useHeadphones || noise != noiseRemoval
@@ -167,6 +184,7 @@ final class VoiceEngine {
         let session = AVAudioSession.sharedInstance()
         try? session.setCategory(setup.0, mode: setup.1, options: setup.2)
         applyOutputPort()
+        updateScreenAtEar()
     }
 
     // MARK: Phone calls, headphones, Siri
@@ -189,6 +207,9 @@ final class VoiceEngine {
             guard let self = self, self.running else { return }
             DebugLog.shared.add("Audio route or engine changed: \(AVAudioSession.sharedInstance().currentRoute.outputs.map { $0.portType.rawValue })")
             self.recover()
+        })
+        observers.append(nc.addObserver(forName: AVAudioSession.routeChangeNotification, object: nil, queue: .main) { [weak self] _ in
+            self?.updateScreenAtEar()
         })
         observers.append(nc.addObserver(forName: AVAudioSession.mediaServicesWereResetNotification, object: nil, queue: .main) { [weak self] _ in
             guard let self = self, self.running else { return }
@@ -270,6 +291,7 @@ final class VoiceEngine {
         speakers.removeAll()
         engine.stop()
         running = false
+        updateScreenAtEar()
         pending.removeAll(); cleaned = 0
         wasTransmitting = false
         try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)

@@ -10,6 +10,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     @Published var watching = 0 { didSet { keepAwake() } }           // client id being watched (0 = none)
     @Published var status = "" { didSet { if !status.isEmpty, status != oldValue { DebugLog.shared.add("Stream: \(status)") } } }
     @Published var videoTrack: RTCVideoTrack?
+    @Published var videoAspect: CGFloat = 16 / 9     // width / height of the picture being watched
     @Published var soundOn = false
     @Published var sharing = false { didSet { keepAwake() } }         // a share is being set up or is running
     @Published var shareLive = false        // the server has our stream going
@@ -740,22 +741,39 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 /// Shows a WebRTC video track.
 struct VideoView: UIViewRepresentable {
     let track: RTCVideoTrack?
+    /// Told the picture's size when it is known and when it changes (on the main thread).
+    var onSize: ((CGSize) -> Void)?
 
     func makeUIView(context: Context) -> RTCMTLVideoView {
         let v = RTCMTLVideoView()
         v.videoContentMode = .scaleAspectFit
+        v.delegate = context.coordinator
         return v
     }
 
     func updateUIView(_ view: RTCMTLVideoView, context: Context) {
+        context.coordinator.onSize = onSize
         if context.coordinator.track === track { return }
         context.coordinator.track?.remove(view)
         track?.add(view)
         context.coordinator.track = track
     }
 
+    /// The track lets go of the view, or it would go on drawing pictures nobody sees.
+    static func dismantleUIView(_ view: RTCMTLVideoView, coordinator: Coordinator) {
+        coordinator.track?.remove(view)
+        coordinator.track = nil
+    }
+
     func makeCoordinator() -> Coordinator { Coordinator() }
-    final class Coordinator { var track: RTCVideoTrack? }
+
+    final class Coordinator: NSObject, RTCVideoViewDelegate {
+        var track: RTCVideoTrack?
+        var onSize: ((CGSize) -> Void)?
+        func videoView(_ videoView: RTCVideoRenderer, didChangeVideoSize size: CGSize) {
+            DispatchQueue.main.async { [weak self] in self?.onSize?(size) }
+        }
+    }
 }
 
 /// Receives one viewer's connection events for a share.

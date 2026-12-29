@@ -9,7 +9,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             Ts.page.ignoresSafeArea()
-            if session.phase == .connected || session.reconnecting > 0 { ServerView() } else { ConnectView() }
+            if session.phase == .connected || session.reconnecting > 0 { ServerView(streams: session.streams) } else { ConnectView() }
         }
         .preferredColorScheme(.dark)
     }
@@ -266,6 +266,8 @@ extension View {
 
 struct ServerView: View {
     @EnvironmentObject var session: Session
+    @ObservedObject var streams: StreamEngine   // a stream's box comes and goes with it
+    @State private var fullStream = false
     @State private var chat = false
     @State private var message = ""
     @State private var settings = false
@@ -296,21 +298,25 @@ struct ServerView: View {
             }
             banners
             VStack(spacing: 12) {
+                if streams.watching != 0 {
+                    WatchCard(streams: streams, title: session.name(of: streams.watching), onFullScreen: { fullStream = true }, drawing: !fullStream)
+                }
                 if session.settings.buttonsAtBottom {
                     if chat { ChatPane(message: $message) } else { channelPanel }
                     ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 })
-                    ControlsBar(streams: session.streams)
+                    ControlsBar(streams: streams)
                 } else {
-                    ControlsBar(streams: session.streams)
+                    ControlsBar(streams: streams)
                     ViewSwitch(chat: $chat, unread: session.unread.values.contains { $0 > 0 })
                     if chat { ChatPane(message: $message) } else { channelPanel }
                 }
             }
             .padding(15)
         }
-        .fullScreenCover(isPresented: Binding(get: { session.streams.watching != 0 }, set: { if !$0 { session.streams.stopWatching() } })) {
-            WatchView(streams: session.streams)
+        .fullScreenCover(isPresented: Binding(get: { fullStream && streams.watching != 0 }, set: { fullStream = $0 })) {
+            WatchView(streams: streams, onSmaller: { fullStream = false }).environmentObject(session)
         }
+        .onChange(of: streams.watching) { id in if id == 0 { fullStream = false } }
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
         .sheet(isPresented: $files) { FileBrowserView().environmentObject(session) }
         .sheet(item: $info) { ch in ChannelInfoSheet(channelId: ch.id).environmentObject(session) }
@@ -674,54 +680,6 @@ struct ChatPane: View {
     private func send() {
         session.send(message)
         message = ""
-    }
-}
-
-struct WatchView: View {
-    @ObservedObject var streams: StreamEngine
-    @State private var floating = FloatingPicture()
-    @State private var floatingTrack: RTCVideoTrack?
-
-    var body: some View {
-        ZStack {
-            Color.black.ignoresSafeArea()
-            if FloatingPicture.supported { FloatingLayerView(picture: floating).ignoresSafeArea() }
-            VideoView(track: streams.videoTrack).ignoresSafeArea()
-            if !streams.status.isEmpty {
-                Text(streams.status).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
-            }
-            VStack {
-                HStack {
-                    Button(action: { streams.stopWatching() }) {
-                        Label("Close", systemImage: "xmark.circle.fill").padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
-                    }
-                    Spacer()
-                    if FloatingPicture.supported {
-                        Button(action: { floating.start() }) {
-                            Image(systemName: "pip.enter").padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
-                        }
-                        .accessibilityLabel("Floating picture")
-                    }
-                    Button(action: { streams.setSound(!streams.soundOn) }) {
-                        Image(systemName: streams.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill").padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
-                    }
-                }
-                .foregroundColor(.white)
-                .padding()
-                Spacer()
-            }
-        }
-        .onAppear { attachFloating() }
-        .onChange(of: streams.videoTrack) { _ in attachFloating() }
-        .onDisappear { floatingTrack?.remove(floating); floatingTrack = nil; floating.stop() }
-    }
-
-    /// The floating picture gets the same pictures as the screen.
-    private func attachFloating() {
-        guard FloatingPicture.supported, floatingTrack !== streams.videoTrack else { return }
-        floatingTrack?.remove(floating)
-        floatingTrack = streams.videoTrack
-        floatingTrack?.add(floating)
     }
 }
 

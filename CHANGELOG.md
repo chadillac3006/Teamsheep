@@ -4,12 +4,20 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test31
+- Fixed: the app now knows its own version. Every build up to test30 said "Teamsheep 1.0 (build 1)" in Settings and in the debug log, whichever one was installed. From here on the build number there matches the one in the release's description.
+- Fixed: opening and closing a stream. The stream screen didn't follow the stream itself, so it could open late, or stay after Close, until something else on the screen changed.
+- New: streams play inside the app, above the channels, as in PocketTS, so you can read the chat and see who is talking while you watch. Drag the handle under the picture for its height (remembered). Buttons: stream sound, floating picture, full screen, stop.
+- New: in full screen, pinch or double-tap to zoom in (up to 5 times), drag to move about, tap to hide the buttons. The microphone and talk buttons are there too; before, you couldn't use push-to-talk while watching.
+- New: in "At your ear" mode the screen goes off while the phone is held to your ear, so a cheek can't press anything.
+- Tested in CI: the version, the box's height, zooming in and out and turning the phone, when the screen may go off. Device-only: the gestures on a real stream and the ear sensor.
+
 ## v0.3.0-test30
 - New: search in Settings: type a word (noise, bluetooth, identity, push to talk...) and the settings that match are listed with their tab; tap one to jump to that tab.
 - Tested in CI: the search finds each setting by its title, by related words and by its tab's name. Device-only: how it feels on the phone.
 
 ## v0.3.0-test29
-- New: four more sound notifications (17 of PocketTS's 39 now, each switchable under Settings, Sounds): reconnected after a dropped connection, you changed channel, whisper turned on, whisper turned off.
+- New: four more sound notifications (17 of PocketTS's 39 now, switched on and off by category under Settings, Playback): reconnected after a dropped connection, you changed channel, whisper turned on, whisper turned off.
 - Tested in CI: each makes a valid sound, and has its own title, tune and category. Device-only: how they sound through the phone's speaker.
 
 ## v0.3.0-test28

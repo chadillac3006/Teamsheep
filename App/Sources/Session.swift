@@ -145,6 +145,8 @@ final class Session: ObservableObject {
     }
 
     /// Starts watching someone's share.
+    func name(of clientId: Int) -> String { model.clients[clientId]?.nickname ?? "Stream" }
+
     func watch(_ clientId: Int) {
         streams.watch(streamerId: clientId, streamId: model.streams[clientId])
     }

@@ -549,3 +549,49 @@ final class SettingsSearchTests: XCTestCase {
         }
     }
 }
+
+
+final class WatchInAppTests: XCTestCase {
+    func testHeightOfTheStreamBox() {
+        // A wide picture fits whole; a tall one takes 40 % of the screen until it is dragged
+        XCTAssertEqual(WatchHeight.shown(chosen: 0, width: 320, aspect: 16.0 / 9, screen: 852), 180, accuracy: 0.5)
+        XCTAssertEqual(WatchHeight.shown(chosen: 0, width: 320, aspect: 0.5, screen: 852), 340.8, accuracy: 0.5)
+        XCTAssertEqual(WatchHeight.shown(chosen: 600, width: 320, aspect: 0.5, screen: 852), 600, accuracy: 0.5)
+        XCTAssertEqual(WatchHeight.shown(chosen: 900, width: 320, aspect: 0.5, screen: 852), 639, accuracy: 0.5)
+        XCTAssertEqual(WatchHeight.shown(chosen: 10, width: 320, aspect: 1, screen: 852), WatchHeight.least)
+        // A height from a tall stream doesn't leave black bars round a wide one
+        XCTAssertEqual(WatchHeight.shown(chosen: 600, width: 320, aspect: 16.0 / 9, screen: 852), 180, accuracy: 0.5)
+    }
+
+    func testZoomInAndOutAndTurning() {
+        let z = ZoomScroll(frame: CGRect(x: 0, y: 0, width: 400, height: 800))
+        z.layoutIfNeeded()
+        XCTAssertEqual(z.video.frame.size, CGSize(width: 400, height: 800))
+        z.toggleZoom(at: CGPoint(x: 100, y: 200), animated: false)
+        XCTAssertEqual(z.zoomScale, 2.5, accuracy: 0.01)
+        z.toggleZoom(at: .zero, animated: false)
+        XCTAssertEqual(z.zoomScale, 1, accuracy: 0.01)
+        z.toggleZoom(at: CGPoint(x: 100, y: 200), animated: false)
+        z.frame = CGRect(x: 0, y: 0, width: 800, height: 400)
+        z.layoutIfNeeded()
+        XCTAssertEqual(z.zoomScale, 1, accuracy: 0.01)
+        XCTAssertEqual(z.video.frame.size, CGSize(width: 800, height: 400))
+    }
+
+    func testScreenGoesOffOnlyAtTheEar() {
+        XCTAssertTrue(VoiceEngine.screenOffAtEar(running: true, mode: .ear, outputs: [.builtInReceiver]))
+        XCTAssertFalse(VoiceEngine.screenOffAtEar(running: false, mode: .ear, outputs: [.builtInReceiver]))
+        XCTAssertFalse(VoiceEngine.screenOffAtEar(running: true, mode: .ear, outputs: [.bluetoothHFP]))
+        XCTAssertFalse(VoiceEngine.screenOffAtEar(running: true, mode: .call, outputs: [.builtInReceiver]))
+    }
+}
+
+final class VersionTests: XCTestCase {
+    /// Builds up to test30 all called themselves 1.0 (build 1), so nobody could tell which one was installed.
+    func testTheAppKnowsItsOwnVersion() throws {
+        let info = try XCTUnwrap(Bundle(for: StreamEngine.self).infoDictionary)
+        XCTAssertEqual(info["CFBundleShortVersionString"] as? String, "0.3.0")
+        let build = try XCTUnwrap(Int(info["CFBundleVersion"] as? String ?? ""))
+        XCTAssertGreaterThanOrEqual(build, 32)
+    }
+}

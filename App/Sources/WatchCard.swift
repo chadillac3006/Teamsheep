@@ -1,0 +1,252 @@
+import SwiftUI
+import WebRTC
+
+/// How tall the stream's box is above the channels: at first at most 40 % of the screen, so the channels and the chat
+/// stay in view; then as the handle was dragged, never taller than the picture needs.
+enum WatchHeight {
+    static let least: CGFloat = 96
+
+    static func most(width: CGFloat, aspect: CGFloat, screen: CGFloat) -> CGFloat {
+        let natural = width / max(0.1, aspect)
+        return max(least, min(natural, screen * 0.75))
+    }
+
+    /// [chosen]: the height from the last drag (0: never dragged).
+    static func shown(chosen: CGFloat, width: CGFloat, aspect: CGFloat, screen: CGFloat) -> CGFloat {
+        let highest = most(width: width, aspect: aspect, screen: screen)
+        let wanted = chosen > 0 ? chosen : min(width / max(0.1, aspect), screen * 0.4)
+        return min(max(wanted, least), highest)
+    }
+}
+
+/// A stream inside the app, above the channels: its sound, the floating window, full screen and close, and a handle
+/// under it that sets the height (remembered).
+struct WatchCard: View {
+    @ObservedObject var streams: StreamEngine
+    let title: String
+    let onFullScreen: () -> Void
+    /// False while the full screen shows the stream (one place at a time draws it).
+    let drawing: Bool
+
+    @AppStorage("watchHeight") private var chosen = 0.0
+    @StateObject private var floating = FloatingPicture()
+    @State private var width: CGFloat = UIScreen.main.bounds.width - 54
+    @State private var dragFrom: CGFloat?
+
+    private var screen: CGFloat { UIScreen.main.bounds.height }
+    private var height: CGFloat { WatchHeight.shown(chosen: CGFloat(chosen), width: width, aspect: streams.videoAspect, screen: screen) }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ZStack {
+                Color.black
+                if drawing { StreamPicture(streams: streams, floating: floating, zoomable: false).allowsHitTesting(false) }
+            }
+            .frame(height: height)
+            .clipShape(RoundedRectangle(cornerRadius: 8))
+            .background(GeometryReader { g in
+                Color.clear.onAppear { width = g.size.width }.onChange(of: g.size.width) { width = $0 }
+            })
+            .onTapGesture(count: 2, perform: onFullScreen)
+            handle
+            HStack(spacing: 4) {
+                Circle().fill(Ts.red).frame(width: 8, height: 8)
+                Text(title).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title).lineLimit(1)
+                Spacer(minLength: 4)
+                button(streams.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill", streams.soundOn ? "Stream sound off" : "Stream sound on") {
+                    streams.setSound(!streams.soundOn)
+                }
+                if FloatingPicture.supported { button("pip.enter", "Floating picture") { floating.start() } }
+                button("arrow.up.left.and.arrow.down.right", "Full screen", onFullScreen)
+                button("xmark", "Stop watching") { streams.stopWatching() }
+            }
+        }
+        .padding(12)
+        .tsCard(Ts.accent.opacity(0.12), border: Ts.accent.opacity(0.8))
+    }
+
+    private var handle: some View {
+        Capsule().fill(Ts.muted).frame(width: 40, height: 4)
+            .frame(maxWidth: .infinity).frame(height: 18)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 1, coordinateSpace: .global)
+                .onChanged { d in
+                    let from = dragFrom ?? height
+                    dragFrom = from
+                    let highest = WatchHeight.most(width: width, aspect: streams.videoAspect, screen: screen)
+                    chosen = Double(min(max(from + d.translation.height, WatchHeight.least), highest))
+                }
+                .onEnded { _ in dragFrom = nil })
+            .accessibilityLabel("Stream height")
+    }
+
+    private func button(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundColor(Ts.text).frame(width: 38, height: 34)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// The stream over the whole screen: pinch or double-tap to zoom in, drag to move about; a tap hides the buttons.
+/// It has its own microphone and talk buttons, as it covers the app's.
+struct WatchView: View {
+    @EnvironmentObject var session: Session
+    @ObservedObject var streams: StreamEngine
+    var onSmaller: () -> Void = {}
+    @StateObject private var floating = FloatingPicture()
+    @State private var buttons = true
+
+    var body: some View {
+        ZStack {
+            Color.black.ignoresSafeArea()
+            StreamPicture(streams: streams, floating: floating, zoomable: true) { buttons.toggle() }.ignoresSafeArea()
+            if buttons {
+                VStack {
+                    HStack(spacing: 10) {
+                        chip("arrow.down.right.and.arrow.up.left", "Smaller", onSmaller)
+                        Spacer()
+                        if FloatingPicture.supported { chip("pip.enter", "Floating picture") { floating.start() } }
+                        chip(streams.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill", streams.soundOn ? "Stream sound off" : "Stream sound on") {
+                            streams.setSound(!streams.soundOn)
+                        }
+                        chip("xmark", "Stop watching") { streams.stopWatching() }
+                    }
+                    Spacer()
+                    HStack(spacing: 24) {
+                        Button(action: { session.setInputMuted(!session.inputMuted) }) {
+                            RoundButton(icon: session.inputMuted ? "mic.slash.fill" : "mic.fill", label: "Microphone",
+                                        fill: session.inputMuted ? Ts.redButton : Ts.button, tint: .white)
+                        }
+                        if !session.whisperList.isEmpty { WhisperButton() }
+                        TalkButton()
+                    }
+                }
+                .padding()
+            }
+        }
+        .preferredColorScheme(.dark)
+    }
+
+    private func chip(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundColor(.white)
+                .frame(width: 44, height: 44).background(Color.black.opacity(0.6)).cornerRadius(10)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
+    }
+}
+
+/// The stream's picture with what it says about itself, also fed to the floating window.
+struct StreamPicture: View {
+    @ObservedObject var streams: StreamEngine
+    let floating: FloatingPicture
+    let zoomable: Bool
+    var onTap: () -> Void = {}
+    @State private var floatingTrack: RTCVideoTrack?
+
+    var body: some View {
+        ZStack {
+            // Behind the picture: it has to be on screen for iOS to lift it out
+            if FloatingPicture.supported { FloatingLayerView(picture: floating) }
+            if zoomable {
+                ZoomableVideoView(track: streams.videoTrack, onTap: onTap)
+            } else {
+                VideoView(track: streams.videoTrack) { size in
+                    if size.width > 0, size.height > 0 { streams.videoAspect = size.width / size.height }
+                }
+            }
+            if !streams.status.isEmpty {
+                Text(streams.status).foregroundColor(.white).padding(10).background(Color.black.opacity(0.6)).cornerRadius(8)
+                    .allowsHitTesting(false)
+            }
+        }
+        .onAppear(perform: attach)
+        .onChange(of: streams.videoTrack) { _ in attach() }
+        .onDisappear { floatingTrack?.remove(floating); floatingTrack = nil; floating.stop() }
+    }
+
+    /// The floating picture gets the same pictures as the screen.
+    private func attach() {
+        guard FloatingPicture.supported, floatingTrack !== streams.videoTrack else { return }
+        floatingTrack?.remove(floating)
+        floatingTrack = streams.videoTrack
+        floatingTrack?.add(floating)
+    }
+}
+
+/// A stream's picture that can be pinched larger and dragged about.
+struct ZoomableVideoView: UIViewRepresentable {
+    let track: RTCVideoTrack?
+    var onTap: () -> Void = {}
+
+    final class Coordinator { var track: RTCVideoTrack? }
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> ZoomScroll { ZoomScroll(frame: .zero) }
+
+    func updateUIView(_ view: ZoomScroll, context: Context) {
+        view.onTap = onTap
+        if context.coordinator.track === track { return }
+        context.coordinator.track?.remove(view.video)
+        track?.add(view.video)
+        context.coordinator.track = track
+    }
+
+    static func dismantleUIView(_ view: ZoomScroll, coordinator: Coordinator) {
+        coordinator.track?.remove(view.video)
+        coordinator.track = nil
+    }
+}
+
+final class ZoomScroll: UIScrollView, UIScrollViewDelegate {
+    static let doubleTapZoom: CGFloat = 2.5
+    let video = RTCMTLVideoView(frame: .zero)
+    var onTap: (() -> Void)?
+    private var laidOut = CGSize.zero
+
+    override init(frame: CGRect) {
+        super.init(frame: frame)
+        backgroundColor = .black
+        minimumZoomScale = 1
+        maximumZoomScale = 5
+        showsHorizontalScrollIndicator = false
+        showsVerticalScrollIndicator = false
+        contentInsetAdjustmentBehavior = .never
+        delegate = self
+        video.videoContentMode = .scaleAspectFit
+        addSubview(video)
+        let twice = UITapGestureRecognizer(target: self, action: #selector(tappedTwice(_:)))
+        twice.numberOfTapsRequired = 2
+        let once = UITapGestureRecognizer(target: self, action: #selector(tappedOnce))
+        once.require(toFail: twice)
+        addGestureRecognizer(twice)
+        addGestureRecognizer(once)
+    }
+
+    required init?(coder: NSCoder) { fatalError("not used") }
+
+    /// A new size (the phone was turned) starts again with the whole picture.
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        guard bounds.size != laidOut, bounds.width > 0, bounds.height > 0 else { return }
+        laidOut = bounds.size
+        zoomScale = 1
+        video.frame = CGRect(origin: .zero, size: laidOut)
+        contentSize = laidOut
+    }
+
+    func viewForZooming(in scrollView: UIScrollView) -> UIView? { video }
+
+    /// In to the place [p] (in the picture's own coordinates), or back to the whole picture.
+    func toggleZoom(at p: CGPoint, animated: Bool = true) {
+        if zoomScale > 1.01 { setZoomScale(1, animated: animated); return }
+        let size = CGSize(width: bounds.width / Self.doubleTapZoom, height: bounds.height / Self.doubleTapZoom)
+        zoom(to: CGRect(x: p.x - size.width / 2, y: p.y - size.height / 2, width: size.width, height: size.height), animated: animated)
+    }
+
+    @objc private func tappedTwice(_ g: UITapGestureRecognizer) { toggleZoom(at: g.location(in: video)) }
+    @objc private func tappedOnce() { onTap?() }
+}

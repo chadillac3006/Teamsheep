@@ -17,14 +17,14 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Stream quality, frame rate, bitrate, viewer limit | done | |
 | Stream privacy, server connection mode | todo | values not known |
 | Screen share with phone audio (1.3) | done | test16: own audio device, simulator-tested loopback; real ReplayKit sound device-only |
-| Resizable stream view / floating picture (1.3) | partial | test26: floating picture (Picture in Picture); resizing in the app todo |
+| Resizable stream view / floating picture (1.3) | done | test31: in the app with a height handle, full screen with zoom; test26: floating picture |
 | Channel file browser (1.4) | done | |
 | Files through S3 storage (1.11) | done | |
 | Pictures in chat | done | |
 | Sound notifications, 39 events (1.9) | partial | 17 events, no sound packs |
 | Mute during calls, streams pause (1.4) | done | test22 (watching pauses; a share keeps going) |
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
-| Loudspeaker or earpiece (1.7) | done | test15, with the playback mode |
+| Loudspeaker or earpiece (1.7) | done | test15, with the playback mode; test31: the screen goes off at the ear |
 | Settings in sections (1.11), settings search | done | test30: tabs and a search that jumps to the tab |
 | Buttons at the bottom (1.3), header placement (1.11) | partial | bottom done |
 | Favourites in folders, favourite's channel and password (1.7) | done | test21 |

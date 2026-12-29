@@ -13,3 +13,11 @@ How it stays current:
 3. A change only reaches a release build when the whole test run passes on that exact commit (the release workflow
    refuses to publish otherwise). Work in progress stays on `main` as ordinary CI builds, which are not releases.
 4. When everything in a PocketTS release has been looked at, "Reviewed up to" above is raised to that version.
+
+## Merged in PocketTS after v1.11.1 (not released there yet)
+
+Looked at on 28 December 2026, up to commit fcaebb6:
+
+- No crash when the sound stops as the voice leaves the earpiece (#226): Android's screen lock was let go of twice from two
+  threads. Teamsheep decides it in one place on the main thread (test31).
+- Messages point to where identities are in Settings (#225): wording for PocketTS's own menus. Nothing to port.

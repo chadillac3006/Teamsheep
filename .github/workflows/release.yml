@@ -45,6 +45,10 @@ jobs:
         run: |
           rm -rf Payload && mkdir Payload
           cp -R build/Build/Products/Release-iphoneos/Teamsheep.app Payload/
+          # The app must say which build it is
+          WANT=$(grep -m1 CURRENT_PROJECT_VERSION project.yml | sed 's/[^0-9]//g')
+          GOT=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" Payload/Teamsheep.app/Info.plist)
+          [ "$WANT" = "$GOT" ] || { echo "The app says build $GOT, not $WANT"; exit 1; }
           zip -qry Teamsheep.ipa Payload
           unzip -l Teamsheep.ipa | grep -E 'PlugIns/TeamsheepBroadcast.appex/(Info.plist|TeamsheepBroadcast)$'
       - name: Publish the release
