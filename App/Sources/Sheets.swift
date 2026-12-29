@@ -142,6 +142,7 @@ struct SettingsView: View {
     @Environment(\.presentationMode) private var presentation
     @State private var level: Float = 0
     @State private var tab = Tab.general
+    @State private var query = ""
     @State private var forgot = false
     @State private var showLog = false
     @State private var showIdentities = false
@@ -165,6 +166,7 @@ struct SettingsView: View {
                     .accessibilityLabel("Close")
                 }
                 .padding(16).background(Ts.header)
+                searchField
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 22) {
                         ForEach(Tab.allCases, id: \.self) { t in
@@ -183,12 +185,16 @@ struct SettingsView: View {
                 Rectangle().fill(Ts.separator).frame(height: 1)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
+                        if !query.trimmingCharacters(in: .whitespaces).isEmpty {
+                            searchResults
+                        } else {
                         switch tab {
                         case .general: general
                         case .playback: playback
                         case .capture: capture
                         case .ui: ui
                         case .advanced: advanced
+                        }
                         }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
@@ -202,6 +208,43 @@ struct SettingsView: View {
         .sheet(isPresented: $showLog) { DebugLogView() }
         .sheet(isPresented: $showIdentities) { IdentitiesSheet() }
         .onReceive(timer) { _ in level = session.micLevel }
+    }
+
+    private var searchField: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "magnifyingglass").foregroundColor(Ts.muted)
+            TextField("", text: $query)
+                .foregroundColor(.white)
+                .autocapitalization(.none).disableAutocorrection(true)
+                .placeholder(when: query.isEmpty) { Text("Search settings").foregroundColor(Ts.placeholder) }
+                .accessibility(identifier: "settings.search")
+            if !query.isEmpty {
+                Button(action: { query = "" }) { Image(systemName: "xmark.circle.fill").foregroundColor(Ts.muted) }
+            }
+        }
+        .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+        .padding(.horizontal, 16).padding(.vertical, 8).background(Ts.panel)
+    }
+
+    private var searchResults: some View {
+        let found = SettingsIndex.search(query)
+        return VStack(alignment: .leading, spacing: 10) {
+            if found.isEmpty {
+                Text("No setting matches").font(.system(size: 15)).foregroundColor(Ts.muted)
+            }
+            ForEach(found, id: \.title) { item in
+                Button(action: { tab = item.tab; query = "" }) {
+                    HStack {
+                        Text(item.title).font(.system(size: 16, weight: .semibold)).foregroundColor(Ts.title)
+                        Spacer()
+                        Text(item.tab.rawValue).font(.system(size: 13)).foregroundColor(Ts.muted)
+                        Image(systemName: "chevron.right").foregroundColor(Ts.muted)
+                    }
+                    .padding(12).background(RoundedRectangle(cornerRadius: 10).fill(Ts.row))
+                }
+                .buttonStyle(.plain)
+            }
+        }
     }
 
     // MARK: Tabs

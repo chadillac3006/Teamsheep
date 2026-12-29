@@ -25,7 +25,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Mute during calls, streams pause (1.4) | done | test22 (watching pauses; a share keeps going) |
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode |
-| Settings in sections (1.11), settings search | partial | tabs done, search todo |
+| Settings in sections (1.11), settings search | done | test30: tabs and a search that jumps to the tab |
 | Buttons at the bottom (1.3), header placement (1.11) | partial | bottom done |
 | Favourites in folders, favourite's channel and password (1.7) | done | test21 |
 | Community tab with public servers (1.7) | done | test25 |

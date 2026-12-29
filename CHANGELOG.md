@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test30
+- New: search in Settings: type a word (noise, bluetooth, identity, push to talk...) and the settings that match are listed with their tab; tap one to jump to that tab.
+- Tested in CI: the search finds each setting by its title, by related words and by its tab's name. Device-only: how it feels on the phone.
+
 ## v0.3.0-test29
 - New: four more sound notifications (17 of PocketTS's 39 now, each switchable under Settings, Sounds): reconnected after a dropped connection, you changed channel, whisper turned on, whisper turned off.
 - Tested in CI: each makes a valid sound, and has its own title, tune and category. Device-only: how they sound through the phone's speaker.
