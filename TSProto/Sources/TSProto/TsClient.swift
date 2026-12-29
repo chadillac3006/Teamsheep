@@ -817,7 +817,8 @@ public final class TsClient {
     // ====== Handshake ======
 
     private func handleInit(_ data: Bytes) {
-        guard let step = data.first else { return }
+        // Once the connection is encrypted this part is over: a straggler mustn't start it again
+        guard let step = data.first, state == .connecting, !cryptoReady else { return }
         switch step {
         case 1:
             if data.count < 21 { return }
@@ -840,8 +841,10 @@ public final class TsClient {
             if level > 0 { for _ in 0..<level { y = (y * y) % nBig } }
             let yBytes = toFixed(y, 64)
 
+            // The puzzle can come twice, when we asked again because the first was slow. The connection's keys are made
+            // from the number in the answer the server took, and we can't tell which: so it is the same in all of them.
             var generator = SystemRandomNumberGenerator()
-            let a = (0..<10).map { _ in UInt8.random(in: 0...255, using: &generator) }
+            let a = alpha ?? (0..<10).map { _ in UInt8.random(in: 0...255, using: &generator) }
             alpha = a
             guard let identity = opts?.identity else { return }
             let initiv = Bytes(Commands.build(
@@ -870,7 +873,7 @@ public final class TsClient {
 
     /// The older handshake: the secret comes from ECDH with the server's key.
     private func initIvExpand(_ cmd: Command) {
-        guard let a = alpha, let identity = opts?.identity else { return }
+        guard !cryptoReady, let a = alpha, let identity = opts?.identity else { return }
         initPending = nil
         guard let betaText = cmd["beta"], let beta = B64.decode(betaText),
               let omegaText = cmd["omega"], let omega = B64.decode(omegaText) else {

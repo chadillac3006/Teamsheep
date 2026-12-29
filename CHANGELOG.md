@@ -4,6 +4,11 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test51
+- Fixed: on a slow network, or while the phone was busy, connecting could fail with "Connection lost" although the server was there. When the server's puzzle came twice, the app answered with two different random numbers and made its keys from the wrong one, so the server could read nothing it sent. PocketTS works the same way here, so it may have this too.
+- Fixed: a late packet from the start of the handshake could end a working connection half a minute later.
+- Tested in CI: against a stand-in server that sends the puzzle twice and once more at the end. The same test fails without the fix.
+
 ## v0.3.0-test50
 - Fixed: a network change in the middle of connecting (Wi-Fi waking up, or changing to mobile data) ended the first try with an error, and you had to tap Connect again. Only connections that had been up were tried again. Now the app tries twice more by itself, a second apart, before it says anything. The same goes for a server name that couldn't be looked up at once.
 - A server that doesn't answer, or that refuses you, is still told right away.
