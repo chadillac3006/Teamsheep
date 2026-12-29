@@ -136,20 +136,20 @@ struct FileBrowserView: View {
 
     var body: some View {
         ZStack {
-            Ts.page.ignoresSafeArea()
+            Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack(spacing: 10) {
-                    Text("Files").font(.system(size: 20, weight: .bold)).foregroundColor(Ts.title)
+                    Text("Files").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
                     Button(action: { presentation.wrappedValue.dismiss() }) {
-                        Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).foregroundColor(Ts.muted)
+                        Image(systemName: "xmark").font(.ts(18, weight: .semibold)).foregroundColor(Ts.muted)
                     }
                     .accessibilityLabel("Close")
                 }
                 .padding(16).background(Ts.header)
                 toolbar
                 if let m = model.message {
-                    Text(m).font(.footnote).foregroundColor(Ts.errorText)
+                    Text(m).font(.ts(13)).foregroundColor(Ts.errorText)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.errorBg)
                 }
                 List {
@@ -175,7 +175,7 @@ struct FileBrowserView: View {
                 .overlay(Group { if model.loading { ProgressView().tint(Ts.text) } })
             }
         }
-        .preferredColorScheme(.dark)
+        .tsScheme()
         .onAppear { model.attach(session) }
         .sheet(isPresented: $importing) { DocumentImporter { url in
             if let data = try? Data(contentsOf: url) { model.upload(name: url.lastPathComponent, data: data) }
@@ -204,13 +204,13 @@ struct FileBrowserView: View {
                 Color.black.opacity(0.5).ignoresSafeArea().onTapGesture { newFolder = false; renaming = nil; deleting = nil }
                 VStack(alignment: .leading, spacing: 14) {
                     if let d = deleting {
-                        Text("Delete \(d.name)?").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
-                        if d.folder { Text("The folder goes with everything in it.").font(.system(size: 14)).foregroundColor(Ts.muted) }
+                        Text("Delete \(d.name)?").font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
+                        if d.folder { Text("The folder goes with everything in it.").font(.ts(14)).foregroundColor(Ts.muted) }
                     } else {
-                        Text(newFolder ? "New folder" : "Rename").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+                        Text(newFolder ? "New folder" : "Rename").font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
                         TextField("", text: newFolder ? $folderName : $renameTo)
                             .textInputAutocapitalization(.never).disableAutocorrection(true)
-                            .foregroundColor(.white).padding(12).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
+                            .foregroundColor(Ts.typed).padding(12).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                     }
                     HStack {
                         Spacer()
@@ -221,7 +221,7 @@ struct FileBrowserView: View {
                             else { model.newFolder(folderName); folderName = "" }
                             newFolder = false; renaming = nil; deleting = nil
                         }
-                        .font(.body.weight(.semibold)).foregroundColor(deleting != nil ? Ts.red : Ts.accent)
+                        .font(.ts(17, weight: .semibold)).foregroundColor(deleting != nil ? Ts.red : Ts.accent)
                     }
                 }
                 .padding(20).background(RoundedRectangle(cornerRadius: 14).fill(Ts.panel)).padding(30)
@@ -239,9 +239,9 @@ struct FileBrowserView: View {
                     HStack(spacing: 6) {
                         Image(systemName: model.cid == 0 ? "server.rack" : "number")
                         Text(model.cid == 0 ? "Server files" : (session.channel(model.cid)?.displayName ?? "Channel")).lineLimit(1)
-                        Image(systemName: "chevron.down").font(.system(size: 11))
+                        Image(systemName: "chevron.down").font(.ts(11))
                     }
-                    .font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title)
+                    .font(.ts(14, weight: .semibold)).foregroundColor(Ts.title)
                     .padding(.horizontal, 12).padding(.vertical, 8).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                 }
                 Spacer()
@@ -250,7 +250,7 @@ struct FileBrowserView: View {
                 tool("square.and.arrow.up", "Upload a file") { importing = true }
                 tool("arrow.clockwise", "Refresh") { model.reload() }
             }
-            Text(model.path).font(.system(size: 12, design: .monospaced)).foregroundColor(Ts.muted)
+            Text(model.path).font(.ts(12, design: .monospaced)).foregroundColor(Ts.muted)
                 .frame(maxWidth: .infinity, alignment: .leading).lineLimit(1)
         }
         .padding(12).background(Ts.panel)
@@ -268,9 +268,9 @@ struct FileBrowserView: View {
     private func rowLabel(icon: String, name: String, detail: String) -> some View {
         HStack(spacing: 12) {
             Image(systemName: icon).foregroundColor(icon == "folder.fill" ? Ts.accent : Ts.muted).frame(width: 26)
-            Text(name).foregroundColor(Ts.title).font(.system(size: 16, weight: .semibold)).lineLimit(1)
+            Text(name).foregroundColor(Ts.title).font(.ts(16, weight: .semibold)).lineLimit(1)
             Spacer()
-            Text(detail).font(.system(size: 12)).foregroundColor(Ts.muted)
+            Text(detail).font(.ts(12)).foregroundColor(Ts.muted)
         }
         .padding(.vertical, 4)
     }
@@ -294,7 +294,7 @@ struct ShareButton: View {
     @State private var sharing = false
     var body: some View {
         Button(action: { sharing = true }) {
-            Image(systemName: "square.and.arrow.up").font(.system(size: 22)).foregroundColor(.white).padding(10)
+            Image(systemName: "square.and.arrow.up").font(.ts(22)).foregroundColor(.white).padding(10)
                 .background(Circle().fill(Color.white.opacity(0.2)))
         }
         .sheet(isPresented: $sharing) { ActivityView(url: url) }

@@ -19,6 +19,10 @@ struct VoiceSettings: Codable, Equatable {
     var aiNoiseRemoval = false       // RNNoise on the microphone, in addition
     var noiseRemoval = false         // the phone's noise removal and echo cancellation on the microphone
     var adminTools = false           // the person sheet offers move, kick and ban (the server decides who may)
+    var theme = Look.Theme.dark      // the app's colours: dark, light, or as the phone's dark mode is
+    var picture = 0                  // the background picture's number (0: none), see Wallpaper
+    var pictureShow = 15             // how much of it is seen through the boxes, 0 - 30 per cent
+    var uiScale = 100                // the size of text and rows, per cent (Look.sizes)
 
     init() {}
 
@@ -42,6 +46,10 @@ struct VoiceSettings: Codable, Equatable {
         useHeadphones = try c.decodeIfPresent(Bool.self, forKey: .useHeadphones) ?? d.useHeadphones
         aiNoiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .aiNoiseRemoval) ?? d.aiNoiseRemoval
         noiseRemoval = try c.decodeIfPresent(Bool.self, forKey: .noiseRemoval) ?? d.noiseRemoval
+        theme = try c.decodeIfPresent(Look.Theme.self, forKey: .theme) ?? d.theme
+        picture = try c.decodeIfPresent(Int.self, forKey: .picture) ?? d.picture
+        pictureShow = try c.decodeIfPresent(Int.self, forKey: .pictureShow) ?? d.pictureShow
+        uiScale = try c.decodeIfPresent(Int.self, forKey: .uiScale) ?? d.uiScale
         soundsOff = try c.decodeIfPresent([String].self, forKey: .soundsOff) ?? d.soundsOff
     }
 
@@ -54,6 +62,12 @@ struct VoiceSettings: Codable, Equatable {
 
     func save(_ defaults: UserDefaults = .standard) {
         if let d = try? JSONEncoder().encode(self) { defaults.set(d, forKey: Self.key) }
+    }
+
+    /// How the app looks with these settings.
+    func look(phoneDark: Bool) -> Look {
+        Look(light: Look.isLight(theme, phoneDark: phoneDark), picture: picture,
+             show: Double(min(max(pictureShow, 0), 30)) / 100, scale: Double(min(max(uiScale, 85), 125)) / 100)
     }
 
     func wants(_ e: SoundEvent) -> Bool { soundsOn && !soundsOff.contains(e.category.rawValue) }

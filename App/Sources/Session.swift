@@ -27,8 +27,13 @@ final class Session: ObservableObject {
     private var lastHeard = [Int: Date]()
     private var talkTimer: Timer?
 
+    init() { applyLook() }
+
     @Published var inputMuted = false   // the microphone button: off, nothing is sent
-    @Published var settings = VoiceSettings.load() { didSet { settings.save(); applyVoiceSettings() } }
+    @Published var settings = VoiceSettings.load() { didSet { settings.save(); applyLook(); applyVoiceSettings() } }
+    /// The theme, background picture and size in use (the screens are drawn again when it changes).
+    @Published private(set) var look = Look()
+    private var phoneDark = UIScreen.main.traitCollection.userInterfaceStyle != .light
     @Published var pushing = false      // push-to-talk held
     @Published var deafened = false
     @Published var pingMs: Int?                 // the line to the server: round trip of the last ping
@@ -496,6 +501,20 @@ final class Session: ObservableObject {
         let pw = RecentServers.password(for: r.address)
         disconnect()
         connect(address: r.address, nickname: r.nickname, password: pw)
+    }
+
+    private func applyLook() {
+        let now = settings.look(phoneDark: phoneDark)
+        Ts.look = now
+        if look != now { look = now }
+    }
+
+    /// Automatic theme: the phone's dark mode may have been switched while the app was away.
+    func readPhoneTheme() {
+        let dark = UIScreen.main.traitCollection.userInterfaceStyle != .light
+        guard dark != phoneDark else { return }
+        phoneDark = dark
+        applyLook()
     }
 
     func applyVoiceSettings() {

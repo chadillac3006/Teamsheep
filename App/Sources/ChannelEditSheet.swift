@@ -19,14 +19,14 @@ struct ChannelEditSheet: View {
 
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x31333A), Color(hex: 0x24252A)], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
+            LinearGradient(colors: [Ts.popTop, Ts.popBottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
                     Button("Cancel") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
                     Spacer()
-                    Text(target.channel == nil ? "New channel" : "Channel").font(.system(size: 17, weight: .bold)).foregroundColor(Ts.bright)
+                    Text(target.channel == nil ? "New channel" : "Channel").font(.ts(17, weight: .bold)).foregroundColor(Ts.bright)
                     Spacer()
-                    Button("Save") { save() }.font(.body.weight(.semibold)).foregroundColor(Ts.accent)
+                    Button("Save") { save() }.font(.ts(17, weight: .semibold)).foregroundColor(Ts.accent)
                         .disabled(s.name.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
                 .padding(16)
@@ -46,7 +46,7 @@ struct ChannelEditSheet: View {
                             Toggle("Needs a password", isOn: $s.password).tint(Ts.accent).foregroundColor(Ts.text)
                             if s.password {
                                 SecureField("", text: $s.newPassword)
-                                    .foregroundColor(.white)
+                                    .foregroundColor(Ts.typed)
                                     .placeholder(when: s.newPassword.isEmpty) { Text(target.channel?.hasPassword == true ? "Leave blank to keep the password" : "Password").foregroundColor(Ts.placeholder) }
                                     .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                             }
@@ -57,7 +57,7 @@ struct ChannelEditSheet: View {
                                 Text("Music").tag(5)
                             }
                             .pickerStyle(.segmented)
-                            Text("Quality: \(s.quality)").font(.system(size: 13)).foregroundColor(Ts.muted)
+                            Text("Quality: \(s.quality)").font(.ts(13)).foregroundColor(Ts.muted)
                             Slider(value: Binding(get: { Double(s.quality) }, set: { s.quality = Int($0) }), in: 0...10, step: 1).tint(Ts.accent)
                         }
                         box("People") {
@@ -69,14 +69,14 @@ struct ChannelEditSheet: View {
                                 Text("Delete the channel").fontWeight(.semibold).foregroundColor(Ts.redText).frame(maxWidth: .infinity).padding(12)
                                     .tsCard(Ts.errorBg, radius: 10, border: Ts.red.opacity(0.4))
                             }
-                            Text("Its sub-channels go too. The server decides whether you may.").font(.system(size: 12)).foregroundColor(Ts.muted)
+                            Text("Its sub-channels go too. The server decides whether you may.").font(.ts(12)).foregroundColor(Ts.muted)
                         }
                     }
                     .padding(.horizontal, 16).padding(.bottom, 24)
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .tsScheme()
         .onAppear {
             guard !loaded else { return }
             loaded = true
@@ -106,17 +106,17 @@ struct ChannelEditSheet: View {
 
     private func field(_ hint: String, _ text: Binding<String>) -> some View {
         TextField("", text: text)
-            .foregroundColor(.white)
+            .foregroundColor(Ts.typed)
             .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
     }
 
     private func box<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title.uppercased()).font(.system(size: 11, weight: .bold)).foregroundColor(Ts.muted)
+            Text(title.uppercased()).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
             content()
         }
         .padding(14).frame(maxWidth: .infinity, alignment: .leading)
-        .tsCard(Color.white.opacity(0.04), radius: 14, border: Color.white.opacity(0.1))
+        .tsCard(Ts.popField, radius: 14, border: Ts.popEdge)
     }
 }

@@ -8,10 +8,12 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            Ts.page.ignoresSafeArea()
+            Backdrop(look: session.look)
             if session.phase == .connected || session.reconnecting > 0 { ServerView(streams: session.streams) } else { ConnectView() }
         }
-        .preferredColorScheme(.dark)
+        .tsScheme()
+        // The phone's own dark mode can have changed (Control Center makes the app inactive for a moment)
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in session.readPhoneTheme() }
     }
 }
 
@@ -67,15 +69,15 @@ struct ConnectView: View {
                             Button(action: { remember.toggle() }) {
                                 HStack(spacing: 14) {
                                     Image(systemName: remember ? "checkmark.square.fill" : "square")
-                                        .font(.system(size: 26)).foregroundColor(remember ? Ts.accent : Ts.muted)
-                                    Text("Remember the password").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.text)
+                                        .font(.ts(26)).foregroundColor(remember ? Ts.accent : Ts.muted)
+                                    Text("Remember the password").font(.ts(18, weight: .bold)).foregroundColor(Ts.text)
                                     Spacer()
                                 }
                             }
                             .buttonStyle(.plain)
                             Button(action: connect) {
                                 HStack {
-                                    Text(session.phase == .connecting ? session.status : "Connect").font(.system(size: 18, weight: .bold))
+                                    Text(session.phase == .connecting ? session.status : "Connect").font(.ts(18, weight: .bold))
                                     if session.phase == .connecting { ProgressView().tint(.white) }
                                 }
                                 .foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 16)
@@ -94,7 +96,7 @@ struct ConnectView: View {
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Ts.buttonBorder, lineWidth: 1))
 
                     if let error = session.error {
-                        Text(error).font(.system(size: 14)).foregroundColor(Ts.errorText)
+                        Text(error).font(.ts(14)).foregroundColor(Ts.errorText)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
                             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.errorBg))
                     }
@@ -102,6 +104,7 @@ struct ConnectView: View {
                 .padding(15)
             }
         }
+        .id(session.look)   // colours and sizes changed: everything is drawn again (what was typed stays)
         .sheet(isPresented: $settings) { SettingsView().environmentObject(session) }
         .onAppear {
             recents = RecentServers.load()
@@ -111,7 +114,7 @@ struct ConnectView: View {
 
     private func tabButton(_ title: String, _ index: Int) -> some View {
         Button(action: { tab = index }) {
-            Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(tab == index ? Ts.bright : Ts.muted)
+            Text(title).font(.ts(16, weight: .bold)).foregroundColor(tab == index ? Ts.bright : Ts.muted)
                 .frame(maxWidth: .infinity).padding(.vertical, 12)
                 .background(RoundedRectangle(cornerRadius: 8).fill(tab == index ? Ts.selected : Color.clear))
         }
@@ -124,12 +127,12 @@ struct ConnectView: View {
             Text(nickname.trimmingCharacters(in: .whitespaces).isEmpty
                  ? "Public servers run by TeamSpeak. Type a nickname on the Connect tab first, then tap one to join."
                  : "Public servers run by TeamSpeak. Tap one to join as \(nickname).")
-                .font(.system(size: 13)).foregroundColor(Ts.muted)
+                .font(.ts(13)).foregroundColor(Ts.muted)
             ForEach(CommunityServers.list) { server in
                 Button(action: { join(server) }) {
                     HStack {
                         Image(systemName: "globe").foregroundColor(Ts.accent)
-                        Text(server.name).font(.system(size: 17, weight: .bold)).foregroundColor(Ts.bright)
+                        Text(server.name).font(.ts(17, weight: .bold)).foregroundColor(Ts.bright)
                         Spacer()
                         Image(systemName: "chevron.right").foregroundColor(Ts.muted)
                     }
@@ -139,7 +142,7 @@ struct ConnectView: View {
                 .disabled(session.phase == .connecting)
             }
             if session.phase == .connecting {
-                HStack { ProgressView().tint(.white); Text(session.status).font(.system(size: 14)).foregroundColor(Ts.muted); Spacer(); Button("Cancel") { session.disconnect() }.foregroundColor(Ts.muted) }
+                HStack { ProgressView().tint(.white); Text(session.status).font(.ts(14)).foregroundColor(Ts.muted); Spacer(); Button("Cancel") { session.disconnect() }.foregroundColor(Ts.muted) }
             }
         }
         .padding(16).background(Ts.panel)
@@ -156,7 +159,7 @@ struct ConnectView: View {
         VStack(spacing: 0) {
             Button(action: { withAnimation { favouritesOpen.toggle() } }) {
                 HStack {
-                    Text("Favourites").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.bright)
+                    Text("Favourites").font(.ts(18, weight: .bold)).foregroundColor(Ts.bright)
                     Spacer()
                     Image(systemName: favouritesOpen ? "chevron.up" : "chevron.down").foregroundColor(Ts.muted)
                 }
@@ -169,7 +172,7 @@ struct ConnectView: View {
                         if !group.folder.isEmpty {
                             HStack(spacing: 6) {
                                 Image(systemName: "folder.fill").foregroundColor(Ts.accent)
-                                Text(group.folder).font(.system(size: 14, weight: .bold)).foregroundColor(Ts.muted)
+                                Text(group.folder).font(.ts(14, weight: .bold)).foregroundColor(Ts.muted)
                                 Spacer()
                             }
                             .padding(.top, 4)
@@ -178,9 +181,9 @@ struct ConnectView: View {
                             HStack(spacing: 10) {
                                 Button(action: { pick(r) }) {
                                     VStack(alignment: .leading, spacing: 2) {
-                                        Text(r.address).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.bright)
+                                        Text(r.address).font(.ts(18, weight: .bold)).foregroundColor(Ts.bright)
                                         if !r.channel.isEmpty {
-                                            Text("Joins \(r.channel)").font(.system(size: 12)).foregroundColor(Ts.muted)
+                                            Text("Joins \(r.channel)").font(.ts(12)).foregroundColor(Ts.muted)
                                         }
                                     }
                                     .frame(maxWidth: .infinity, alignment: .leading).padding(14)
@@ -240,13 +243,13 @@ struct ConnectView: View {
                     .keyboardType(url ? .URL : .default)
             }
         }
-        .font(.system(size: 20, weight: .bold))
-        .foregroundColor(.white)
+        .font(.ts(20, weight: .bold))
+        .foregroundColor(Ts.typed)
         .padding(.horizontal, 16).padding(.vertical, 20)
         .background(RoundedRectangle(cornerRadius: 14).fill(Ts.header))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(Ts.buttonBorder, lineWidth: 1))
         .overlay(
-            Text(label).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.muted)
+            Text(label).font(.ts(14, weight: .semibold)).foregroundColor(Ts.muted)
                 .padding(.horizontal, 6).background(Ts.panel)
                 .offset(x: 12, y: -10),
             alignment: .topLeading)
@@ -291,7 +294,7 @@ struct ServerView: View {
                         Button(r.address) { session.switchTo(r) }
                     }
                 } label: {
-                    Image(systemName: "star.fill").font(.system(size: 18)).foregroundColor(Ts.text).frame(width: 40, height: 40)
+                    Image(systemName: "star.fill").font(.ts(18)).foregroundColor(Ts.text).frame(width: 40, height: 40)
                 }
                 .accessibilityLabel("Servers")
                 HeaderButton(icon: "gearshape.fill", label: "Settings") { settings = true }
@@ -313,6 +316,7 @@ struct ServerView: View {
             }
             .padding(15)
         }
+        .id(session.look)
         .fullScreenCover(isPresented: Binding(get: { fullStream && streams.watching != 0 }, set: { fullStream = $0 })) {
             WatchView(streams: streams, onSmaller: { fullStream = false }).environmentObject(session)
         }
@@ -342,54 +346,54 @@ struct ServerView: View {
                 ProgressView().tint(Ts.text)
                 Text(session.waitingForOld ? "Waiting for the server to let go of the old connection… (try \(session.reconnecting))"
                                            : "Connection lost. Reconnecting… (try \(session.reconnecting))")
-                    .font(.footnote).foregroundColor(Ts.title)
+                    .font(.ts(13)).foregroundColor(Ts.title)
                 Spacer()
             }
             .padding(10).background(Color.orange.opacity(0.3))
         }
         if let n = session.notice ?? session.voiceNote {
-            Text(n).font(.footnote).foregroundColor(Ts.errorText)
+            Text(n).font(.ts(13)).foregroundColor(Ts.errorText)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.errorBg)
         }
         if !session.whisperedBy.isEmpty {
             Text("\(session.whisperedBy.joined(separator: ", ")) whispers to you")
-                .font(.footnote.weight(.semibold)).foregroundColor(Ts.whisper)
+                .font(.ts(13, weight: .semibold)).foregroundColor(Ts.whisper)
                 .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.whisper.opacity(0.12))
         }
         if let poke = session.pokeText {
             HStack {
                 Image(systemName: "hand.point.right.fill")
-                Text(poke).font(.footnote)
+                Text(poke).font(.ts(13))
                 Spacer()
                 Button("OK") { session.pokeText = nil }
             }
-            .foregroundColor(Ts.afk).padding(10).background(Color(hex: 0xEAB308, opacity: 0.2))
+            .foregroundColor(Ts.afk).padding(10).background(Ts.afkBg)
         }
     }
 
     private var channelPanel: some View {
         Panel(header: {
-            Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.system(size: 16))
+            Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.ts(16))
             Text(session.serverName.isEmpty ? "Server" : session.serverName)
-                .font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
+                .font(.ts(16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
             Spacer()
             if let line = LineQuality.text(pingMs: session.pingMs, lossPercent: session.lossPercent) {
-                Text(line).font(.system(size: 11, weight: .semibold)).foregroundColor(LineQuality.color(pingMs: session.pingMs, lossPercent: session.lossPercent)).lineLimit(1)
+                Text(line).font(.ts(11, weight: .semibold)).foregroundColor(LineQuality.color(pingMs: session.pingMs, lossPercent: session.lossPercent)).lineLimit(1)
             }
             Button(action: { searching.toggle(); if !searching { query = "" } }) {
-                Image(systemName: searching ? "xmark.circle.fill" : "magnifyingglass").font(.system(size: 18)).foregroundColor(Ts.text)
+                Image(systemName: searching ? "xmark.circle.fill" : "magnifyingglass").font(.ts(18)).foregroundColor(Ts.text)
             }
             .accessibilityLabel(searching ? "Close search" : "Search")
             if session.settings.adminTools {
                 Button(action: { editing = EditTarget(channel: nil, parent: 0) }) {
-                    Image(systemName: "plus.circle.fill").font(.system(size: 20)).foregroundColor(Ts.accent)
+                    Image(systemName: "plus.circle.fill").font(.ts(20)).foregroundColor(Ts.accent)
                 }
                 .accessibilityLabel("New channel")
             }
         }) {
             if searching {
                 TextField("Search people and channels", text: $query)
-                    .font(.system(size: 16)).foregroundColor(Ts.title)
+                    .font(.ts(16)).foregroundColor(Ts.title)
                     .autocapitalization(.none).disableAutocorrection(true)
                     .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
                     .padding(.horizontal, 12).padding(.top, 10)
@@ -397,7 +401,7 @@ struct ServerView: View {
             ScrollView {
                 LazyVStack(spacing: 8) {
                     if searching, !query.trimmingCharacters(in: .whitespaces).isEmpty, shownRows.isEmpty {
-                        Text("Nobody and no channel by that name").font(.system(size: 13)).foregroundColor(Ts.muted).padding(.top, 20)
+                        Text("Nobody and no channel by that name").font(.ts(13)).foregroundColor(Ts.muted).padding(.top, 20)
                     }
                     ForEach(shownRows, id: \.channel.id) { row in
                         ChannelBox(row: row, here: row.channel.id == session.ownChannelId, onPerson: { person = $0 }, onPassword: { askPassword = $0 }, onEdit: { editing = EditTarget(channel: $0, parent: $0.parent) }, onNew: { editing = $0 }, onInfo: { info = $0 })
@@ -470,11 +474,11 @@ struct ChannelBox: View {
                     if ch.iconId > Pictures.builtinIconMax, let f = ServerFile.icon(ch.iconId) {
                         ServerImage(file: f).frame(width: 18, height: 18)
                     } else {
-                        Image(systemName: "music.note").font(.system(size: 15)).foregroundColor(Ts.accent)
+                        Image(systemName: "music.note").font(.ts(15)).foregroundColor(Ts.accent)
                     }
-                    Text(ch.displayName).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title).lineLimit(1)
+                    Text(ch.displayName).font(.ts(14, weight: .semibold)).foregroundColor(Ts.title).lineLimit(1)
                     Spacer()
-                    if ch.hasPassword { Image(systemName: "lock.fill").font(.system(size: 12)).foregroundColor(Ts.muted) }
+                    if ch.hasPassword { Image(systemName: "lock.fill").font(.ts(12)).foregroundColor(Ts.muted) }
                 }
             }
             .padding(.horizontal, 12).padding(.vertical, 10)
@@ -496,12 +500,12 @@ struct ChannelBox: View {
         if let line = s.line {
             GeometryReader { g in
                 Path { p in p.move(to: CGPoint(x: 0, y: g.size.height / 2)); p.addLine(to: CGPoint(x: g.size.width, y: g.size.height / 2)) }
-                    .stroke(Color(hex: 0x94A3B8, opacity: 0.45), style: StrokeStyle(lineWidth: 2, dash: line == .solid ? [] : (line == .dashed ? [8, 6] : [2, 5])))
+                    .stroke(Ts.spacerLine, style: StrokeStyle(lineWidth: 2, dash: line == .solid ? [] : (line == .dashed ? [8, 6] : [2, 5])))
             }
             .frame(height: 14)
         } else {
             let text = s.repeats ? String(repeating: s.text, count: max(1, 160 / max(1, s.text.count) + 1)) : s.text
-            Text(text).font(.system(size: 14, weight: .bold)).foregroundColor(s.repeats ? Color(hex: 0x94A3B8) : Ts.username).lineLimit(1)
+            Text(text).font(.ts(14, weight: .bold)).foregroundColor(s.repeats ? Ts.spacerRepeat : Ts.username).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: s.align == .left ? .leading : (s.align == .center ? .center : .trailing))
         }
     }
@@ -517,29 +521,29 @@ struct PersonRow: View {
         let me = c.id == session.ownId
         Button(action: onTap) {
             HStack(spacing: 8) {
-                Rectangle().fill(c.talking ? Ts.talking : Color.clear).frame(width: 2, height: 34)
+                Rectangle().fill(c.talking ? Ts.talking : Color.clear).frame(width: 2, height: Ts.size(34))
                 Spacer().frame(width: 17)
                 AvatarView(talking: c.talking, client: c)
-                Text(c.nickname).font(.system(size: 13.5, weight: .medium)).foregroundColor(c.talking ? Ts.talking : Ts.username).lineLimit(1)
+                Text(c.nickname).font(.ts(13.5, weight: .medium)).foregroundColor(c.talking ? Ts.talking : Ts.username).lineLimit(1)
                 Spacer(minLength: 4)
                 HStack(spacing: 4) {
                     if c.outputMuted || !c.outputHardware {
-                        Image(systemName: "speaker.slash.fill").font(.system(size: 12)).foregroundColor(Ts.red)
+                        Image(systemName: "speaker.slash.fill").font(.ts(12)).foregroundColor(Ts.red)
                     } else if c.inputMuted || !c.inputHardware {
-                        Image(systemName: "mic.slash.fill").font(.system(size: 12)).foregroundColor(Ts.red)
+                        Image(systemName: "mic.slash.fill").font(.ts(12)).foregroundColor(Ts.red)
                     } else if !session.canTalk(c) {
-                        Image(systemName: "mic.slash").font(.system(size: 12)).foregroundColor(Ts.amber)
+                        Image(systemName: "mic.slash").font(.ts(12)).foregroundColor(Ts.amber)
                     }
                     if c.streaming {
                         if !me && c.channel == session.ownChannelId {
-                            Text("WATCH").font(.system(size: 10, weight: .bold)).foregroundColor(.white)
+                            Text("WATCH").font(.ts(10, weight: .bold)).foregroundColor(.white)
                                 .padding(.horizontal, 7).padding(.vertical, 3)
                                 .background(RoundedRectangle(cornerRadius: 5).fill(Ts.watch))
                                 .onTapGesture { session.watch(c.id) }
                         }
-                        Image(systemName: "video.fill").font(.system(size: 12)).foregroundColor(Ts.green)
+                        Image(systemName: "video.fill").font(.ts(12)).foregroundColor(Ts.green)
                     }
-                    if c.away { TagLabel(text: "AFK", color: Ts.afk, border: Color(hex: 0xEAB308, opacity: 0.3)) }
+                    if c.away { TagLabel(text: "AFK", color: Ts.afk, border: Ts.afkBorder) }
                     if me { TagLabel(text: "YOU", color: Ts.you, border: Ts.youBorder) }
                     ForEach(session.badgeIds(c), id: \.self) { GroupBadge(id: $0) }
                 }
@@ -571,7 +575,7 @@ struct ChatPane: View {
                     Color.black.ignoresSafeArea()
                     ServerImage(file: .picture(p), fit: true).ignoresSafeArea()
                     Button(action: { viewing = nil }) {
-                        Image(systemName: "xmark.circle.fill").font(.system(size: 30)).foregroundColor(.white.opacity(0.85)).padding(16)
+                        Image(systemName: "xmark.circle.fill").font(.ts(30)).foregroundColor(.white.opacity(0.85)).padding(16)
                     }
                     .accessibilityLabel("Close")
                 }
@@ -585,7 +589,7 @@ struct ChatPane: View {
                     ScrollView {
                         LazyVStack(alignment: .leading, spacing: 6) {
                             if session.chat.isEmpty {
-                                Text("No messages yet").font(.system(size: 13)).foregroundColor(Ts.muted).padding(.top, 20).frame(maxWidth: .infinity)
+                                Text("No messages yet").font(.ts(13)).foregroundColor(Ts.muted).padding(.top, 20).frame(maxWidth: .infinity)
                             }
                             ForEach(session.chat, id: \.id) { e in line(e).id(e.id) }
                         }
@@ -607,7 +611,7 @@ struct ChatPane: View {
                         .accessibilityLabel("Send a picture")
                     }
                     TextField("", text: $message, onCommit: send)
-                        .foregroundColor(.white)
+                        .foregroundColor(Ts.typed)
                         .placeholder(when: message.isEmpty) { Text(session.conversation == nil ? "Message the channel" : "Private message").foregroundColor(Ts.placeholder) }
                         .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
                     Button(action: send) {
@@ -623,15 +627,15 @@ struct ChatPane: View {
     }
 
     @ViewBuilder private func line(_ e: Chat.Entry) -> some View {
-        let time = Text(Self.time(e.time) + " ").font(.system(size: 11)).foregroundColor(Ts.event)
+        let time = Text(Self.time(e.time) + " ").font(.ts(11)).foregroundColor(Ts.event)
         if let parts = e.event {
-            parts.reduce(time) { $0 + Text($1.text).font(.system(size: 12.5)).fontWeight($1.bold ? .semibold : .regular).foregroundColor(Ts.event) }
+            parts.reduce(time) { $0 + Text($1.text).font(.ts(12.5)).fontWeight($1.bold ? .semibold : .regular).foregroundColor(Ts.event) }
                 .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             let found = Pictures.channelPictures(e.text)
             VStack(alignment: .leading, spacing: 6) {
-                (time + Text(e.senderName.isEmpty ? "" : e.senderName + ": ").font(.system(size: 14, weight: .bold)).foregroundColor(e.outgoing ? Ts.you : Ts.sender)
-                    + Text(found.text).font(.system(size: 14)).foregroundColor(Ts.text))
+                (time + Text(e.senderName.isEmpty ? "" : e.senderName + ": ").font(.ts(14, weight: .bold)).foregroundColor(e.outgoing ? Ts.you : Ts.sender)
+                    + Text(found.text).font(.ts(14)).foregroundColor(Ts.text))
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ForEach(found.pictures.indices, id: \.self) { i in
                     Button(action: { viewing = found.pictures[i] }) {
@@ -664,12 +668,12 @@ struct ChatPane: View {
         let selected = session.conversation == uid
         return HStack(spacing: 4) {
             Button(action: { session.selectConversation(uid) }) {
-                Text(title).font(.system(size: 13, weight: .semibold)).foregroundColor(selected ? Ts.bright : Ts.tab)
+                Text(title).font(.ts(13, weight: .semibold)).foregroundColor(selected ? Ts.bright : Ts.tab)
             }
             .buttonStyle(.plain)
             if count > 0 { Circle().fill(Ts.red).frame(width: 8, height: 8) }
             if selected, let u = uid {
-                Button(action: { session.closePrivate(u) }) { Image(systemName: "xmark").font(.system(size: 10, weight: .bold)).foregroundColor(Ts.muted) }
+                Button(action: { session.closePrivate(u) }) { Image(systemName: "xmark").font(.ts(10, weight: .bold)).foregroundColor(Ts.muted) }
                     .buttonStyle(.plain)
             }
         }
@@ -720,24 +724,24 @@ struct FavouriteSheet: View {
 
     var body: some View {
         ZStack {
-            Ts.page.ignoresSafeArea()
+            Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
                     Button("Cancel") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted)
                     Spacer()
-                    Text("Favourite").font(.system(size: 17, weight: .bold)).foregroundColor(Ts.bright)
+                    Text("Favourite").font(.ts(17, weight: .bold)).foregroundColor(Ts.bright)
                     Spacer()
                     Button("Save") {
                         RecentServers.update(address: server.address, folder: folder, channel: channel,
                                              channelPassword: channelPassword.isEmpty && hadPassword ? nil : channelPassword,
                                              identity: identity)
                         presentation.wrappedValue.dismiss()
-                    }.font(.body.weight(.semibold)).foregroundColor(Ts.accent)
+                    }.font(.ts(17, weight: .semibold)).foregroundColor(Ts.accent)
                 }
                 .padding(16).background(Ts.header)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(server.address).font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title)
+                        Text(server.address).font(.ts(16, weight: .bold)).foregroundColor(Ts.title)
                         label("FOLDER"); field("Folder (optional)", $folder)
                         label("CHANNEL TO JOIN"); field("Channel name, or Parent/Child", $channel)
                         label("CHANNEL PASSWORD"); secure("Leave blank to keep the saved one", $channelPassword)
@@ -748,31 +752,31 @@ struct FavouriteSheet: View {
                         }
                         .pickerStyle(MenuPickerStyle()).accentColor(Ts.accent)
                         Text("Which identity this server sees you as. Servers remember an identity, so changing it makes you a new person there.")
-                            .font(.system(size: 12)).foregroundColor(Ts.muted)
+                            .font(.ts(12)).foregroundColor(Ts.muted)
                         Text("After connecting, Teamsheep joins this channel as soon as the server lists it. Leave it empty to stay in the server's default channel.")
-                            .font(.system(size: 12)).foregroundColor(Ts.muted)
+                            .font(.ts(12)).foregroundColor(Ts.muted)
                     }
                     .padding(16)
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .tsScheme()
         .onAppear {
             folder = server.folder; channel = server.channel; identity = server.identity
             hadPassword = !RecentServers.password(for: RecentServers.favouriteChannelKey(server.address)).isEmpty
         }
     }
 
-    private func label(_ t: String) -> some View { Text(t).font(.system(size: 11, weight: .bold)).foregroundColor(Ts.muted) }
+    private func label(_ t: String) -> some View { Text(t).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted) }
 
     private func field(_ hint: String, _ text: Binding<String>) -> some View {
-        TextField("", text: text).foregroundColor(.white)
+        TextField("", text: text).foregroundColor(Ts.typed)
             .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
     }
 
     private func secure(_ hint: String, _ text: Binding<String>) -> some View {
-        SecureField("", text: text).foregroundColor(.white)
+        SecureField("", text: text).foregroundColor(Ts.typed)
             .placeholder(when: text.wrappedValue.isEmpty) { Text(hint).foregroundColor(Ts.placeholder) }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
     }

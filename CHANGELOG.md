@@ -4,6 +4,12 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test32
+- New: light theme (Settings, UI, Theme): Dark, Light, or Automatic, which follows the phone's dark mode. The app stays dark until you choose another. The colours are PocketTS's.
+- New: size (Settings, UI, Size): text and rows at 85, 100, 115 or 125 per cent on every screen.
+- New: background picture (Settings, UI): a picture from your phone behind the connect and server screens, kept on the phone. "Picture shows through" sets how much of it is seen through the boxes, 0 to 30 per cent. It fills the screen from its middle; choosing which part to show isn't in yet.
+- Tested in CI: the colours in both themes read on their boxes (contrast of 4.5 to 1 or better), the settings are kept, old settings still load, and pictures of the screens in each look. Device-only: Automatic following a real phone's dark mode, and choosing a real photo.
+
 ## v0.3.0-test31
 - Fixed: the app now knows its own version. Every build up to test30 said "Teamsheep 1.0 (build 1)" in Settings and in the debug log, whichever one was installed. From here on the build number there matches the one in the release's description.
 - Fixed: opening and closing a stream. The stream screen didn't follow the stream itself, so it could open late, or stay after Close, until something else on the screen changed.

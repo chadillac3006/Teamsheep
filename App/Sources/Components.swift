@@ -8,12 +8,12 @@ struct AppHeader<Right: View>: View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
                 Image("HeaderIcon").resizable().frame(width: 24, height: 24).cornerRadius(5)
-                Text("Teamsheep").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.bright)
+                Text("Teamsheep").font(.ts(16, weight: .bold)).foregroundColor(Ts.bright).lineLimit(1).minimumScaleFactor(0.6)
                 Spacer()
                 right()
             }
             .padding(.leading, 16).padding(.trailing, 4)
-            .frame(height: 44)
+            .frame(height: Ts.size(44))
             .background(Ts.header)
             Rectangle().fill(Ts.hairline).frame(height: 1)
         }
@@ -27,7 +27,7 @@ struct HeaderButton: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 18)).foregroundColor(tint).frame(width: 40, height: 40)
+            Image(systemName: icon).font(.ts(18)).foregroundColor(tint).frame(width: 40, height: 40)
         }
         .accessibilityLabel(label)
     }
@@ -44,7 +44,7 @@ struct RoundButton: View {
         ZStack {
             Circle().fill(fill)
             Circle().stroke(border, lineWidth: 1)
-            Image(systemName: icon).font(.system(size: 19)).foregroundColor(tint)
+            Image(systemName: icon).font(.system(size: 19)).foregroundColor(tint)   // the circle keeps its size, so the row always fits
         }
         .frame(width: 48, height: 48)
         .contentShape(Circle())
@@ -136,7 +136,7 @@ struct ControlsBar: View {
             if !session.whisperList.isEmpty {
                 HStack(spacing: 8) {
                     Image(systemName: "ear.fill").foregroundColor(Ts.whisper)
-                    Text("Whisper: " + session.whisperNames.joined(separator: ", ")).font(.system(size: 13, weight: .semibold)).foregroundColor(Ts.whisper).lineLimit(1)
+                    Text("Whisper: " + session.whisperNames.joined(separator: ", ")).font(.ts(13, weight: .semibold)).foregroundColor(Ts.whisper).lineLimit(1)
                     Spacer()
                     Button(action: { session.clearWhisperList() }) { Image(systemName: "xmark.circle.fill").foregroundColor(Ts.whisper) }
                 }
@@ -146,9 +146,9 @@ struct ControlsBar: View {
             if streams.cameraOn { CameraBar(streams: streams) }
             if streams.sharing || streams.shareNote != nil {
                 HStack(spacing: 6) {
-                    Image(systemName: "circle.fill").font(.system(size: 8)).foregroundColor(streams.shareLive ? Ts.green : Ts.amber)
+                    Image(systemName: "circle.fill").font(.ts(8)).foregroundColor(streams.shareLive ? Ts.green : Ts.amber)
                     Text(streams.shareNote ?? (streams.shareLive ? "Sharing your \(streams.cameraOn ? "camera" : "screen") · \(streams.viewerCount) watching" : "Getting ready…"))
-                        .font(.footnote).foregroundColor(Ts.muted)
+                        .font(.ts(13)).foregroundColor(Ts.muted)
                     Spacer()
                 }
                 .padding(.horizontal, 4)
@@ -190,7 +190,7 @@ struct ViewSwitch: View {
     private func tab(_ title: String, active: Bool, dot: Bool, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
             HStack(spacing: 6) {
-                Text(title).font(.system(size: 14, weight: .semibold)).foregroundColor(active ? Ts.bright : Ts.tab)
+                Text(title).font(.ts(14, weight: .semibold)).foregroundColor(active ? Ts.bright : Ts.tab)
                 if dot { Circle().fill(Ts.red).frame(width: 8, height: 8) }
             }
             .frame(maxWidth: .infinity).padding(.vertical, 8)
@@ -224,7 +224,8 @@ struct AvatarView: View {
     var size: CGFloat = 24
     var client: ServerModel.Client?
     var body: some View {
-        ZStack(alignment: .bottom) {
+        let size = Ts.size(self.size)
+        return ZStack(alignment: .bottom) {
             Circle().fill(Ts.avatar)
             Image(systemName: "person.fill").resizable().scaledToFit()
                 .foregroundColor(Ts.placeholder).frame(width: size * 0.62, height: size * 0.62).padding(.bottom, size * 0.08)
@@ -241,7 +242,7 @@ struct TagLabel: View {
     let color: Color
     let border: Color
     var body: some View {
-        Text(text).font(.system(size: 10, weight: .bold)).foregroundColor(color)
+        Text(text).font(.ts(10, weight: .bold)).foregroundColor(color)
             .padding(.horizontal, 6).padding(.vertical, 1)
             .overlay(RoundedRectangle(cornerRadius: 4).stroke(border, lineWidth: 1))
     }
@@ -262,7 +263,7 @@ struct GroupBadge: View {
         }
     }
     var body: some View {
-        if let c = color { Image(systemName: "shield.fill").font(.system(size: size)).foregroundColor(c) }
+        if let c = color { Image(systemName: "shield.fill").font(.ts(size)).foregroundColor(c) }
         else if id > Pictures.builtinIconMax, let f = ServerFile.icon(id) { ServerImage(file: f).frame(width: size, height: size) }
     }
 }

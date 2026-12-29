@@ -595,3 +595,84 @@ final class VersionTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(build, 32)
     }
 }
+
+
+final class LookTests: XCTestCase {
+    override func tearDown() { Ts.look = Look(); super.tearDown() }
+
+    func testThemes() {
+        XCTAssertFalse(Look.isLight(.dark, phoneDark: false))
+        XCTAssertTrue(Look.isLight(.light, phoneDark: true))
+        XCTAssertFalse(Look.isLight(.auto, phoneDark: true))
+        XCTAssertTrue(Look.isLight(.auto, phoneDark: false))
+    }
+
+    func testColoursFollowTheLook() {
+        Ts.look = Look()
+        XCTAssertEqual(Ts.colors, TsColors.dark)
+        Ts.look = Look(light: true)
+        XCTAssertEqual(Ts.colors, TsColors.light)
+        Ts.look = Look(light: true, picture: 5, show: 0.9)
+        XCTAssertEqual(Ts.colors.page >> 24, 0, "the page is clear over a picture")
+        XCTAssertEqual(Ts.colors.panel >> 24, 179, "never more than 30 per cent through")
+        XCTAssertEqual(Ts.colors.text, TsColors.light.text)
+    }
+
+    func testSize() {
+        Ts.look = Look(scale: 1.25)
+        XCTAssertEqual(Ts.size(16), 20, accuracy: 0.001)
+    }
+
+    func testSettingsKeepTheLookAndOldOnesLoad() throws {
+        var v = VoiceSettings()
+        v.theme = .auto; v.uiScale = 115; v.picture = 7; v.pictureShow = 80
+        let back = try JSONDecoder().decode(VoiceSettings.self, from: JSONEncoder().encode(v))
+        XCTAssertEqual(back, v)
+        let look = back.look(phoneDark: false)
+        XCTAssertTrue(look.light)
+        XCTAssertEqual(look.scale, 1.15, accuracy: 0.001)
+        XCTAssertEqual(look.show, 0.3, accuracy: 0.001)
+        let old = try JSONDecoder().decode(VoiceSettings.self, from: Data("{}".utf8))
+        XCTAssertEqual(old.theme, .dark)
+        XCTAssertEqual(old.uiScale, 100)
+    }
+
+    /// Text has to read on its box in both themes (4.5 : 1, the usual measure for small text).
+    func testTextReadsOnItsBox() {
+        func light(_ c: UInt32) -> Double {
+            func part(_ shift: UInt32) -> Double {
+                let v = Double((c >> shift) & 0xff) / 255
+                return v <= 0.03928 ? v / 12.92 : pow((v + 0.055) / 1.055, 2.4)
+            }
+            let r = 0.2126 * part(16)
+            let g = 0.7152 * part(8)
+            return r + g + 0.0722 * part(0)
+        }
+        func contrast(_ a: UInt32, _ b: UInt32) -> Double {
+            let x = light(a), y = light(b)
+            return (max(x, y) + 0.05) / (min(x, y) + 0.05)
+        }
+        for t in [TsColors.dark, TsColors.light] {
+            for box in [t.page, t.header, t.panel, t.card] {
+                XCTAssertGreaterThan(contrast(t.text, box), 4.5)
+                XCTAssertGreaterThan(contrast(t.title, box), 4.5)
+                XCTAssertGreaterThan(contrast(t.muted, box), 4.5)
+            }
+            XCTAssertGreaterThan(contrast(t.typed, t.input), 4.5)
+            XCTAssertGreaterThan(contrast(t.errorText, t.errorBg), 4.5)
+        }
+    }
+
+    func testWallpaperFile() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("wall-\(UUID().uuidString)/b.jpg")
+        XCTAssertNil(Wallpaper.image(3, at: url))
+        let picture = UIGraphicsImageRenderer(size: CGSize(width: 20, height: 40)).image { c in
+            UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 20, height: 40))
+        }
+        XCTAssertTrue(Wallpaper.save(try XCTUnwrap(picture.jpegData(compressionQuality: 0.9)), at: url))
+        XCTAssertNotNil(Wallpaper.image(3, at: url))
+        XCTAssertNil(Wallpaper.image(0, at: url))
+        Wallpaper.remove(at: url)
+        XCTAssertNil(Wallpaper.image(3, at: url))
+    }
+}

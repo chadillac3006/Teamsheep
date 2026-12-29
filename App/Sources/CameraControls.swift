@@ -76,7 +76,7 @@ struct CameraBar: View {
                 Spacer()
                 ForEach(Array(streams.lenses.enumerated()), id: \.offset) { i, lens in
                     Button(action: { streams.selectLens(i) }) {
-                        Text(lens.label).font(.system(size: 14, weight: .bold))
+                        Text(lens.label).font(.ts(14, weight: .bold))
                             .foregroundColor(i == streams.lensIndex ? .white : Ts.text)
                             .padding(.horizontal, 12).padding(.vertical, 8)
                             .background(RoundedRectangle(cornerRadius: 10).fill(i == streams.lensIndex ? Ts.share : Ts.button))
@@ -89,10 +89,10 @@ struct CameraBar: View {
                     Image(systemName: "minus.magnifyingglass").foregroundColor(Ts.muted)
                     Slider(value: Binding(get: { streams.zoom }, set: { streams.setZoom($0) }), in: 1...streams.zoomMax).tint(Ts.accent)
                     Image(systemName: "plus.magnifyingglass").foregroundColor(Ts.muted)
-                    Text(String(format: "%.1f×", streams.zoom)).font(.system(size: 13, weight: .bold)).foregroundColor(Ts.title).frame(width: 44)
+                    Text(String(format: "%.1f×", streams.zoom)).font(.ts(13, weight: .bold)).foregroundColor(Ts.title).frame(width: 44)
                 }
             }
-            Text("Tap the picture to focus there.").font(.system(size: 12)).foregroundColor(Ts.muted)
+            Text("Tap the picture to focus there.").font(.ts(12)).foregroundColor(Ts.muted)
         }
         .padding(12)
         .tsCard()
@@ -102,7 +102,7 @@ struct CameraBar: View {
         Button(action: action) {
             HStack(spacing: 6) {
                 Image(systemName: icon)
-                Text(text).font(.system(size: 14, weight: .bold))
+                Text(text).font(.ts(14, weight: .bold))
             }
             .foregroundColor(on ? .white : Ts.text)
             .padding(.horizontal, 12).padding(.vertical, 8)

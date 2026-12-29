@@ -77,6 +77,26 @@ final class ScreenshotTests: XCTestCase {
 
         try shot("7-chat", AnyView(ZStack { Ts.page.ignoresSafeArea(); ChatPane(message: .constant("")).padding(15) }.preferredColorScheme(.dark).environmentObject(s)))
         try shot("8-settings", AnyView(SettingsView().environmentObject(s)))
+        // The other looks: light, light with the largest size, and a background picture (drawn here)
+        let before = s.settings
+        s.settings = VoiceSettings()
+        s.settings.theme = .light
+        try shot("10-light", AnyView(RootView().environmentObject(s)))
+        try shot("11-light-settings", AnyView(SettingsView(tab: .ui).environmentObject(s)))
+        s.settings.uiScale = 125
+        try shot("12-light-large", AnyView(RootView().environmentObject(s)))
+        s.settings = VoiceSettings()
+        let art = UIGraphicsImageRenderer(size: CGSize(width: 400, height: 800)).image { c in
+            let colours = [UIColor.systemPurple.cgColor, UIColor.systemOrange.cgColor] as CFArray
+            let g = CGGradient(colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colours, locations: [0, 1])!
+            c.cgContext.drawLinearGradient(g, start: .zero, end: CGPoint(x: 400, y: 800), options: [])
+        }
+        XCTAssertTrue(Wallpaper.save(try XCTUnwrap(art.jpegData(compressionQuality: 0.8))))
+        s.settings.picture = 1
+        s.settings.pictureShow = 30
+        try shot("13-picture", AnyView(RootView().environmentObject(s)))
+        Wallpaper.remove()
+        s.settings = before
         func clients(_ nodes: [ServerModel.Node]) -> [ServerModel.Client] { nodes.flatMap { $0.clients + clients($0.children) } }
         let sam = try XCTUnwrap(clients(s.tree).first { $0.nickname == "Sam" })
         try shot("9-person", AnyView(PersonSheet(client: sam, openChat: {}).environmentObject(s)))

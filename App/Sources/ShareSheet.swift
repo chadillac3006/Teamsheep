@@ -18,20 +18,20 @@ struct ShareSheet: View {
 
     var body: some View {
         ZStack {
-            Ts.page.ignoresSafeArea()
+            Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text(what == .camera ? "Share your camera" : "Share your screen").font(.system(size: 20, weight: .bold)).foregroundColor(Ts.title)
+                    Text(what == .camera ? "Share your camera" : "Share your screen").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
                     Button(action: { presentation.wrappedValue.dismiss() }) {
-                        Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).foregroundColor(Ts.muted)
+                        Image(systemName: "xmark").font(.ts(18, weight: .semibold)).foregroundColor(Ts.muted)
                     }
                     .accessibilityLabel("Close")
                 }
                 .padding(16).background(Ts.header)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 16) {
-                        Text("Everyone in your channel can watch").font(.system(size: 14)).foregroundColor(Ts.muted)
+                        Text("Everyone in your channel can watch").font(.ts(14)).foregroundColor(Ts.muted)
                         heading("What")
                         segmented(["Camera", "Screen"], selected: what == .camera ? 0 : 1) { what = $0 == 0 ? .camera : .screen }
                         if what == .camera {
@@ -44,7 +44,7 @@ struct ShareSheet: View {
                             options.bitrateKbps = ShareOptions.suggestedKbps(height: options.height, fps: options.fps)
                         }
                         Text(what == .screen ? "Source sends the screen as it is. A lower number shrinks it." : "Source uses the camera's biggest picture.")
-                            .font(.system(size: 13)).foregroundColor(Ts.muted)
+                            .font(.ts(13)).foregroundColor(Ts.muted)
                         heading("Frame rate")
                         segmented(ShareOptions.rates.map { "\($0) fps" }, selected: ShareOptions.rates.firstIndex(of: options.fps) ?? 2) {
                             options.fps = ShareOptions.rates[$0]
@@ -52,42 +52,42 @@ struct ShareSheet: View {
                         }
                         HStack {
                             heading("Bitrate")
-                            Text("\(options.bitrateKbps) Kbps").font(.system(size: 14, weight: .bold)).foregroundColor(Ts.title)
+                            Text("\(options.bitrateKbps) Kbps").font(.ts(14, weight: .bold)).foregroundColor(Ts.title)
                                 .padding(.horizontal, 12).padding(.vertical, 6)
-                                .background(RoundedRectangle(cornerRadius: 10).fill(Color(hex: 0x1E3A5F)))
+                                .background(RoundedRectangle(cornerRadius: 10).fill(Ts.info))
                         }
                         Slider(value: Binding(get: { Double(options.bitrateKbps) }, set: { options.bitrateKbps = Int($0 / 100) * 100 }), in: 500...10000, step: 100).tint(Ts.accent)
                         HStack {
                             heading("Viewer limit")
                             Spacer()
                             stepButton("minus") { options.viewerLimit = max(0, options.viewerLimit - 1) }
-                            Text(options.viewerLimit == 0 ? "None" : "\(options.viewerLimit)").font(.system(size: 16, weight: .bold)).foregroundColor(Ts.title).frame(minWidth: 50)
+                            Text(options.viewerLimit == 0 ? "None" : "\(options.viewerLimit)").font(.ts(16, weight: .bold)).foregroundColor(Ts.title).frame(minWidth: 50)
                             stepButton("plus") { options.viewerLimit = min(99, options.viewerLimit + 1) }
                         }
                         if what == .screen {
                             Button(action: { options.shareAudio.toggle() }) {
                                 HStack(spacing: 14) {
                                     Image(systemName: options.shareAudio ? "checkmark.square.fill" : "square")
-                                        .font(.system(size: 26)).foregroundColor(options.shareAudio ? Ts.accent : Ts.muted)
-                                    Text("Share the phone's sound").font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+                                        .font(.ts(26)).foregroundColor(options.shareAudio ? Ts.accent : Ts.muted)
+                                    Text("Share the phone's sound").font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
                                     Spacer()
                                 }
                             }
                             .buttonStyle(.plain)
                             Text("What apps play on the phone goes to the viewers with the picture. Your microphone and the channel's voices are not included.")
-                                .font(.system(size: 13)).foregroundColor(Ts.muted)
+                                .font(.ts(13)).foregroundColor(Ts.muted)
                         }
                         heading("Privacy")
                         segmented(["Public", "Contacts", "Private"], selected: 0, disabled: [1, 2]) { _ in }
                         heading("Connection mode")
                         segmented(["P2P", "Server"], selected: 0, disabled: [1]) { _ in }
                         Text("Only public, peer to peer sharing works today: TeamSpeak's servers don't offer the others yet, and the app doesn't know how they are asked for.")
-                            .font(.system(size: 13)).foregroundColor(Ts.muted)
+                            .font(.ts(13)).foregroundColor(Ts.muted)
                         HStack {
                             Spacer()
                             Button("Cancel") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.muted).padding(.trailing, 16)
                             Button(action: { presentation.wrappedValue.dismiss(); start(what, front) }) {
-                                Text("Go live").font(.system(size: 17, weight: .bold)).foregroundColor(.white)
+                                Text("Go live").font(.ts(17, weight: .bold)).foregroundColor(.white)
                                     .padding(.horizontal, 28).padding(.vertical, 12)
                                     .background(Capsule().fill(Ts.accentFill))
                             }
@@ -100,11 +100,11 @@ struct ShareSheet: View {
                 .background(Ts.panel)
             }
         }
-        .preferredColorScheme(.dark)
+        .tsScheme()
     }
 
     private func heading(_ t: String) -> some View {
-        Text(t).font(.system(size: 18, weight: .bold)).foregroundColor(Ts.title)
+        Text(t).font(.ts(18, weight: .bold)).foregroundColor(Ts.title)
     }
 
     private func stepButton(_ icon: String, _ action: @escaping () -> Void) -> some View {
@@ -119,7 +119,7 @@ struct ShareSheet: View {
         HStack(spacing: 4) {
             ForEach(items.indices, id: \.self) { i in
                 Button(action: { if !disabled.contains(i) { pick(i) } }) {
-                    Text(items[i]).font(.system(size: 15, weight: .bold))
+                    Text(items[i]).font(.ts(15, weight: .bold))
                         .foregroundColor(selected == i ? .white : (disabled.contains(i) ? Ts.muted.opacity(0.4) : Ts.muted))
                         .frame(maxWidth: .infinity).padding(.vertical, 12)
                         .background(RoundedRectangle(cornerRadius: 10).fill(selected == i ? Ts.accentFill : Color.clear))

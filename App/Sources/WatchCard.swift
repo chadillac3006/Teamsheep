@@ -51,7 +51,7 @@ struct WatchCard: View {
             handle
             HStack(spacing: 4) {
                 Circle().fill(Ts.red).frame(width: 8, height: 8)
-                Text(title).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title).lineLimit(1)
+                Text(title).font(.ts(14, weight: .semibold)).foregroundColor(Ts.title).lineLimit(1)
                 Spacer(minLength: 4)
                 button(streams.soundOn ? "speaker.wave.2.fill" : "speaker.slash.fill", streams.soundOn ? "Stream sound off" : "Stream sound on") {
                     streams.setSound(!streams.soundOn)
@@ -82,7 +82,7 @@ struct WatchCard: View {
 
     private func button(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 16, weight: .semibold)).foregroundColor(Ts.text).frame(width: 38, height: 34)
+            Image(systemName: icon).font(.ts(16, weight: .semibold)).foregroundColor(Ts.text).frame(width: 38, height: 34)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -117,7 +117,7 @@ struct WatchView: View {
                     HStack(spacing: 24) {
                         Button(action: { session.setInputMuted(!session.inputMuted) }) {
                             RoundButton(icon: session.inputMuted ? "mic.slash.fill" : "mic.fill", label: "Microphone",
-                                        fill: session.inputMuted ? Ts.redButton : Ts.button, tint: .white)
+                                        fill: session.inputMuted ? Ts.redButton : Ts.button, tint: session.inputMuted ? .white : Ts.text)
                         }
                         if !session.whisperList.isEmpty { WhisperButton() }
                         TalkButton()
@@ -131,7 +131,7 @@ struct WatchView: View {
 
     private func chip(_ icon: String, _ label: String, _ action: @escaping () -> Void) -> some View {
         Button(action: action) {
-            Image(systemName: icon).font(.system(size: 17, weight: .semibold)).foregroundColor(.white)
+            Image(systemName: icon).font(.ts(17, weight: .semibold)).foregroundColor(.white)
                 .frame(width: 44, height: 44).background(Color.black.opacity(0.6)).cornerRadius(10)
         }
         .buttonStyle(.plain)

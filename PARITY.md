@@ -39,7 +39,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Server nicknames (1.4) | done | |
 | Security level raising (1.2) | done | test20 |
 | Hardware talk button (1.10) | n/a | iOS gives apps no volume-button press events while held; the on-screen talk button stays |
-| Light theme, size slider, background picture (1.11) | todo | |
+| Light theme, size, background picture (1.11) | partial | test32; choosing which part of the picture shows is todo |
 | Search people and channels (1.11) | done | test18 |
 | Debug log for bug reports (1.6) | done | test18, with the run before |
 | Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; test28: connection card for other people and our report to the server (unverified on a TS6 server) |

@@ -10,10 +10,10 @@ struct GroupsSheet: View {
 
     var body: some View {
         ZStack {
-            Ts.page.ignoresSafeArea()
+            Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text(session.liveClient(clientId)?.nickname ?? "Groups").font(.system(size: 20, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
+                    Text(session.liveClient(clientId)?.nickname ?? "Groups").font(.ts(20, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
                     Spacer()
                     Button("Done") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
                 }
@@ -22,14 +22,14 @@ struct GroupsSheet: View {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 12) {
                             if c.databaseId == 0 {
-                                Text("This person's server number isn't known yet, so groups can't be changed.").font(.system(size: 13)).foregroundColor(Ts.muted)
+                                Text("This person's server number isn't known yet, so groups can't be changed.").font(.ts(13)).foregroundColor(Ts.muted)
                             }
-                            Text("SERVER GROUPS").font(.system(size: 11, weight: .bold)).foregroundColor(Ts.muted)
+                            Text("SERVER GROUPS").font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
                             ForEach(session.serverGroupChoices(), id: \.group.id) { choice in serverRow(c, choice) }
                             Text("CHANNEL GROUP IN \((session.channel(c.channel)?.displayName ?? "THIS CHANNEL").uppercased())")
-                                .font(.system(size: 11, weight: .bold)).foregroundColor(Ts.muted).padding(.top, 8)
+                                .font(.ts(11, weight: .bold)).foregroundColor(Ts.muted).padding(.top, 8)
                             ForEach(session.channelGroupChoices(), id: \.id) { g in channelRow(c, g) }
-                            Text("The server decides whether you may; a refusal shows at the top.").font(.system(size: 12)).foregroundColor(Ts.muted)
+                            Text("The server decides whether you may; a refusal shows at the top.").font(.ts(12)).foregroundColor(Ts.muted)
                         }
                         .padding(16)
                     }
@@ -39,7 +39,7 @@ struct GroupsSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .tsScheme()
     }
 
     private func serverRow(_ c: ServerModel.Client, _ choice: ServerModel.GroupChoice) -> some View {
@@ -47,8 +47,8 @@ struct GroupsSheet: View {
         let allowed = c.databaseId != 0 && (member ? choice.canRemove : choice.canAdd)
         return Button(action: { session.setServerGroup(c, choice.group.id, member: !member) }) {
             HStack(spacing: 12) {
-                Image(systemName: member ? "checkmark.square.fill" : "square").font(.system(size: 22)).foregroundColor(member ? Ts.accent : Ts.muted)
-                Text(choice.group.name).font(.system(size: 16, weight: .semibold)).foregroundColor(Ts.title)
+                Image(systemName: member ? "checkmark.square.fill" : "square").font(.ts(22)).foregroundColor(member ? Ts.accent : Ts.muted)
+                Text(choice.group.name).font(.ts(16, weight: .semibold)).foregroundColor(Ts.title)
                 Spacer()
             }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.row))
@@ -63,8 +63,8 @@ struct GroupsSheet: View {
         let allowed = c.databaseId != 0 && !current && session.canSwitchChannelGroup(from: c.channelGroup, to: g)
         return Button(action: { session.setChannelGroup(c, g.id) }) {
             HStack(spacing: 12) {
-                Image(systemName: current ? "largecircle.fill.circle" : "circle").font(.system(size: 22)).foregroundColor(current ? Ts.accent : Ts.muted)
-                Text(g.name).font(.system(size: 16, weight: .semibold)).foregroundColor(Ts.title)
+                Image(systemName: current ? "largecircle.fill.circle" : "circle").font(.ts(22)).foregroundColor(current ? Ts.accent : Ts.muted)
+                Text(g.name).font(.ts(16, weight: .semibold)).foregroundColor(Ts.title)
                 Spacer()
             }
             .padding(10).background(RoundedRectangle(cornerRadius: 8).fill(Ts.row))
@@ -83,10 +83,10 @@ struct ChannelInfoSheet: View {
 
     var body: some View {
         ZStack {
-            Ts.page.ignoresSafeArea()
+            Ts.solidPage.ignoresSafeArea()
             VStack(spacing: 0) {
                 HStack {
-                    Text("Channel info").font(.system(size: 20, weight: .bold)).foregroundColor(Ts.title)
+                    Text("Channel info").font(.ts(20, weight: .bold)).foregroundColor(Ts.title)
                     Spacer()
                     Button("Done") { presentation.wrappedValue.dismiss() }.foregroundColor(Ts.accent)
                 }
@@ -94,11 +94,11 @@ struct ChannelInfoSheet: View {
                 if let ch = session.channel(channelId) {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(ch.displayName).font(.system(size: 22, weight: .bold)).foregroundColor(Ts.bright)
+                            Text(ch.displayName).font(.ts(22, weight: .bold)).foregroundColor(Ts.bright)
                             ForEach(ChannelInfo.rows(ch, people: session.peopleIn(channelId)), id: \.0) { k, v in
                                 HStack(alignment: .top) {
-                                    Text(k).font(.system(size: 14)).foregroundColor(Ts.muted).frame(width: 110, alignment: .leading)
-                                    Text(v).font(.system(size: 14, weight: .semibold)).foregroundColor(Ts.title)
+                                    Text(k).font(.ts(14)).foregroundColor(Ts.muted).frame(width: 110, alignment: .leading)
+                                    Text(v).font(.ts(14, weight: .semibold)).foregroundColor(Ts.title)
                                     Spacer()
                                 }
                             }
@@ -113,17 +113,17 @@ struct ChannelInfoSheet: View {
                 }
             }
         }
-        .preferredColorScheme(.dark)
+        .tsScheme()
         .onAppear { session.requestDescription(channelId) }
     }
 
     private func block(_ title: String, _ text: String) -> some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(title.uppercased()).font(.system(size: 11, weight: .bold)).foregroundColor(Ts.muted)
-            Text(text).font(.system(size: 14)).foregroundColor(Ts.text)
+            Text(title.uppercased()).font(.ts(11, weight: .bold)).foregroundColor(Ts.muted)
+            Text(text).font(.ts(14)).foregroundColor(Ts.text)
         }
         .padding(12).frame(maxWidth: .infinity, alignment: .leading)
-        .tsCard(Color.white.opacity(0.04), radius: 12, border: Color.white.opacity(0.1))
+        .tsCard(Ts.popField, radius: 12, border: Ts.popEdge)
     }
 }
 
