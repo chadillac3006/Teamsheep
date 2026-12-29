@@ -57,6 +57,11 @@ enum ScreenTurn {
 final class AppDelegate: NSObject, UIApplicationDelegate {
     func application(_ application: UIApplication, supportedInterfaceOrientationsFor window: UIWindow?) -> UIInterfaceOrientationMask { ScreenTurn.allowed }
 
+    func application(_ application: UIApplication, didFinishLaunchingWithOptions options: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
+        VoiceEngine.prepareSession()
+        return true
+    }
+
     func applicationWillTerminate(_ application: UIApplication) {
         if #available(iOS 17.0, *) { CallBanner.shared.endNow() }
     }

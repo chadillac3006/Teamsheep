@@ -829,9 +829,15 @@ struct ChatPane: View {
 
 final class PickerBox {
     weak var view: RPSystemBroadcastPickerView?
-    /// Opens the system's screen-recording sheet (the picker's own button does it).
-    func open() {
-        view?.subviews.compactMap { $0 as? UIButton }.first?.sendActions(for: .touchUpInside)
+    /// Opens the system's screen-recording sheet (the picker's own button does it); false: this iOS has no such button.
+    func open() -> Bool {
+        func button(in v: UIView) -> UIButton? {
+            for s in v.subviews { if let b = (s as? UIButton) ?? button(in: s) { return b } }
+            return nil
+        }
+        guard let b = view.flatMap(button) else { return false }
+        b.sendActions(for: .touchUpInside)
+        return true
     }
 }
 
@@ -840,7 +846,7 @@ struct BroadcastPicker: UIViewRepresentable {
 
     func makeUIView(context: Context) -> RPSystemBroadcastPickerView {
         let v = RPSystemBroadcastPickerView(frame: CGRect(x: 0, y: 0, width: 44, height: 44))
-        v.preferredExtension = "dev.teamsheep.app.broadcast"
+        v.preferredExtension = ScreenPart.identifier()
         v.showsMicrophoneButton = false
         box.view = v
         return v

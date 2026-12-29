@@ -1,0 +1,4 @@
+"NSCameraUsageDescription" = "Teamsheep käyttää kameraa, kun jaat sen kanavalle tai otat kuvan keskusteluun.";
+"NSMicrophoneUsageDescription" = "Teamsheep käyttää mikrofonia lähettääkseen äänesi kanavalle, jolla olet.";
+"NSLocalNetworkUsageDescription" = "Teamsheep yhdistää oman verkkosi TeamSpeak-palvelimiin ja lähettää striimit suoraan samassa Wi-Fi-verkossa oleville.";
+"NSPhotoLibraryAddUsageDescription" = "Teamsheep tallentaa kuvan kuviisi, kun valitset Tallenna kuva.";

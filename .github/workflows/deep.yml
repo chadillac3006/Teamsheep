@@ -1,0 +1,93 @@
+name: deep
+
+# The slow checks, by hand: the tests as the installed app is built (optimised), with the tools that find memory and
+# thread faults, and on other iOS versions than the newest. Nothing here talks to a real server.
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: ["deep-*"]
+  workflow_dispatch:
+    inputs:
+      only:
+        description: "One of: look, release, memory, threads, older, newer (empty: all)"
+        default: ""
+
+jobs:
+  look:
+    if: inputs.only == '' || inputs.only == 'look'
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - run: |
+          sw_vers; ls -d /Applications/Xcode*; xcodebuild -version
+          xcrun simctl list runtimes
+          xcrun simctl list devices available iPhone | head -60
+
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - kind: release
+            flags: -configuration Release ENABLE_TESTABILITY=YES SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG
+          - kind: memory
+            flags: -enableAddressSanitizer YES
+          - kind: threads
+            flags: -enableThreadSanitizer YES
+          - kind: older
+            flags: ""
+          - kind: newer
+            flags: ""
+    if: inputs.only != 'look'
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - if: inputs.only == '' || inputs.only == matrix.kind
+        uses: actions/checkout@v4
+      - if: inputs.only == '' || inputs.only == matrix.kind
+        name: Prepare
+        run: |
+          if [ "${{ matrix.kind }}" = newer ]; then
+            X=$(ls -d /Applications/Xcode*.app | sort -V | tail -1); sudo xcode-select -s "$X"; xcodebuild -version
+          fi
+          ./scripts/fetch-rnnoise.sh
+          brew install xcodegen
+          cd App && xcodegen generate
+      - if: inputs.only == '' || inputs.only == matrix.kind
+        name: Tests
+        run: |
+          set -o pipefail
+          if [ "${{ matrix.kind }}" = older ]; then
+            # An iPhone 16 as it was sold: iOS 18
+            xcrun simctl list runtimes | grep -q "iOS 18" || xcodebuild -downloadPlatform iOS -buildVersion 18.5 | tail -3
+          fi
+          UDID=$(python3 - "${{ matrix.kind }}" <<'PY'
+          import json, re, subprocess, sys
+          d = json.loads(subprocess.check_output(["xcrun", "simctl", "list", "-j", "devices", "available", "iPhone"]))["devices"]
+          v = lambda k: tuple(int(x) for x in re.findall(r"\d+", k.split("iOS-")[-1]))
+          all_ = sorted(((v(k), x["name"], x["udid"], k) for k, l in d.items() if "iOS" in k for x in l), key=lambda t: t[0])
+          if sys.argv[1] == "older":
+              old = [t for t in all_ if t[0][0] == 18]
+              if not old:
+                  rt = [r["identifier"] for r in json.loads(subprocess.check_output(["xcrun", "simctl", "list", "-j", "runtimes"]))["runtimes"] if "iOS-18" in r["identifier"]]
+                  print(subprocess.check_output(["xcrun", "simctl", "create", "iPhone 16", "com.apple.CoreSimulator.SimDeviceType.iPhone-16", rt[-1]], text=True).strip()); sys.exit()
+              pick = next((t for t in old if t[1] == "iPhone 16"), old[-1])
+          else:
+              new = [t for t in all_ if t[0] == all_[-1][0]]
+              pick = next((t for t in new if t[1].startswith("iPhone 16")), new[0])
+          print(pick[2])
+          PY
+          )
+          xcrun simctl list devices | grep "$UDID"; xcrun simctl list devices -j | python3 -c "import json,sys; print([k for k,l in json.load(sys.stdin)['devices'].items() for x in l if x['udid']=='$UDID'])"
+          # The microphone and the camera may be used, as on a phone whose owner said yes
+          xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b | tail -1
+          for p in microphone camera; do xcrun simctl privacy "$UDID" grant $p dev.teamsheep.app; done
+          cd App
+          xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=$UDID" ${{ matrix.flags }} \
+            -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case.*(failed|passed|skipped)|error:|LOOPBACK|MICROPHONE|Executed|\*\* TEST|WARNING: ThreadSanitizer|ERROR: AddressSanitizer|SUMMARY:" || true
+          echo "--- what the tools found"
+          grep -A28 -E "WARNING: ThreadSanitizer|ERROR: AddressSanitizer" test.log | head -400 || true
+          grep -hE "SUMMARY: " test.log | sort | uniq -c | sort -rn | head -40 || true
+          grep -q "\*\* TEST SUCCEEDED \*\*" test.log

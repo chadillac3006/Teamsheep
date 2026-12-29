@@ -8,7 +8,7 @@ import Darwin
 enum FrameBridge {
     static let port: UInt16 = 48731
     static let magic: UInt32 = 0x3146_5354 // "TSF1"
-    static let maxBytes = 1280 * 1280 * 3 / 2 * 2
+    static let maxBytes = 1920 * 1920 * 3 / 2
 
     /// The phone's own sound (what apps play while the screen is shared) travels the same road: a 16-byte header
     /// ("TSA1", sample rate, channels, byte count) and then 16-bit samples (interleaved when more than one channel).
@@ -54,11 +54,19 @@ enum FrameBridge {
         return (w, h, n)
     }
 
+    /// Writing to a connection whose other end is gone is an error, not the end of the whole process (which is what iOS
+    /// makes of it otherwise).
+    static func prepare(_ fd: Int32) {
+        var yes: Int32 = 1
+        setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &yes, socklen_t(MemoryLayout<Int32>.size))
+    }
+
     /// Writes all of [bytes]; false when the other end is gone.
     static func writeAll(_ fd: Int32, _ bytes: UnsafeRawBufferPointer) -> Bool {
         var sent = 0
         while sent < bytes.count {
             let n = Darwin.send(fd, bytes.baseAddress! + sent, bytes.count - sent, 0)
+            if n < 0, errno == EINTR { continue }
             if n <= 0 { return false }
             sent += n
         }
@@ -70,6 +78,7 @@ enum FrameBridge {
         var got = 0
         while got < count {
             let n = Darwin.recv(fd, into + got, count - got, 0)
+            if n < 0, errno == EINTR { continue }
             if n <= 0 { return false }
             got += n
         }

@@ -27,7 +27,7 @@ struct PersonSheet: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(client.nickname).font(.ts(24, weight: .bold)).foregroundColor(Ts.bright).lineLimit(2)
                             if !client.platform.isEmpty { Text(client.platform + (client.version.isEmpty ? "" : " · " + client.version)).font(.ts(12)).foregroundColor(Ts.muted) }
-                            if client.away { Text("Away" + (client.awayMessage.isEmpty ? "" : ": " + client.awayMessage)).font(.ts(12)).foregroundColor(Ts.afk) }
+                            if client.away { Text(tr("Away") + (client.awayMessage.isEmpty ? "" : ": " + client.awayMessage)).font(.ts(12)).foregroundColor(Ts.afk) }
                         }
                         Spacer()
                     }
@@ -308,17 +308,17 @@ struct SettingsView: View {
             .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
             heading("Voices play as")
             ForEach(VoiceEngine.PlaybackMode.allCases, id: \.self) { m in
-                Button(action: { session.settings.playbackMode = m }) {
+                Button(action: { session.settings.playAs = m }) {
                     HStack(spacing: 14) {
-                        Image(systemName: session.settings.playbackMode == m ? "largecircle.fill.circle" : "circle")
-                            .font(.ts(24)).foregroundColor(session.settings.playbackMode == m ? Ts.accent : Ts.muted)
+                        Image(systemName: session.settings.playAs == m ? "largecircle.fill.circle" : "circle")
+                            .font(.ts(24)).foregroundColor(session.settings.playAs == m ? Ts.accent : Ts.muted)
                         Text(tr(m.rawValue)).font(.ts(17, weight: .bold)).foregroundColor(Ts.title)
                         Spacer()
                     }
                 }
                 .buttonStyle(.plain)
             }
-            Text(playbackNote).font(.ts(13)).foregroundColor(Ts.muted)
+            ForEach(playbackNotes, id: \.self) { Text(tr($0)).font(.ts(13)).foregroundColor(Ts.muted) }
             check("Use connected headphones", $session.settings.useHeadphones, "Headphones, a headset or a Bluetooth speaker play the voices while connected. Off: the phone itself always plays them.")
             HStack {
                 heading("Voice volume")
@@ -450,13 +450,17 @@ struct SettingsView: View {
                 pill("\(Int(session.settings.micVolume * 100))%")
             }
             Slider(value: Binding(get: { Double(session.settings.micVolume) }, set: { session.settings.micVolume = Float($0) }), in: 0...3, step: 0.05).tint(Ts.accent)
-            check("Remove background noise", $session.settings.noiseRemoval, "The phone's own noise removal, echo cancellation and gain control on the microphone. Takes effect the next time you connect.")
+            if session.settings.playAs == .media {
+                check("Remove background noise", $session.settings.noiseRemoval, "The phone's own noise removal, echo cancellation and gain control on the microphone.")
+            } else {
+                Text(tr("The phone removes noise and echo from the microphone by itself while voices play like a phone call (Playback).")).font(.ts(13)).foregroundColor(Ts.muted)
+            }
             check("AI noise removal", $session.settings.aiNoiseRemoval, "Also removes keyboard clicks, a fan, a TV and other noise the phone's own removal lets through, with a small neural network on the phone. Uses a little more battery.")
             heading("Activation")
             radio("Voice activation", .voice)
             radio("Push-to-talk", .push)
             radio("Continuous transmission", .always)
-            Text(blurb).font(.ts(13)).foregroundColor(Ts.muted)
+            Text(tr(blurb)).font(.ts(13)).foregroundColor(Ts.muted)
             heading("Level")
             GeometryReader { g in
                 ZStack(alignment: .leading) {
@@ -670,11 +674,12 @@ struct SettingsView: View {
         .padding(.top, 8)
     }
 
-    private var playbackNote: String {
-        switch session.settings.playbackMode {
-        case .media: return "Best sound quality, media volume"
-        case .call: return "Echo removed, call volume"
-        case .ear: return "The screen turns off at your ear"
+    private var playbackNotes: [String] {
+        switch session.settings.playAs {
+        case .media: return ["Best sound quality, media volume", "Bluetooth headphones' microphone can't be used"]
+            + (session.settings.noiseRemoval ? [] : ["Others may hear an echo unless you use push-to-talk or headphones"])
+        case .call: return ["Echo removed, call volume", "Bluetooth headphones' microphone works", "Quieter; Bluetooth sound is call quality"]
+        case .ear: return ["The screen turns off at your ear", "Bluetooth headphones' microphone works"]
         }
     }
 
@@ -689,7 +694,7 @@ struct SettingsView: View {
     private func routeNames(outputs: Bool) -> String {
         let r = AVAudioSession.sharedInstance().currentRoute
         let names = (outputs ? r.outputs : r.inputs).map { $0.portName }
-        return names.isEmpty ? "Phone" : names.joined(separator: ", ")
+        return names.isEmpty ? tr("Phone") : names.joined(separator: ", ")
     }
 
     private func heading(_ t: String) -> some View {

@@ -29,14 +29,23 @@ SAME = {
 
 # The names of the buttons that iOS itself shows (Shortcuts, Control Center): it wants them as .strings files.
 OUTSIDE = ["Microphone", "Sound", "Disconnect", "Not connected to the server."]
+# What iOS says when the part that records the screen stops, and its questions for permission (as they are in project.yml).
+RECORDER = ["Open Teamsheep first and tap Go live there.", "Sharing has stopped."]
+QUESTIONS = dict(re.findall(r"^ +(NS\w+UsageDescription): (.+)$", open(os.path.join(HERE, "App/project.yml"), encoding="utf-8").read(), re.M))
+
+
+def write(folder, code, name, rows):
+    folder = os.path.join(HERE, "App", folder, code + ".lproj")
+    os.makedirs(folder, exist_ok=True)
+    with open(f"{folder}/{name}.strings", "w", encoding="utf-8") as out:
+        for key, text in rows:
+            out.write('"%s" = "%s";\n' % (key, text.replace('"', '\\"')))
 
 
 def strings(code, table):
-    folder = os.path.join(HERE, "App/Controls", code + ".lproj")
-    os.makedirs(folder, exist_ok=True)
-    with open(folder + "/Localizable.strings", "w", encoding="utf-8") as out:
-        for text in OUTSIDE:
-            out.write('"%s" = "%s";\n' % (text, table.get(text, text).replace('"', '\\"')))
+    write("Controls", code, "Localizable", [(t, table.get(t, t)) for t in OUTSIDE])
+    write("Broadcast", code, "Localizable", [(t, table.get(t, t)) for t in RECORDER])
+    write("Permissions", code, "InfoPlist", [(k, table.get(t, t)) for k, t in QUESTIONS.items()])
 
 
 def cut(text, at):
@@ -72,6 +81,7 @@ def main():
     for f in glob.glob(os.path.join(HERE, "App/Sources/*.swift")) + glob.glob(os.path.join(HERE, "App/Controls/*.swift")) + [os.path.join(HERE, "TSProto/Sources/TSProto/TsClient.swift")]:
         for m in re.findall(r'"((?:[^"\\]|\\.)*)"', open(f, encoding="utf-8").read()):
             texts.add(m.replace('\\"', '"').replace("\\n", "\n"))
+    texts |= set(RECORDER) | set(QUESTIONS.values())
     names = {}
     for name, text in english.items():
         if text in texts and re.search(r"[A-Za-z]{2}", text):
@@ -92,11 +102,11 @@ def main():
             sys.exit(f"{code}.txt has {len(mine)} lines, en.txt {len(own)}")
         table.update({text: t for text, t in zip(own, mine) if text in texts})
         known |= set(table)
-        table = {text: t for text, t in table.items() if t != text}
+        strings(code, table)
+        table = {text: t for text, t in table.items() if t != text and text not in RECORDER and text not in QUESTIONS.values()}
         with open(f"{folder}/lang-{code}.json", "w", encoding="utf-8") as out:
             json.dump(table, out, ensure_ascii=False, indent=0, sort_keys=True)
             out.write("\n")
-        strings(code, table)
         print(code, len(table))
     strings("en", {})
     if "--missing" in sys.argv:

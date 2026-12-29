@@ -1,6 +1,31 @@
-import SwiftUI
+import ImageIO
 import PhotosUI
+import SwiftUI
 import UIKit
+import UniformTypeIdentifiers
+
+/// A picked photo at the size it is needed, read straight from its file. An iPhone's photos have 24 or 48 megapixels: several
+/// of them unpacked whole would take more memory than iOS lets an app have.
+enum SmallPhoto {
+    static func load(_ item: NSItemProvider, longSide: CGFloat, _ done: @escaping (UIImage?) -> Void) {
+        func whole() {
+            guard item.canLoadObject(ofClass: UIImage.self) else { return done(nil) }
+            item.loadObject(ofClass: UIImage.self) { image, _ in done(image as? UIImage) }
+        }
+        guard item.hasItemConformingToTypeIdentifier(UTType.image.identifier) else { return whole() }
+        item.loadFileRepresentation(forTypeIdentifier: UTType.image.identifier) { url, _ in
+            if let url = url, let image = autoreleasepool(invoking: { read(url, longSide: longSide) }) { done(image) } else { whole() }
+        }
+    }
+
+    /// The picture at [url], upright, at most [longSide] points long.
+    static func read(_ url: URL, longSide: CGFloat) -> UIImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary) else { return nil }
+        let how: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceCreateThumbnailWithTransform: true,
+                                    kCGImageSourceShouldCacheImmediately: true, kCGImageSourceThumbnailMaxPixelSize: longSide]
+        return CGImageSourceCreateThumbnailAtIndex(source, 0, how as CFDictionary).map { UIImage(cgImage: $0) }
+    }
+}
 
 /// Picks a photo (no photo-library permission needed) and hands back a few smaller versions, biggest first:
 /// a server that finds the first too big gets the next one.
@@ -25,9 +50,9 @@ struct AvatarPicker: UIViewControllerRepresentable {
         init(_ p: AvatarPicker) { parent = p }
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             parent.presentation.wrappedValue.dismiss()
-            guard let item = results.first?.itemProvider, item.canLoadObject(ofClass: UIImage.self) else { return }
-            item.loadObject(ofClass: UIImage.self) { image, _ in
-                guard let image = image as? UIImage else { return }
+            guard let item = results.first?.itemProvider else { return }
+            SmallPhoto.load(item, longSide: 1600) { image in
+                guard let image = image else { return }
                 let versions = AvatarPicker.versions(of: image)
                 DispatchQueue.main.async { self.parent.picked(versions) }
             }
@@ -71,6 +96,15 @@ struct PhotoPicker: UIViewControllerRepresentable {
     func updateUIViewController(_ vc: PHPickerViewController, context: Context) {}
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
+    /// One after the other, so that only one is unpacked at a time; [done] on the main thread, in the order they were picked.
+    static func shrink(_ items: [NSItemProvider], so far: [Data] = [], _ done: @escaping ([Data]) -> Void) {
+        guard let item = items.first else { DispatchQueue.main.async { done(far) }; return }
+        SmallPhoto.load(item, longSide: 1600) { image in
+            let jpeg = image.flatMap { i in autoreleasepool { chatJPEG(i) } }
+            shrink(Array(items.dropFirst()), so: far + (jpeg.map { [$0] } ?? []), done)
+        }
+    }
+
     static func chatJPEG(_ image: UIImage, longSide: CGFloat = 1600) -> Data? {
         let big = max(image.size.width, image.size.height)
         guard big > 0 else { return nil }
@@ -86,17 +120,7 @@ struct PhotoPicker: UIViewControllerRepresentable {
         init(_ p: PhotoPicker) { parent = p }
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             parent.presentation.wrappedValue.dismiss()
-            let group = DispatchGroup()
-            var out = [Int: Data]()
-            let lock = NSLock()
-            for (i, r) in results.enumerated() where r.itemProvider.canLoadObject(ofClass: UIImage.self) {
-                group.enter()
-                r.itemProvider.loadObject(ofClass: UIImage.self) { image, _ in
-                    if let image = image as? UIImage, let data = PhotoPicker.chatJPEG(image) { lock.lock(); out[i] = data; lock.unlock() }
-                    group.leave()
-                }
-            }
-            group.notify(queue: .main) { self.parent.picked(out.keys.sorted().compactMap { out[$0] }) }
+            PhotoPicker.shrink(results.map { $0.itemProvider }) { self.parent.picked($0) }
         }
     }
 }
