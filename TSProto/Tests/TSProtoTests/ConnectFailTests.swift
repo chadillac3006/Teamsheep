@@ -9,6 +9,7 @@ final class ConnectFailTests: XCTestCase {
         var reason: String?
         var end: TsClient.End?
         var detail = ""
+        var steps = ""
         let done: XCTestExpectation
 
         init(_ done: XCTestExpectation) { self.done = done }
@@ -17,6 +18,7 @@ final class ConnectFailTests: XCTestCase {
             self.reason = reason ?? "(none)"
             end = client?.end
             detail = client?.endDetail ?? ""
+            steps = client?.steps ?? ""
             done.fulfill()
         }
     }
@@ -59,6 +61,9 @@ final class ConnectFailTests: XCTestCase {
         let e = try endFor(host: "127.0.0.1", port: silent.port)
         XCTAssertEqual(e.reason, TsClient.noAnswer)
         XCTAssertEqual(e.end, .noAnswer)
+        XCTAssertTrue(e.steps.hasPrefix("found@"), e.steps)
+        XCTAssertTrue(e.steps.contains("init-again@"), e.steps)
+        XCTAssertFalse(e.steps.contains("127.0.0.1"))
     }
 
     func testAClosedPort() throws {
@@ -98,7 +103,8 @@ final class SlowHandshakeTests: XCTestCase {
     }
 
     /// Plays the server: the puzzle is sent [puzzles] times in a row, as it is when the client asked again meanwhile.
-    private func serve(_ fd: Int32, puzzles: Int) throws -> Seen {
+    /// [garbage]: once the client's first command could be read, one packet nobody can, and nothing more.
+    private func serve(_ fd: Int32, puzzles: Int, garbage: Bool = false) throws -> Seen {
         var seen = Seen()
         let me = try Identity.generate(securityLevel: 0)
         var iv = Bytes()
@@ -168,6 +174,13 @@ final class SlowHandshakeTests: XCTestCase {
                 if let plain = Crypto.eaxDecrypt(key: k.key, nonce: k.nonce, header: Array(raw[8..<13]), ciphertext: Array(raw[13...]), mac: Array(raw[0..<8])),
                    String(decoding: plain, as: UTF8.self).hasPrefix("clientinit ") {
                     seen.readable = true
+                    if garbage {
+                        var junk = Bytes(repeating: 1, count: 8)
+                        junk += [0, 9, 0x22] as Bytes
+                        junk += Bytes(repeating: 1, count: 20)
+                        send(junk)
+                        return seen
+                    }
                     sendInit(puzzle)     // a straggler, now that everything is encrypted
                     wait = timeval(tv_sec: 2, tv_usec: 0)
                     setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &wait, socklen_t(MemoryLayout<timeval>.size))
@@ -178,9 +191,8 @@ final class SlowHandshakeTests: XCTestCase {
         return seen
     }
 
-    private func connect(puzzles: Int) throws -> Seen {
+    private func open() -> (fd: Int32, port: Int) {
         let fd = socket(AF_INET, SOCK_DGRAM, 0)
-        defer { close(fd) }
         var addr = sockaddr_in()
         addr.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
         addr.sin_family = sa_family_t(AF_INET)
@@ -192,12 +204,60 @@ final class SlowHandshakeTests: XCTestCase {
                 _ = getsockname(fd, $0, &length)
             }
         }
+        return (fd, Int(UInt16(bigEndian: addr.sin_port)))
+    }
+
+    private func connect(puzzles: Int) throws -> Seen {
+        let (fd, port) = open()
+        defer { close(fd) }
         let nobody = Nobody()
         let client = TsClient(listener: nobody)
-        client.connect(TsClient.Options(host: "127.0.0.1", port: Int(UInt16(bigEndian: addr.sin_port)),
+        client.connect(TsClient.Options(host: "127.0.0.1", port: port,
                                         identity: try Identity.generate(securityLevel: 0), nickname: "Teamsheep test"))
         defer { client.disconnect() }
         return try serve(fd, puzzles: puzzles)
+    }
+
+    /// The phone is busy for longer than a server may be silent. What the server said meanwhile waits to be read, so the
+    /// client mustn't hang up when it gets round to looking.
+    func testABusyPhoneIsNotASilentServer() throws {
+        let (fd, port) = open()
+        defer { close(fd) }
+        let nobody = Nobody()
+        let over = expectation(description: "the client was busy")
+        var busy = false
+        let client = TsClient(listener: nobody, log: { line in
+            // On the connection's own queue, like working out its keys
+            guard line.contains("didn't decrypt"), !busy else { return }
+            busy = true
+            Thread.sleep(forTimeInterval: Double(TsClient.silenceMs) / 1000 + 1.5)
+            over.fulfill()
+        })
+        client.connect(TsClient.Options(host: "127.0.0.1", port: port, identity: try Identity.generate(securityLevel: 0), nickname: "Teamsheep test"))
+        defer { client.disconnect() }
+        XCTAssertTrue(try serve(fd, puzzles: 1, garbage: true).readable)
+        wait(for: [over], timeout: 20)
+        Thread.sleep(forTimeInterval: 1)
+        XCTAssertNil(client.end, "it hung up: \(client.steps)")
+        XCTAssertEqual(client.state, .connecting)
+        XCTAssertTrue(client.steps.contains("busy"), client.steps)
+    }
+
+    func testWhichPausesAreOurs() {
+        XCTAssertEqual(TsClient.ownPause(100), 0)
+        XCTAssertEqual(TsClient.ownPause(999), 0)
+        XCTAssertEqual(TsClient.ownPause(12_000), 12_000)
+        XCTAssertEqual(TsClient.ownPause(20_000), 0, "asleep: the connection is most likely gone, and said to be at once")
+    }
+
+    /// The numbers behind a connection's keys: five multiplications, as for a real server.
+    func testTheKeysTakeNoTime() throws {
+        let from = Date()
+        let other = try License.temporaryKey()
+        for _ in 0..<4 { _ = try Ed25519.scalarMul(other.privateKey, other.publicKey) }
+        let took = Date().timeIntervalSince(from)
+        print("  KEYS took \(Int(took * 1000)) ms")
+        XCTAssertLessThan(took, 4)
     }
 
     func testAnOrdinaryHandshake() throws {

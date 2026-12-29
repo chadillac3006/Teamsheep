@@ -98,6 +98,8 @@ final class Session: ObservableObject {
     private var linkKey: String?    // a link's privilege key, used once after connecting
     private var reconnect = Reconnect()
     private var wasConnected = false
+    /// How far the tries got that were made again without a word (for the tests).
+    private(set) var earlierTries = [String]()
     private(set) var attempt = 0
     private var retryWork: DispatchWorkItem?
     private var monitor: NWPathMonitor?
@@ -127,6 +129,7 @@ final class Session: ObservableObject {
         reconnect = Reconnect()
         wasConnected = false
         phase = .connecting
+        earlierTries = []
         watchNetwork()
         start()
     }
@@ -866,6 +869,7 @@ final class Session: ObservableObject {
             let lost = (c?.lostConnection ?? false) || self.reconnecting > 0
             if self.target != nil, !self.wasConnected, self.reconnecting == 0, self.reconnect.firstTryAgain(c?.end) {
                 DebugLog.shared.add("The first try ended early: once more")
+                self.earlierTries.append(c?.steps ?? "")
                 self.attempt += 1
                 let mine = self.attempt
                 self.client = nil

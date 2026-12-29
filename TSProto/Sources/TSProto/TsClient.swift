@@ -151,7 +151,7 @@ public final class TsClient {
 
     private final class Pending {
         let raw: Bytes
-        let first: Int64
+        var first: Int64
         var last: Int64
         init(raw: Bytes, first: Int64, last: Int64) {
             self.raw = raw
@@ -207,6 +207,21 @@ public final class TsClient {
         get { locked { _endDetail } }
         set { locked { _endDetail = newValue } }
     }
+    /// How far connecting got, step by step with the milliseconds since it began. For bug reports: only kinds of packets, no
+    /// names, addresses or anything the server said.
+    public private(set) var steps: String {
+        get { locked { _steps } }
+        set { locked { _steps = newValue } }
+    }
+    private var _steps = ""
+    private var stepsFrom: Int64 = 0
+
+    private func step(_ what: String) {
+        guard state == .connecting else { return }
+        let so = steps
+        if so.count < 1500 { steps = so + (so.isEmpty ? "" : " ") + what + "@\(now() - stepsFrom)" }
+    }
+
     /// The server's numeric address (for file transfers), once connecting has got that far.
     public private(set) var serverAddress: String? {
         get { locked { _serverAddress } }
@@ -346,6 +361,8 @@ public final class TsClient {
         opts = options
         state = .connecting
         stats.reset()
+        steps = ""
+        stepsFrom = now()
         lostConnection = false
         clientId = 0
         cryptoReady = false
@@ -425,7 +442,9 @@ public final class TsClient {
         conn.start(queue: queue)
         receiveNext(conn)
 
+        step("found")
         lastHeard = now()
+        lastTick = lastHeard
         ticker = makeTimer(initialMs: 100, everyMs: 100) { [weak self] in self?.tick() }
         // The first command (clientinitiv) travels inside the handshake, but still uses up command id 0.
         _ = nextOutId(PacketType.command)
@@ -460,6 +479,7 @@ public final class TsClient {
     private func fail(_ reason: String, _ kind: End, _ detail: String = "", network: Bool = true) {
         // A refusal's words can be someone's (a ban reason)
         log("Disconnected (\(kind)): \(kind == .refused ? LogPrivacy.message(reason) : LogPrivacy.text(reason))")
+        if state == .connecting { log("Connecting got as far as: \(steps)") }
         lostConnection = network
         end = kind
         endDetail = detail
@@ -478,21 +498,39 @@ public final class TsClient {
         listener?.onDisconnected(reason: reason ?? disconnectReason)
     }
 
+    /// How much of the time between two looks (they come ten times a second) was a pause of our own: the phone was busy, or
+    /// working out the connection's keys. After a long one (the app was asleep) things are taken as they are.
+    static func ownPause(_ sinceLast: Int64) -> Int64 { sinceLast >= 1000 && sinceLast < 20_000 ? sinceLast : 0 }
+    private var lastTick: Int64 = 0
+
     private func tick() {
         let t = now()
+        // While we weren't looking, the server's answers waited: that isn't silence
+        let pause = TsClient.ownPause(t - lastTick)
+        lastTick = t
+        if pause > 0 {
+            step("busy\(pause)")
+            lastHeard += pause
+            initPending?.first += pause
+            for p in pending.values { p.first += pause }
+        }
         if let p = initPending {
             if t - p.first > TsClient.giveUpMs {
                 if heardAny { fail("The server didn't answer", .serverSilent) } else { fail(TsClient.noAnswer, .noAnswer) }
                 return
             }
-            if t - p.last > TsClient.resendAfterMs { p.last = t; sendRaw(p.raw) }
+            if t - p.last > TsClient.resendAfterMs { p.last = t; step("init-again"); sendRaw(p.raw) }
         }
         for p in Array(pending.values) {
             if t - p.first > TsClient.giveUpMs {
                 fail("The server stopped answering", .serverStopped)
                 return
             }
-            if t - p.last > TsClient.resendAfterMs { p.last = t; sendRaw(p.raw) }
+            if t - p.last > TsClient.resendAfterMs {
+                p.last = t
+                step("again\((Int(p.raw[TsClient.mac]) << 8) | Int(p.raw[TsClient.mac + 1]))")
+                sendRaw(p.raw)
+            }
         }
         // Silence before the server ever answered isn't a lost connection: there never was one
         if t - lastHeard > TsClient.silenceMs {
@@ -642,6 +680,7 @@ public final class TsClient {
             if decrypted != nil { gen += 1; inGen[type] = gen }
         }
         guard let data = decrypted else {
+            step("unreadable\(type)")
             log("Dropped a packet that didn't decrypt (type \(type) id \(id))")
             return
         }
@@ -654,12 +693,14 @@ public final class TsClient {
             handleInit(data)
         case PacketType.command, PacketType.commandLow:
             let ack: Bytes = [UInt8(truncatingIfNeeded: id >> 8), UInt8(truncatingIfNeeded: id)]
+            step("command\(id)")
             sendOutgoing(ack, type == PacketType.command ? PacketType.ack : PacketType.ackLow)
             receiveInOrder(type, gen * 65536 + Int64(id), data, flags)
         case PacketType.ack, PacketType.ackLow:
             if data.count >= 2 {
                 let acked = (Int(data[0]) << 8) | Int(data[1])
                 let ackedType = type == PacketType.ack ? PacketType.command : PacketType.commandLow
+                step("ack\(acked)")
                 // A first-try ack tells the round trip; a resent packet's would flatter it
                 if let p = pending.removeValue(forKey: (ackedType << 16) | acked), p.last == p.first { stats.addRtt(Double(now() - p.first)) }
             }
@@ -818,8 +859,10 @@ public final class TsClient {
 
     private func handleInit(_ data: Bytes) {
         // Once the connection is encrypted this part is over: a straggler mustn't start it again
-        guard let step = data.first, state == .connecting, !cryptoReady else { return }
-        switch step {
+        guard let part = data.first else { return }
+        step("init\(part)")
+        guard state == .connecting, !cryptoReady else { return }
+        switch part {
         case 1:
             if data.count < 21 { return }
             var b = be32(UInt32(truncatingIfNeeded: Crypto.initVersion))

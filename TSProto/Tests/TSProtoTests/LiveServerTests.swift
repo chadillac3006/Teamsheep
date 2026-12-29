@@ -70,7 +70,7 @@ final class LiveServerTests: XCTestCase {
         guard let id = collector.connectedId else {
             let why = LogPrivacy.scrub(collector.reason ?? "no answer within 30 s")
             print("  did not connect: \(why); end = \(String(describing: client.end)); refusal = \(client.refusal ?? "-")")
-            return XCTFail("Didn't connect: \(why)")
+            return XCTFail("Didn't connect: \(why); steps: \(client.steps)")
         }
         print("  connected as client \(id)")
 
@@ -108,7 +108,9 @@ final class LiveServerTests: XCTestCase {
         let (shown, shownSees) = try join("Teamsheep test A")
         let (looker, lookerSees) = try join("Teamsheep test B")
         defer { shown.disconnect(); looker.disconnect(); Thread.sleep(forTimeInterval: 1) }
-        guard let id = shownSees.connectedId, lookerSees.connectedId != nil else { return XCTFail("Didn't both connect") }
+        guard let id = shownSees.connectedId, lookerSees.connectedId != nil else {
+            return XCTFail("Didn't both connect; steps: \(shown.steps) | \(looker.steps)")
+        }
         Thread.sleep(forTimeInterval: 5)   // a few pings first
         looker.sendCommand(ConnectionInfo.request(clientId: id))
         for _ in 0..<50 where lookerSees.infos.isEmpty && lookerSees.errors.isEmpty { Thread.sleep(forTimeInterval: 0.2) }

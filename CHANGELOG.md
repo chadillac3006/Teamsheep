@@ -4,6 +4,14 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test52
+- Fixed: working out a connection's encryption keys was far slower than it had to be. In the unoptimised builds the tests use it took 9 to 12 seconds, and past 10 the app took its own pause for a silent server and hung up. This, and nothing about the server or the network, is what made the tests against a real server fail now and then since test47; what test50 says about it below was a wrong guess. The builds you install are optimised, so there it was a delay at most.
+- Changed: the keys are worked out in a quicker way. The same builds take under a second for it now.
+- Changed: time in which the app itself was too busy to look no longer counts as silence from the server, on a slow or hot phone too.
+- Fixed: a server or group icon in SVG form could stay missing when the phone was too busy to draw it at once. It is tried a second time now.
+- New: the debug log says how far a connection try got. Only the kinds of packets and the time are noted, nothing the server said.
+- Tested in CI: the new arithmetic against the old, a client that is busy for longer than a server may be silent, and the time the keys take.
+
 ## v0.3.0-test51
 - Fixed: on a slow network, or while the phone was busy, connecting could fail with "Connection lost" although the server was there. When the server's puzzle came twice, the app answered with two different random numbers and made its keys from the wrong one, so the server could read nothing it sent. PocketTS works the same way here, so it may have this too.
 - Fixed: a late packet from the start of the handshake could end a working connection half a minute later.

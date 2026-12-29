@@ -8,8 +8,12 @@ final class SvgPicture: NSObject, WKNavigationDelegate {
     static let side: CGFloat = 96
     private static let seconds = 6.0
 
-    private var waiting = [(data: Data, done: (UIImage?) -> Void)]()
+    /// [second]: tried once already.
+    private typealias Job = (data: Data, done: (UIImage?) -> Void, second: Bool)
+    private var waiting = [Job]()
     private var current: ((UIImage?) -> Void)?
+    /// What to put back when the one being drawn gets stuck (nil: that was its second time).
+    private var again: Job?
     private var web: WKWebView?
     private var turn = 0
 
@@ -25,7 +29,7 @@ final class SvgPicture: NSObject, WKNavigationDelegate {
 
     /// On the main thread; nil when it can't be drawn.
     func draw(_ svg: Data, _ done: @escaping (UIImage?) -> Void) {
-        waiting.append((svg, done))
+        waiting.append((svg, done, false))
         if current == nil { nextOne() }
     }
 
@@ -33,6 +37,7 @@ final class SvgPicture: NSObject, WKNavigationDelegate {
         guard !waiting.isEmpty else { web = nil; return }   // the web view is let go when there's nothing left to draw
         let job = waiting.removeFirst()
         current = job.done
+        again = job.second ? nil : (job.data, job.done, true)
         turn += 1
         let mine = turn
         if web == nil {
@@ -50,7 +55,8 @@ final class SvgPicture: NSObject, WKNavigationDelegate {
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.seconds) { [weak self] in
             guard let self = self, self.turn == mine, self.current != nil else { return }
             self.web = nil   // stuck: the next one gets a new one
-            self.finish(nil)
+            // The phone may only have been busy: once more before the picture is given up
+            if let job = self.again { self.current = nil; self.waiting.insert(job, at: 0); self.nextOne() } else { self.finish(nil) }
         }
     }
 

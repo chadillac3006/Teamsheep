@@ -29,6 +29,19 @@ final class BasicsTests: XCTestCase {
         two[0] = 2
         let b = Ed25519.encode(Ed25519.base)
         XCTAssertEqual(try Ed25519.add(b, b), try Ed25519.scalarMulBase(two))
+        // Against plain adding, for numbers of every size
+        var sum = b
+        for n in 2...40 {
+            sum = try Ed25519.add(sum, b)
+            var k = Bytes(repeating: 0, count: 32)
+            k[0] = UInt8(n)
+            XCTAssertEqual(try Ed25519.scalarMulBase(k), sum, "\(n)")
+        }
+        // (a times b) times base is a times (b times base), for big numbers: both sides of a key agreement
+        for _ in 0..<8 {
+            let one = try License.temporaryKey(), other = try License.temporaryKey()
+            XCTAssertEqual(try Ed25519.scalarMul(one.privateKey, other.publicKey), try Ed25519.scalarMul(other.privateKey, one.publicKey))
+        }
     }
 
     func testCommandEscaping() throws {

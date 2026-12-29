@@ -3,8 +3,9 @@ import BigInt
 
 /**
  The few Ed25519 point operations the newer handshake needs: decoding and encoding points, adding them, and
- multiplying by a scalar exactly as given (no clamping, top bit cleared). Plain big-number arithmetic: it runs a
- handful of times per connection, so clarity beats speed.
+ multiplying by a scalar exactly as given (no clamping, top bit cleared). Plain big-number arithmetic; multiplying keeps
+ its running point in extended coordinates (x = X/Z, y = Y/Z, T = XY/Z), so that only the end result needs a division:
+ with one in every step a connection's keys took up to 12 seconds in a build without optimisation.
  */
 public enum Ed25519 {
     private static let p: BigUInt = BigUInt(2).power(255) - 19
@@ -68,19 +69,58 @@ public enum Ed25519 {
         return Point(x: x3, y: y3)
     }
 
+    /// A point as X, Y, Z, T with x = X/Z, y = Y/Z and T = XY/Z.
+    private struct Extended {
+        var x: BigUInt, y: BigUInt, z: BigUInt, t: BigUInt
+
+        init(x: BigUInt, y: BigUInt, z: BigUInt, t: BigUInt) { self.x = x; self.y = y; self.z = z; self.t = t }
+        init(_ point: Point) { self.init(x: point.x, y: point.y, z: 1, t: (point.x * point.y) % p) }
+
+        private static func minus(_ a: BigUInt, _ b: BigUInt) -> BigUInt { (a + p - b) % p }
+
+        /// Any two points, the same one too ("add-2008-hwcd-3").
+        func plus(_ o: Extended) -> Extended {
+            let a = (Extended.minus(y, x) * Extended.minus(o.y, o.x)) % p
+            let b = ((y + x) * (o.y + o.x)) % p
+            let c = ((t * o.t) % p * twoD) % p
+            let d = (z * o.z * 2) % p
+            let e = Extended.minus(b, a), f = Extended.minus(d, c), g = d + c, h = b + a
+            return Extended(x: (e * f) % p, y: (g * h) % p, z: (f * g) % p, t: (e * h) % p)
+        }
+
+        func doubled() -> Extended {
+            let a = (x * x) % p, b = (y * y) % p, c = (z * z * 2) % p
+            let sum = x + y
+            let e = Extended.minus((sum * sum) % p, (a + b) % p)
+            let g = Extended.minus(b, a)
+            let f = Extended.minus(g, c)
+            let h = Extended.minus(0, (a + b) % p)
+            return Extended(x: (e * f) % p, y: (g * h) % p, z: (f * g) % p, t: (e * h) % p)
+        }
+
+        var affine: Point? {
+            guard let i = z.inverse(p) else { return nil }
+            return Point(x: (x * i) % p, y: (y * i) % p)
+        }
+    }
+
+    private static let twoD: BigUInt = (d * 2) % p
+
     /// [scalar] (32 bytes, little-endian, top bit cleared, not reduced) times [point].
     public static func scalarMul(_ scalar: Bytes, _ point: Point) throws -> Point {
         guard scalar.count == 32 else { throw TSProtoError("A scalar is 32 bytes") }
         var s = scalar
         s[31] &= 0x7f
         let k = fromLittleEndian(s)
-        var result = identity
+        let step = Extended(point)
+        var sum = Extended(identity)
         var i = k.bitWidth - 1
         while i >= 0 {
-            result = try add(result, result)
-            if k[bitAt: i] { result = try add(result, point) }
+            sum = sum.doubled()
+            if k[bitAt: i] { sum = sum.plus(step) }
             i -= 1
         }
+        guard let result = sum.affine else { throw TSProtoError("Not a valid point") }
         guard result != identity else { throw TSProtoError("The result is the identity point") }
         return result
     }
