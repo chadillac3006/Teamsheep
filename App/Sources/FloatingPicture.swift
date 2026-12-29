@@ -95,7 +95,7 @@ final class FloatingPicture: NSObject, RTCVideoRenderer, AVPictureInPictureSampl
         DispatchQueue.main.async { self.onActive?(false) }
     }
     func pictureInPictureController(_ c: AVPictureInPictureController, failedToStartPictureInPictureWithError error: Error) {
-        DebugLog.shared.add("Floating picture failed: \(LogPrivacy.text("\(error)"))")
+        DebugLog.shared.add("Floating picture failed to start")
     }
 }
 
