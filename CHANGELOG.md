@@ -4,6 +4,13 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test33
+- New: PocketTS's own notification sounds in place of the beeps: low, soft tones. All 25 events PocketTS has a tone for are in, plus reconnected, private message and whisper on and off. The new ones: connection lost, kicked from the channel or the server, banned, someone moved you, message sent, and separate events for people who connect, disconnect, lose the connection, or are kicked or banned.
+- New: each sound can be switched off by itself (Settings, Playback), with a button to hear it.
+- Fixed: connecting to a busy channel can no longer play a "joined" sound for the people already there, and the "disconnected" sound isn't cut short when you leave.
+- PocketTS's other 14 events only play with a sound pack; sound packs aren't in yet.
+- Tested in CI: which sound each server message brings, that every tone is heard and doesn't clip, and the switches. Device-only: how they sound.
+
 ## v0.3.0-test32
 - New: light theme (Settings, UI, Theme): Dark, Light, or Automatic, which follows the phone's dark mode. The app stays dark until you choose another. The colours are PocketTS's.
 - New: size (Settings, UI, Size): text and rows at 85, 100, 115 or 125 per cent on every screen.

@@ -294,7 +294,11 @@ final class VoiceEngine {
         updateScreenAtEar()
         pending.removeAll(); cleaned = 0
         wasTransmitting = false
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        // Letting go of the audio at once would cut off the sound that says you left
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { [weak self] in
+            if let e = self, e.running { return }
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
     }
 
     // MARK: Microphone

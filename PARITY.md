@@ -21,7 +21,8 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Channel file browser (1.4) | done | |
 | Files through S3 storage (1.11) | done | |
 | Pictures in chat | done | |
-| Sound notifications, 39 events (1.9) | partial | 17 events, no sound packs |
+| Sound notifications (1.9) | done | test33: all 25 events that have a tone, each with its own switch |
+| Sound packs, with 14 more events (1.9) | todo | |
 | Mute during calls, streams pause (1.4) | done | test22 (watching pauses; a share keeps going) |
 | Playback mode: Media / Phone call / At your ear (1.8) | done | test15; device-only audio routing |
 | Loudspeaker or earpiece (1.7) | done | test15, with the playback mode; test31: the screen goes off at the ear |
@@ -45,5 +46,13 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Connection info others see: ping, loss, bandwidth (1.11) | partial | test23: our own ping and loss; test28: connection card for other people and our report to the server (unverified on a TS6 server) |
 | RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
 | 11+ languages (1.3 to 1.9) | todo | English only |
+| Camera stream with your voice in it, turn lock (1.6) | todo | found missing on 28 December |
+| Relay (TURN) server for streams (1.11) | todo | found missing on 28 December; needed on some mobile networks |
+| Whisper to a whole channel (1.5) | todo | whispering to people is done |
+| Server info window (1.5) | todo | |
+| Joining spacer channels (setting) | todo | |
+| Layout for a phone held sideways (1.10) | todo | |
+| Save and share a chat picture (1.1) | partial | files can be shared; chat pictures not checked yet |
+| Dragging channels into another order (1.3) | todo | |
 | Notification buttons, floating talk button over other apps | n/a | iOS has no equivalent |
 | Android 10/11 and headset crash fixes (1.9.1, 1.11.1) | n/a | Android-only; the iPhone audio code has its own recovery tests |

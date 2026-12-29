@@ -334,22 +334,38 @@ struct SettingsView: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        HStack(spacing: 8) {
-                            ForEach(events, id: \.self) { e in
-                                Button(action: { SoundPlayer.shared.play(e, volume: session.settings.soundVolume) }) {
-                                    Text(e.title).font(.ts(12, weight: .semibold)).foregroundColor(Ts.muted)
-                                        .padding(.horizontal, 8).padding(.vertical, 5)
-                                        .background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
-                                }
-                                .buttonStyle(.plain)
-                            }
+                        if on {
+                            ForEach(events, id: \.self) { e in eventRow(e) }
                         }
-                        .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(12).background(RoundedRectangle(cornerRadius: 10).fill(Ts.header))
                 }
             }
         }
+    }
+
+    /// One event: a switch for it alone, and a button that plays it.
+    private func eventRow(_ e: SoundEvent) -> some View {
+        let on = !session.settings.eventsOff.contains(e.rawValue)
+        return HStack(spacing: 12) {
+            Button(action: {
+                if on { session.settings.eventsOff.append(e.rawValue) } else { session.settings.eventsOff.removeAll { $0 == e.rawValue } }
+            }) {
+                HStack(spacing: 12) {
+                    Image(systemName: on ? "checkmark.square.fill" : "square").font(.ts(18)).foregroundColor(on ? Ts.accent : Ts.muted)
+                    Text(e.title).font(.ts(14)).foregroundColor(on ? Ts.text : Ts.muted).multilineTextAlignment(.leading)
+                    Spacer(minLength: 4)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            Button(action: { SoundPlayer.shared.play(e, volume: session.settings.soundVolume) }) {
+                Image(systemName: "play.circle").font(.ts(20)).foregroundColor(Ts.accent).frame(width: 36, height: 30)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Play: \(e.title)")
+        }
+        .padding(.leading, 8)
     }
 
     private var capture: some View {

@@ -14,6 +14,7 @@ struct VoiceSettings: Codable, Equatable {
     var soundsOn = true              // sound notifications
     var soundVolume: Float = 0.6
     var soundsOff: [String] = []     // the SoundEvent.Category raw values switched off
+    var eventsOff: [String] = []     // single SoundEvents switched off (raw values)
     var playbackMode = VoiceEngine.PlaybackMode.media   // Media, Phone call or At your ear
     var useHeadphones = true         // connected headphones and Bluetooth are used
     var aiNoiseRemoval = false       // RNNoise on the microphone, in addition
@@ -50,6 +51,7 @@ struct VoiceSettings: Codable, Equatable {
         picture = try c.decodeIfPresent(Int.self, forKey: .picture) ?? d.picture
         pictureShow = try c.decodeIfPresent(Int.self, forKey: .pictureShow) ?? d.pictureShow
         uiScale = try c.decodeIfPresent(Int.self, forKey: .uiScale) ?? d.uiScale
+        eventsOff = try c.decodeIfPresent([String].self, forKey: .eventsOff) ?? d.eventsOff
         soundsOff = try c.decodeIfPresent([String].self, forKey: .soundsOff) ?? d.soundsOff
     }
 
@@ -70,7 +72,7 @@ struct VoiceSettings: Codable, Equatable {
              show: Double(min(max(pictureShow, 0), 30)) / 100, scale: Double(min(max(uiScale, 85), 125)) / 100)
     }
 
-    func wants(_ e: SoundEvent) -> Bool { soundsOn && !soundsOff.contains(e.category.rawValue) }
+    func wants(_ e: SoundEvent) -> Bool { soundsOn && !soundsOff.contains(e.category.rawValue) && !eventsOff.contains(e.rawValue) }
 
     var voiceGain: Float { Float(pow(10.0, Double(voiceVolumeDb) / 20.0)) }
 }

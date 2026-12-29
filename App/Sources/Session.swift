@@ -162,6 +162,8 @@ final class Session: ObservableObject {
     func prepareCamera(front: Bool = true) { streams.prepareCamera(name: "\(model.ownClient?.nickname ?? "My") camera", front: front) }
 
     private func reset() {
+        if phase == .connected, !wasKicked { sound(.disconnected) }
+        wasKicked = false
         retryWork?.cancel(); retryWork = nil
         monitor?.cancel(); monitor = nil; lastPath = nil
         attempt += 1
@@ -526,6 +528,12 @@ final class Session: ObservableObject {
     }
 
     /// The microphone button: muted, the server shows the crossed microphone beside our name.
+    /// Quiet for the first seconds after connecting, while the server lists who is already there.
+    private var soundsFrom = Date.distantPast
+    private var wasKicked = false   // from the server: its own sound plays, not "disconnected" on top
+
+    private func eventSound(_ e: SoundEvent) { if Date() >= soundsFrom { sound(e) } }
+
     func sound(_ e: SoundEvent) {
         if settings.wants(e), !deafened || e == .soundMuted { SoundPlayer.shared.play(e, volume: settings.soundVolume) }
     }
@@ -566,6 +574,8 @@ final class Session: ObservableObject {
             self.ownId = clientId
             self.phase = .connected
             self.sound(self.reconnecting > 0 ? .reconnected : .connected)
+            self.soundsFrom = Date().addingTimeInterval(3)
+            self.wasKicked = false
             self.status = "Connected"
             self.wasConnected = true
             if let t = self.target { RecentServers.remember(RecentServer(address: t.address, nickname: t.nickname)) }
@@ -625,6 +635,9 @@ final class Session: ObservableObject {
             DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.notice == shown { self?.notice = nil } }
         }
         let before = watched()
+        for e in SoundCues.of(cmd, model) {
+            if e == .kickedServer || e == .banned { wasKicked = true; sound(e) } else { eventSound(e) }
+        }
         let changed = model.apply(cmd)
         joinFavouriteChannel()
         announce(before, watched())
@@ -634,10 +647,12 @@ final class Session: ObservableObject {
         if let m = result.message, case .privateChat(let uid) = m.key, !m.entry.outgoing, conversation != uid {
             unread[uid, default: 0] += 1
         }
-        if let m = result.message, !m.entry.outgoing, !m.entry.text.isEmpty {
-            if case .privateChat = m.key { sound(.privateMessage) } else { sound(.message) }
+        if let m = result.message, !m.entry.text.isEmpty {
+            if m.entry.outgoing { sound(.messageSent) }
+            else if case .privateChat = m.key { eventSound(.privateMessage) }
+            else { eventSound(.message) }
         }
-        if result.poke != nil { sound(.poke) }
+        if result.poke != nil { eventSound(.poke) }
         if let poke = result.poke { pokeText = poke.text.isEmpty ? "\(poke.fromName) poked you" : "\(poke.fromName) poked you: \(poke.text)" }
         if !result.changed.isEmpty { refreshChat() }
     }
@@ -656,13 +671,13 @@ final class Session: ObservableObject {
         return w
     }
 
+    /// Streams that started or stopped in our channel (people coming and going: see `SoundCues`).
     private func announce(_ a: Watched, _ b: Watched) {
-        if phase == .connected, a.channel > 0, b.channel > 0, a.channel != b.channel { sound(.channelSwitched); return }
         guard phase == .connected, a.channel == b.channel, a.channel > 0 else { return }
-        if !b.people.subtracting(a.people).isEmpty { sound(.joined) }
-        if !a.people.subtracting(b.people).isEmpty { sound(.left) }
-        if !b.streaming.subtracting(a.streaming).isEmpty { sound(.streamStarted) }
-        if !a.streaming.subtracting(b.streaming).isEmpty, a.people.isSuperset(of: a.streaming.subtracting(b.streaming)), b.people.isSuperset(of: a.streaming.subtracting(b.streaming)) { sound(.streamStopped) }
+        if !b.streaming.subtracting(a.streaming).isEmpty { eventSound(.streamStarted) }
+        // Someone who left with their stream is heard leaving
+        let ended = a.streaming.subtracting(b.streaming)
+        if !ended.isDisjoint(with: b.people) { eventSound(.streamStopped) }
     }
 
     fileprivate func heard(_ id: Int, _ v: TsClient.Voice) {
@@ -703,7 +718,7 @@ final class Session: ObservableObject {
             }
             // The connection went away (Wi-Fi to mobile data, a tunnel...): everything of it is let go, then tried again
             self.attempt += 1
-            if self.wasConnected { self.sound(.disconnected) }
+            if self.wasConnected, self.reconnecting == 0 { self.sound(.connectionLost) }
             self.client = nil
             self.streams.stopShare()
             self.streams.stopWatching()

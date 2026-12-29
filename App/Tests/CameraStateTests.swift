@@ -520,18 +520,68 @@ final class ConnectionRowsTests: XCTestCase {
 
 
 final class MoreSoundTests: XCTestCase {
-    func testNewEventsHaveTitlesNotesAndCategories() {
-        XCTAssertEqual(SoundEvent.allCases.count, 17)
-        XCTAssertEqual(SoundEvent.reconnected.category, .connection)
-        XCTAssertEqual(SoundEvent.channelSwitched.category, .people)
-        XCTAssertEqual(SoundEvent.whisperOn.category, .buttons)
-        XCTAssertEqual(Set(SoundEvent.allCases.map { $0.title }).count, 17, "every title is different")
-        var tunes = Set<String>()
-        for e in SoundEvent.allCases { tunes.insert(e.notes.map { "\($0.0)/\($0.1)" }.joined(separator: ",")) }
-        XCTAssertEqual(tunes.count, 17, "every event sounds different")
+    /// We (5) are in channel 1 with Alex (6); Sam (7) is in channel 2.
+    private func model() throws -> ServerModel {
+        let m = ServerModel()
+        for line in ["initserver virtualserver_name=Demo aclid=5",
+                     "channellist cid=1 cpid=0 channel_order=0 channel_name=Lobby|cid=2 cpid=0 channel_order=1 channel_name=Gaming",
+                     "notifycliententerview ctid=1 clid=5 client_nickname=Me client_type=0|clid=6 client_nickname=Alex client_type=0",
+                     "notifycliententerview ctid=2 clid=7 client_nickname=Sam client_type=0"] {
+            _ = m.apply(try Commands.parse(line))
+        }
+        XCTAssertEqual(m.ownClient?.channel, 1)
+        return m
+    }
+
+    private func cues(_ line: String) throws -> [SoundEvent] { SoundCues.of(try Commands.parse(line), try model()) }
+
+    func testMoves() throws {
+        XCTAssertEqual(try cues("notifyclientmoved ctid=2 reasonid=0 clid=5"), [.channelSwitched])
+        XCTAssertEqual(try cues("notifyclientmoved ctid=2 reasonid=1 clid=5"), [.moved])
+        XCTAssertEqual(try cues("notifyclientmoved ctid=2 reasonid=4 clid=5"), [.kicked])
+        XCTAssertEqual(try cues("notifyclientmoved ctid=1 reasonid=0 clid=7"), [.joined])
+        XCTAssertEqual(try cues("notifyclientmoved ctid=2 reasonid=0 clid=6"), [.left])
+        XCTAssertEqual(try cues("notifyclientmoved ctid=2 reasonid=4 clid=6"), [.someoneKicked])
+    }
+
+    func testComingAndGoing() throws {
+        XCTAssertEqual(try cues("notifycliententerview ctid=1 reasonid=0 clid=9 client_nickname=New client_type=0"), [.someoneConnected])
+        XCTAssertEqual(try cues("notifycliententerview ctid=2 reasonid=0 clid=9 client_nickname=New client_type=0"), [], "another channel")
+        XCTAssertEqual(try cues("notifycliententerview ctid=1 reasonid=0 clid=9 client_nickname=Query client_type=1"), [], "a server query")
+        XCTAssertEqual(try cues("notifyclientleftview ctid=0 reasonid=8 clid=6"), [.someoneDisconnected])
+        XCTAssertEqual(try cues("notifyclientleftview ctid=0 reasonid=3 clid=6"), [.someoneLostConnection])
+        XCTAssertEqual(try cues("notifyclientleftview ctid=0 reasonid=5 clid=6"), [.someoneKickedServer])
+        XCTAssertEqual(try cues("notifyclientleftview ctid=0 reasonid=6 clid=6"), [.someoneBanned])
+        XCTAssertEqual(try cues("notifyclientleftview ctid=0 reasonid=8 clid=7"), [], "another channel")
+        XCTAssertEqual(try cues("notifyclientleftview ctid=0 reasonid=5 clid=5"), [.kickedServer])
+        XCTAssertEqual(try cues("notifyclientleftview ctid=0 reasonid=6 clid=5"), [.banned])
+    }
+
+    func testACrowdIsOneSound() throws {
+        let line = "notifycliententerview ctid=1 reasonid=0 clid=9 client_nickname=A client_type=0|clid=10 client_nickname=B client_type=0"
+        XCTAssertEqual(try cues(line), [.someoneConnected])
+    }
+
+    func testTonesAreHeardAndDontClip() {
+        XCTAssertEqual(SoundEvent.allCases.count, 29)
+        XCTAssertEqual(Set(SoundEvent.allCases.map { $0.title }).count, 29, "every title is different")
+        for e in SoundEvent.allCases {
+            let s = SoundPlayer.render(e.notes)
+            var peak = 0.0
+            for v in s { peak = max(peak, abs(v)) }
+            XCTAssertGreaterThan(peak, 0.1, e.title)
+            XCTAssertLessThanOrEqual(peak, 0.7001, e.title)
+            XCTAssertLessThan(s.count, SoundPlayer.rate * 3 / 2, e.title)
+        }
+    }
+
+    func testOneEventCanBeSwitchedOff() {
+        var v = VoiceSettings()
+        v.eventsOff = [SoundEvent.someoneDisconnected.rawValue]
+        XCTAssertFalse(v.wants(.someoneDisconnected))
+        XCTAssertTrue(v.wants(.someoneConnected))
     }
 }
-
 
 final class SettingsSearchTests: XCTestCase {
     func testFindsByTitleWordsAndTab() {
