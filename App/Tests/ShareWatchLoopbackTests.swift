@@ -90,6 +90,80 @@ final class ShareWatchLoopbackTests: XCTestCase {
         XCTAssertFalse(server.sharer.sharing)
     }
 
+    /// A share paused and going on: the viewer is told both times, and the picture stops and comes back.
+    func testPausingAShareAndGoingOn() throws {
+        let server = FakeServer()
+        server.sharer.prepareShare(name: "Test screen", listen: false)
+        var step = 0
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            step += 1
+            server.sharer.shareFrame(makeNV12(width: 640, height: 360, step: step))
+        }
+        defer { timer.invalidate() }
+        XCTAssertTrue(waitUntil(10) { server.sharer.shareLive })
+        XCTAssertEqual(ShareLine.text(server.sharer), "Sharing your screen · 0 watching")
+        server.watcher.watch(streamerId: 1, streamId: server.streamId)
+        XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil && server.watcher.status.isEmpty }, "status \(server.watcher.status)")
+        let counter = FrameCounter()
+        server.watcher.videoTrack?.add(counter)
+        XCTAssertTrue(waitUntil(30) { counter.count >= 10 }, "only \(counter.count) pictures")
+        XCTAssertEqual(ShareLine.text(server.sharer), "Sharing your screen · 1 watching")
+
+        // Two reasons: it goes on only when both are over
+        server.sharer.setSharePaused(true, .call)
+        server.sharer.setSharePaused(true, .camera)
+        XCTAssertTrue(waitUntil(15) { server.watcher.status == "Paused" }, "status \(server.watcher.status)")
+        XCTAssertTrue(Streams.isPausedOffer(server.sharer.debugOffer ?? ""))
+        XCTAssertEqual(ShareLine.text(server.sharer), "Your screen is paused for viewers")
+        _ = waitUntil(1) { false }        // what was still on its way
+        let before = counter.count
+        _ = waitUntil(2) { false }
+        XCTAssertLessThanOrEqual(counter.count - before, 1, "pictures kept coming while paused")
+        server.sharer.setSharePaused(false, .call)
+        XCTAssertTrue(server.sharer.sharePaused)
+
+        server.sharer.setSharePaused(false, .camera)
+        XCTAssertTrue(waitUntil(15) { server.watcher.status.isEmpty }, "after going on the viewer still sees: \(server.watcher.status)")
+        XCTAssertFalse(Streams.isPausedOffer(server.sharer.debugOffer ?? ""))
+        let after = FrameCounter()
+        server.watcher.videoTrack?.add(after)
+        XCTAssertTrue(waitUntil(30) { after.count >= 10 }, "only \(after.count) pictures after going on")
+
+        // Paused and going on at once, before the viewer can answer: they end up seeing it
+        server.sharer.setSharePaused(true, .call)
+        server.sharer.setSharePaused(false, .call)
+        let again = FrameCounter()
+        server.watcher.videoTrack?.add(again)
+        XCTAssertTrue(waitUntil(30) { again.count >= 10 && server.watcher.status.isEmpty }, "\(again.count) pictures, status \(server.watcher.status)")
+        server.sharer.stopShare()
+        XCTAssertFalse(server.sharer.sharePaused)
+    }
+
+    /// The chosen quality counts for every share, not only the first one.
+    func testASecondShareIsSentAtTheChosenSizeToo() throws {
+        let server = FakeServer()
+        server.sharer.options.height = 180
+        for round in 1...2 {
+            server.sharer.prepareShare(name: "Test screen", listen: false)
+            var step = 0
+            let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+                step += 1
+                server.sharer.shareFrame(makeNV12(width: 640, height: 360, step: step))
+            }
+            defer { timer.invalidate() }
+            XCTAssertTrue(waitUntil(10) { server.sharer.shareLive }, "round \(round)")
+            server.watcher.watch(streamerId: 1, streamId: server.streamId)
+            XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil }, "round \(round): no video")
+            let counter = FrameCounter()
+            server.watcher.videoTrack?.add(counter)
+            XCTAssertTrue(waitUntil(30) { counter.count >= 10 }, "round \(round): only \(counter.count) pictures")
+            XCTAssertLessThanOrEqual(min(counter.size.0, counter.size.1), 180, "round \(round): sent at \(counter.size)")
+            server.watcher.stopWatching()
+            server.sharer.stopShare()
+            _ = waitUntil(1) { false }
+        }
+    }
+
     func testTwoViewersAndOneLeaving() throws {
         // One viewer is enough to exercise the signalling; this checks a share keeps running after a viewer leaves
         let server = FakeServer()

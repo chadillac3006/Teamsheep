@@ -242,6 +242,7 @@
 "That doesn't look like a server address": "لا يبدو هذا عنوان خادم",
 "That isn't a TeamSpeak identity.": "هذه ليست هوية TeamSpeak.",
 "The back camera big, the front one small in the corner. Swap switches them.": "الكاميرا الخلفية كبيرة، والأمامية صغيرة في الزاوية. زر التبديل يبدّل مكانيهما.",
+"The camera stopped: a call, another app or the phone took it.": "توقفت الكاميرا: أخذتها مكالمة أو تطبيق آخر أو الهاتف.",
 "The channel's name, written as the server shows it. For a channel inside another one, give its path: Games/Lobby.": "اسم القناة كما يعرضه الخادم. لقناة داخل قناة أخرى، اكتب مسارها: ألعاب/الردهة.",
 "The folder and everything in it are removed from the server for everyone.": "يُزال المجلد وكل ما فيه من الخادم للجميع.",
 "The network changed": "تغيّرت الشبكة",

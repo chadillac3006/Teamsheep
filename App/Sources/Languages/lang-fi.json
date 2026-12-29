@@ -242,6 +242,7 @@
 "That doesn't look like a server address": "Tuo ei näytä palvelimen osoitteelta",
 "That isn't a TeamSpeak identity.": "Tuo ei ole TeamSpeak-identiteetti.",
 "The back camera big, the front one small in the corner. Swap switches them.": "Takakamera isona, etukamera pienenä kulmassa. Vaihda-painike vaihtaa ne päittäin.",
+"The camera stopped: a call, another app or the phone took it.": "Kamera pysähtyi: puhelu, toinen sovellus tai puhelin otti sen käyttöönsä.",
 "The channel's name, written as the server shows it. For a channel inside another one, give its path: Games/Lobby.": "Kanavan nimi kirjoitettuna kuten palvelin sen näyttää. Toisen kanavan sisällä olevalle anna polku: Pelit/Aula.",
 "The folder and everything in it are removed from the server for everyone.": "Kansio ja kaikki sen sisältö poistuvat palvelimelta kaikilta.",
 "The network changed": "Verkko vaihtui",

@@ -242,6 +242,7 @@
 "That doesn't look like a server address": "这看起来不像服务器地址",
 "That isn't a TeamSpeak identity.": "这不是 TeamSpeak 身份。",
 "The back camera big, the front one small in the corner. Swap switches them.": "后置摄像头画面大，前置摄像头画面小，位于角落。「互换」可交换两者。",
+"The camera stopped: a call, another app or the phone took it.": "摄像头已停止：被来电、其他应用或手机占用。",
 "The channel's name, written as the server shows it. For a channel inside another one, give its path: Games/Lobby.": "频道名称，需与服务器显示的完全一致。子频道请填写路径：游戏/大厅。",
 "The folder and everything in it are removed from the server for everyone.": "该文件夹及其中的所有内容将从服务器上删除，对所有人生效。",
 "The network changed": "网络已变更",

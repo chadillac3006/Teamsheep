@@ -242,6 +242,7 @@
 "That doesn't look like a server address": "Bu bir sunucu adresine benzemiyor",
 "That isn't a TeamSpeak identity.": "Bu bir TeamSpeak kimliği değil.",
 "The back camera big, the front one small in the corner. Swap switches them.": "Arka kamera büyük, ön kamera köşede küçük görünür. Yer değiştir düğmesi ikisinin yerini değiştirir.",
+"The camera stopped: a call, another app or the phone took it.": "Kamera durdu: bir arama, başka bir uygulama ya da telefonun kendisi kamerayı aldı.",
 "The channel's name, written as the server shows it. For a channel inside another one, give its path: Games/Lobby.": "Kanalın adı, sunucunun gösterdiği gibi yazılmış hâliyle. Başka bir kanalın içindeki bir kanal için yolunu yaz: Oyunlar/Lobi.",
 "The folder and everything in it are removed from the server for everyone.": "Klasör ve içindeki her şey herkes için sunucudan silinir.",
 "The network changed": "Ağ değişti",

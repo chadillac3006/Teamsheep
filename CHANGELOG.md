@@ -4,6 +4,14 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test42
+Found by comparing sharing with PocketTS line by line:
+- New: your share pauses the way TeamSpeak's own pause works, so viewers see "Paused" and not a frozen picture. It pauses during a phone call (Settings, "Pause streams during calls"), and while iOS has taken the camera away: when you leave the app, in a call, or when another app uses it. It goes on by itself afterwards. A camera that doesn't come back ends the share with a message.
+- Fixed: after a streamer paused and went on, the picture you watched kept saying "Connecting…".
+- Fixed: the row under the buttons said "You're sharing your screen" for a camera too, and never showed how many people were watching.
+- Fixed: the chosen quality only applied to the first screen share after opening the app; later ones were sent at full size. A camera shared after a screen could be sent smaller than chosen.
+- Tested in CI: pausing and going on between two real connections, and the size of a second share. Device-only: iOS taking the camera away, and phone calls.
+
 ## v0.3.0-test41
 - New: share both cameras at once (Share camera, "Both"), on iPhones that can: the back camera fills the picture and the front one is small in the corner. The button that switches cameras swaps them. It runs at up to 30 pictures a second, held upright, without the flashlight, zoom and focus controls.
 - Tested in CI: how the two pictures are put together. Device-only: the cameras themselves; the simulator has none.

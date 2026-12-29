@@ -11,7 +11,7 @@ DEST="$HERE/App/Native/rnnoise"
 if [ -f "$DEST/.version" ] && [ "$(cat "$DEST/.version")" = "$VERSION" ]; then echo "RNNoise $VERSION already in place"; exit 0; fi
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
-curl -fsSL -o "$TMP/rnnoise.tar.gz" "$URL"
+curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "$TMP/rnnoise.tar.gz" "$URL"
 if command -v sha256sum >/dev/null 2>&1; then GOT="$(sha256sum "$TMP/rnnoise.tar.gz" | cut -d' ' -f1)"; else GOT="$(shasum -a 256 "$TMP/rnnoise.tar.gz" | cut -d' ' -f1)"; fi
 [ "$GOT" = "$SHA256" ] || { echo "RNNoise download doesn't match its checksum ($GOT)"; exit 1; }
 tar -xzf "$TMP/rnnoise.tar.gz" -C "$TMP"

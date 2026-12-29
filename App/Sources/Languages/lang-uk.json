@@ -241,6 +241,7 @@
 "That doesn't look like a server address": "Це не схоже на адресу сервера",
 "That isn't a TeamSpeak identity.": "Це не ідентичність TeamSpeak.",
 "The back camera big, the front one small in the corner. Swap switches them.": "Задня камера великою, передня — малою в кутку. Кнопка заміни міняє їх місцями.",
+"The camera stopped: a call, another app or the phone took it.": "Камера зупинилася: її забрав дзвінок, інший застосунок або телефон.",
 "The channel's name, written as the server shows it. For a channel inside another one, give its path: Games/Lobby.": "Назва каналу так, як її показує сервер. Для каналу всередині іншого вкажіть шлях: Games/Lobby.",
 "The folder and everything in it are removed from the server for everyone.": "Папку й усе в ній буде видалено із сервера для всіх.",
 "The network changed": "Мережа змінилася",
