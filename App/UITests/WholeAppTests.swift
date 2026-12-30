@@ -561,7 +561,9 @@ final class WholeAppTests: XCTestCase {
         step("another app in front") {
             XCUIDevice.shared.press(.home); pause(2)
             try mia.talk(); pause(12); mia.hush()
-            mia.tell(robin, "are you still there?"); pause(2); shot("notification")
+            mia.tell(robin, "are you still there?")
+            let banner = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'still there'")).firstMatch
+            check(until(12) { banner.exists }, "no notification of a private message"); shot("notification")
             pause(15)
             check(mia.person("Robin") != nil, "Robin left the server while another app was in front")
             app.activate(); pause(2)

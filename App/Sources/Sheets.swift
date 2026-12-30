@@ -498,7 +498,7 @@ struct SettingsView: View {
                     Text(tr("Phone's language")).tag("")
                     ForEach(Tr.languages, id: \.code) { Text($0.name).tag($0.code) }
                 }
-                .pickerStyle(MenuPickerStyle()).accentColor(Ts.accent)
+                .pickerStyle(MenuPickerStyle()).accentColor(Ts.accent).fixedSize()      // on one line
             }
             Text(tr("Most translations are PocketTS's. Teamsheep's own texts were translated by an AI: tell us about mistakes.")).font(.ts(13)).foregroundColor(Ts.muted)
             heading("Theme")
