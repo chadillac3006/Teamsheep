@@ -25,6 +25,8 @@ final class LiveSessionTests: XCTestCase {
         print("LIVE connected: channels=\(count(s.tree)) ownId>0=\(s.ownId > 0) nameKnown=\(!s.serverName.isEmpty)")
 
         // The network fails: the app must notice, say so, and come back by itself
+        // (The first start of the audio on a fresh machine can take a while)
+        print("LIVE audio started: \(waitUntil(40) { s.audioOn })")
         let sounding = s.audioOn
         s.debugDropConnection()
         XCTAssertTrue(waitUntil(20) { s.reconnecting > 0 }, "the drop wasn't noticed")
