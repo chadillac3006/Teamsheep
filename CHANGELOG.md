@@ -4,6 +4,10 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test54
+- Fixed: the app could be ended by iOS while its audio was being set up again. That happens when iOS's audio service doesn't answer in time, and Teamsheep gave it more to do than needed. It was seen in a slow simulator, with a crash report, and would be rare on a phone. Now a connection you cancel at once starts no audio, and changing how voices play keeps the audio running unless the echo removal has to be switched on or off.
+- Tested in CI: connecting and leaving ten times in a row, and changing the way voices play.
+
 ## v0.3.0-test53
 The whole app read through once more for what only happens on a real iPhone. Nobody reported these faults: they were found by reading the code and acting them out in a simulator. "Fixed" means the cause is gone, not that anyone saw it on a phone.
 

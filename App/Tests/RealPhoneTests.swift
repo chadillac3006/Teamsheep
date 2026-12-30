@@ -206,9 +206,15 @@ final class CallOnAPhoneTests: XCTestCase {
         }
         XCTAssertLessThan(longest, 0.25)
         e.drain()
+        // What was taken back at once costs nothing: each engine is work for iOS's audio service, which can choke on it
+        XCTAssertLessThanOrEqual(e.enginesMade, 3)
         XCTAssertFalse(e.running, "left last")
         e.start(capture: false)
         XCTAssertTrue(waitUntil(60) { e.running }, "and in again")
+        e.drain()
+        let made = e.enginesMade
+        for mode in [VoiceEngine.PlaybackMode.ear, .call, .media, .call] { e.change(to: .init(mode: mode)); e.drain() }
+        XCTAssertEqual(e.enginesMade, made, "listening only, the same engine plays every way")
         e.stop()
         e.drain()
         XCTAssertFalse(e.running)

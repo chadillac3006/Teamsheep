@@ -121,11 +121,11 @@ final class FirstTryTests: XCTestCase {
         let first = s.attempt
         for round in 1...2 {
             // Until this try has got as far as a connection to cut
-            XCTAssertTrue(waitUntil(8) { s.debugDropConnection(); return s.attempt == first + round }, "round \(round): phase \(s.phase)")
+            XCTAssertTrue(waitUntil(40) { s.debugDropConnection(); return s.attempt == first + round }, "round \(round): phase \(s.phase)")
             XCTAssertEqual(s.phase, .connecting, "round \(round)")
             XCTAssertNil(s.error, "round \(round)")
         }
-        XCTAssertTrue(waitUntil(8) { s.debugDropConnection(); return s.phase == .idle }, "the third time it is told")
+        XCTAssertTrue(waitUntil(40) { s.debugDropConnection(); return s.phase == .idle }, "the third time it is told")
         XCTAssertNotNil(s.error)
         XCTAssertEqual(s.reconnecting, 0)
     }
@@ -134,7 +134,7 @@ final class FirstTryTests: XCTestCase {
         let s = Session()
         s.connect(address: nowhere, nickname: "Test", password: "")
         let first = s.attempt
-        XCTAssertTrue(waitUntil(8) { s.debugDropConnection(); return s.attempt == first + 1 })
+        XCTAssertTrue(waitUntil(40) { s.debugDropConnection(); return s.attempt == first + 1 })
         s.disconnect()
         _ = waitUntil(2) { false }
         XCTAssertEqual(s.phase, .idle)

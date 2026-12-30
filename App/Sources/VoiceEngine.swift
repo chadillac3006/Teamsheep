@@ -164,18 +164,23 @@ final class VoiceEngine {
     /// What doesn't work at first (a phone call has the audio) is tried again, see `onTrouble`.
     func start(capture: Bool = true) {
         started = true
+        wish += 1
+        let mine = wish
         watchAudioChanges()
-        audioQueue.async { try? self.begin(capture) }
+        // Taken back before its turn came (someone tapped twice): nothing to do
+        audioQueue.async { if self.wish == mine { try? self.begin(capture) } }
     }
 
     /// The same, waiting for it (for the tests); throws when it didn't work at once.
     func startNow(capture: Bool = true) throws {
         started = true
+        wish += 1
         watchAudioChanges()
         try audioQueue.sync { try begin(capture) }
     }
 
     private var started = false     // start was asked for, and stop wasn't yet (main thread)
+    @Guarded private var wish = 0   // counts starts and stops: which is the last one asked for
 
     /// (On audioQueue.)
     private func begin(_ capture: Bool) throws {
@@ -250,7 +255,15 @@ final class VoiceEngine {
         DispatchQueue.main.async { [weak self] in if let self = self, self.started { self.onTrouble?(now) } }
     }
 
+    /// Whether the engine in use has the phone clean the microphone (that can't be changed later), and how many there have
+    /// been. Every one is work for iOS's audio service, and when that doesn't answer in time, iOS ends the app: no more of
+    /// them than it takes.
+    private var engineCleans = false
+    private(set) var enginesMade = 0
+
     private func newEngine(microphone: Bool, cleaned: Bool = false) throws {
+        engineCleans = microphone && cleaned
+        enginesMade += 1
         engine = AVAudioEngine()
         voices = AVAudioMixerNode()
         if microphone {
@@ -330,8 +343,16 @@ final class VoiceEngine {
         guard new != setup else { return }
         setup = new
         audioQueue.async { [weak self] in
-            guard let self = self, self.running, !self.manual, !self.interrupted else { return }
-            self.again(fresh: true, "new settings")
+            // Changed again meanwhile: the last change does it all
+            guard let self = self, self.running, !self.manual, !self.interrupted, new == self.setup else { return }
+            let wanted = Self.session(for: new, capture: self.wantsMicrophone || new.mode == .ear)
+            if self.engineCleans == (self.wantsMicrophone && new.cleansMicrophone),
+               (try? AVAudioSession.sharedInstance().setCategory(wanted.0, mode: wanted.1, options: wanted.2)) != nil {
+                // The same engine will do; if iOS has stopped it over this, it goes on
+                self.applyOutputPort()
+                self.updateScreenAtEar()
+                self.again("new settings")
+            } else { self.again(fresh: true, "new settings") }
         }
     }
 
@@ -491,6 +512,7 @@ final class VoiceEngine {
     func stop() {
         guard started else { return }
         started = false
+        wish += 1
         unwatchAudioChanges()
         running = false
         lock.lock(); volumes.removeAll(); lock.unlock()
