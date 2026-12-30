@@ -5,7 +5,7 @@ permissions:
 
 on:
   push:
-    branches-ignore: ["deep-*", "shots", "whole*", "showcase-shots"]     # those are for deep.yml and screenshots.yml
+    branches-ignore: ["deep-*", "shots", "whole*", "showcase-shots", "ios27*"]     # those have workflows of their own
   pull_request:
   workflow_dispatch:
     inputs:

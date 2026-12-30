@@ -1,0 +1,104 @@
+name: ios 27
+
+# The app as it is released (built with Xcode 26) on the newest iOS: built on one Mac, tested on one with Xcode 27 and iOS 27.
+# "tests" are the app's tests, "walk" and "evening" the whole-app test (see whole-app.yml).
+# By hand, or by pushing a branch "ios27" (or "ios27-tests", "ios27-walk", "ios27-evening" for one of them).
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: ["ios27", "ios27-*"]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        run: |
+          ./scripts/fetch-rnnoise.sh
+          brew install xcodegen || { sleep 60; brew install xcodegen; }
+          cd App && xcodegen generate
+          UDID=$(python3 ../scripts/pick-simulator.py)
+          xcodebuild build-for-testing -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=$UDID" -derivedDataPath build-test \
+            CODE_SIGNING_ALLOWED=NO 2>&1 | tee build.log | grep -E "error:|\*\* TEST" || true
+          grep -q "TEST BUILD SUCCEEDED" build.log
+          xcodebuild build-for-testing -project Teamsheep.xcodeproj -scheme WholeApp -destination "id=$UDID" -derivedDataPath build-whole \
+            CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" 2>&1 | tee build.log | grep -E "error:|\*\* TEST" || true
+          grep -q "TEST BUILD SUCCEEDED" build.log
+          for b in test whole; do tar czf products-$b.tgz -C build-$b/Build/Products .; done; ls -la products-*.tgz
+      - uses: actions/upload-artifact@v4
+        with:
+          name: products
+          path: App/products-*.tgz
+          retention-days: 2
+
+  try:
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(github.ref_name == 'ios27-tests' && '["tests"]' || github.ref_name == 'ios27-walk' && '["walk"]' || github.ref_name == 'ios27-evening' && '["evening"]' || '["tests","walk"]') }}
+    runs-on: xcode-27
+    timeout-minutes: 120
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TS_LOG: ${{ github.workspace }}/../../_temp/ts/serial.log
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: products
+      - name: This Mac
+        run: |
+          sw_vers; xcodebuild -version; xcrun simctl list runtimes
+          UDID=$(python3 scripts/pick-simulator.py); echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl list devices | grep "$UDID"
+          xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b | tail -1
+          mkdir -p App/run && tar xzf products-${{ matrix.part == 'tests' && 'test' || 'whole' }}.tgz -C App/run; ls App/run
+      - name: The app's tests
+        if: matrix.part == 'tests'
+        run: |
+          for p in microphone camera; do xcrun simctl privacy "$UDID" grant $p dev.teamsheep.app || true; done
+          xcodebuild test-without-building -xctestrun App/run/*.xctestrun -destination "id=$UDID" -resultBundlePath "$RUNNER_TEMP/r.xcresult" 2>&1 \
+            | tee test.log | grep -E "Test Case.*(failed|passed|skipped)|error:|LOOPBACK|Executed|\*\* TEST" || true
+          python3 scripts/crash-reports.py | head -150 || true
+          grep -q "\*\* TEST EXECUTE SUCCEEDED \*\*" test.log || { tail -60 test.log | cut -c1-400; exit 1; }
+      - uses: actions/cache/restore@v4
+        if: matrix.part != 'tests'
+        with:
+          path: |
+            ${{ runner.temp }}/ts/linux.qcow2
+            ${{ runner.temp }}/ts/server.tar
+            ${{ runner.temp }}/ts/libatomic.deb
+          key: test-server-1
+      - name: The TeamSpeak server
+        if: matrix.part != 'tests'
+        run: |
+          mkdir -p "$RUNNER_TEMP/ts" "$RUNNER_TEMP/whole"
+          brew install qemu > "$RUNNER_TEMP/ts/brew.log" 2>&1 || tail -20 "$RUNNER_TEMP/ts/brew.log"
+          scripts/test-server.sh start "$RUNNER_TEMP/ts" || { tail -c 4000 "$RUNNER_TEMP/ts/serial.log" | strings | tail -25; exit 1; }
+          cp "$RUNNER_TEMP/ts/key" "$RUNNER_TEMP/whole/key"
+      - name: The app from front to back
+        if: matrix.part != 'tests'
+        run: |
+          D="$RUNNER_TEMP/whole"
+          scripts/test-agent.sh "$D" "$UDID" "$RUNNER_TEMP/ts" > "$D/agent.txt" 2>&1 & AGENT=$!
+          xcrun simctl ui "$UDID" appearance dark
+          case "${{ matrix.part }}" in walk) ONLY=test1TheWholeApp;; evening) ONLY=test2ALongEvening;; esac
+          { sysctl -n machdep.cpu.brand_string hw.model kern.osversion; sw_vers; xcodebuild -version; xcrun simctl list devices | grep "$UDID"; xcrun simctl list runtimes; } > "$D/mac.txt" 2>&1
+          (while sleep 60; do scripts/publish-report.sh "$D" "whole-shots-27-${{ matrix.part }}" > /dev/null 2>&1; done) & PUB=$!
+          TEST_RUNNER_WHOLE_DIR="$D" xcodebuild test-without-building -xctestrun App/run/*.xctestrun -destination "id=$UDID" \
+            -parallel-testing-enabled NO -only-testing:TeamsheepUITests/WholeAppTests/$ONLY > test.log 2>&1 && echo passed > "$D/result" || echo failed > "$D/result"
+          kill $AGENT $PUB || true
+          rm -f "$D/key"
+          grep -E "WHOLE|Test Case|error:|crash|Failed to|\*\* TEST" test.log | cut -c1-600 | head -200; [ "$(cat "$D/result")" = passed ] || tail -40 test.log | cut -c1-400
+      - name: What the app left behind
+        if: always() && matrix.part != 'tests'
+        run: |
+          echo "--- crash reports"; python3 scripts/crash-reports.py 2>/dev/null | head -120 || true
+          echo "--- the Mac's side"; tail -80 "$RUNNER_TEMP/whole/agent.txt"
+          sleep 2; scripts/publish-report.sh "$RUNNER_TEMP/whole" "whole-shots-27-${{ matrix.part }}"
+          [ "$(cat "$RUNNER_TEMP/whole/result")" = passed ]
