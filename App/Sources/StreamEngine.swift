@@ -15,7 +15,13 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     @Published var sharing = false { didSet { keepAwake() } }         // a share is being set up or is running
     @Published var shareLive = false        // the server has our stream going
     @Published var viewerCount = 0
-    @Published var shareNote: String? { didSet { if let n = shareNote, n != oldValue { DebugLog.shared.add("Share: \(n)") } } }
+    @Published var shareNote: String? { didSet { if let n = shareNote { if n != oldValue { DebugLog.shared.add("Share: \(n)") }; noteGoes(n) } } }
+    /// What is said about a share that is over goes by itself after a while.
+    private func noteGoes(_ note: String) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 10) { [weak self] in
+            if let self = self, self.shareNote == note, !self.sharing { self.shareNote = nil }
+        }
+    }
 
     /// The screen doesn't lock while a stream is on.
     var keepAwakeAlways = false { didSet { keepAwake() } }
@@ -83,7 +89,27 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         var pending = [RTCIceCandidate]()
         var original = [String: String]()
         var audio: RTCAudioTrack?
+        var seen = false            // a picture has come
+        var waited = 0              // seconds connected without one
+        var tries = 0               // how often it was started over because of that
+        var notH264 = false         // the phone can't show H.264 just now: another codec first
+        lazy var first = FirstPicture { [weak self] in self?.onSeen?() }
+        var onSeen: (() -> Void)?
         init(streamerId: Int, streamId: String?) { self.streamerId = streamerId; self.streamId = streamId }
+    }
+
+    /// Tells when a track's first picture is there to be shown.
+    private final class FirstPicture: NSObject, RTCVideoRenderer {
+        private let lock = NSLock()
+        private var told = false
+        private let tell: () -> Void
+        init(_ tell: @escaping () -> Void) { self.tell = tell }
+        func setSize(_ size: CGSize) {}
+        func renderFrame(_ frame: RTCVideoFrame?) {
+            guard frame != nil, StreamEngine.debugBlind == 0 else { return }
+            lock.lock(); let first = !told; told = true; lock.unlock()
+            if first { DispatchQueue.main.async(execute: tell) }
+        }
     }
 
     private final class Viewer {
@@ -96,6 +122,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         var toldPaused = false    // what our last offer said
         var taken = -1, made = -1   // pictures that went into the encoder and came out of it, at the last look
         var stuck = 0               // looks in a row at which none had come out
+        var seconds = 0             // since it is connected
         var software = false        // the phone's encoder gave nothing: this viewer gets a stream made without it
         var original = [String: String]()
         init(id: Int, pc: RTCPeerConnection) { self.id = id; self.pc = pc }
@@ -158,7 +185,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
 
     func watch(streamerId: Int, streamId: String?) {
         closeWatch(sendLeave: true)
-        watch = Watch(streamerId: streamerId, streamId: streamId)
+        begin(Watch(streamerId: streamerId, streamId: streamId))
         watching = streamerId
         soundOn = true
         status = "Requesting access…"
@@ -169,6 +196,75 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     }
 
     func stopWatching() { closeWatch(sendLeave: true) }
+
+    private func begin(_ w: Watch) {
+        watch = w
+        w.onSeen = { [weak self, weak w] in
+            guard let self = self, let w = w, self.watch === w, !w.seen else { return }
+            w.seen = true
+            self.status = self.watchStatus(w)
+        }
+        watchClock?.invalidate()
+        let t = Timer(timeInterval: 1, repeats: true) { [weak self] _ in self?.watchTick() }
+        RunLoop.main.add(t, forMode: .common)
+        watchClock = t
+    }
+    private var watchClock: Timer?
+
+    /// Connected and yet no picture: the figures go to the debug log, and after a while it is started over (the streamer
+    /// begins with a whole picture then).
+    private func watchTick() {
+        guard let w = watch, let pc = w.pc, !w.seen, !w.paused, !pausedByCall, pc.connectionState == .connected else { return }
+        w.waited += 1
+        if w.waited == 4 || w.waited == 9 { figures(pc, "Stream") }
+        guard w.waited == 10, w.tries < 3 else { return }
+        pc.statistics { [weak self, weak w] report in
+            let packets = report.statistics.values.filter { $0.type == "inbound-rtp" && ($0.values["kind"] as? String) == "video" }
+                .compactMap { ($0.values["packetsReceived"] as? NSNumber)?.intValue }.reduce(0, +)
+            DispatchQueue.main.async { if let self = self, let w = w, self.watch === w, !w.seen { self.startOver(w, somethingCame: packets > 10) } }
+        }
+    }
+
+    /// So many tries at watching see nothing (for the tests).
+    static var debugBlind = 0
+
+    private func startOver(_ old: Watch, somethingCame: Bool) {
+        guard let id = old.streamId else { return }
+        if StreamEngine.debugBlind > 0 { StreamEngine.debugBlind -= 1 }
+        let w = Watch(streamerId: old.streamerId, streamId: id)
+        w.tries = old.tries + 1
+        w.notH264 = old.notH264 || somethingCame       // it came and couldn't be shown
+        DebugLog.shared.add("Stream: no picture for 10 seconds: starting over" + (w.notH264 ? ", with another codec first" : ""))
+        send?(Streams.leave(streamId: id, streamerId: old.streamerId, returnCode: rc("leave")))
+        old.pc?.close()
+        videoTrack = nil
+        begin(w)
+        status = "Connecting…"
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+            guard let self = self, self.watch === w else { return }
+            self.send?(Streams.join(streamId: id, streamerId: w.streamerId, returnCode: self.rc("join")))
+        }
+    }
+
+    /// What a connection's video is doing, for the debug log: figures only.
+    private func figures(_ pc: RTCPeerConnection, _ what: String) {
+        pc.statistics { report in
+            let all = report.statistics
+            var out = [String]()
+            for s in all.values where (s.values["kind"] as? String) == "video" && ["inbound-rtp", "outbound-rtp", "media-source"].contains(s.type) {
+                let codec = (s.values["codecId"] as? String).flatMap { all[$0]?.values["mimeType"] as? String } ?? ""
+                let named = ["packetsReceived", "packetsLost", "framesReceived", "framesDecoded", "keyFramesDecoded", "framesDropped", "decoderImplementation",
+                             "frames", "framesEncoded", "keyFramesEncoded", "packetsSent", "encoderImplementation", "qualityLimitationReason", "frameWidth", "frameHeight",
+                             "pliCount", "firCount", "nackCount"].compactMap { k in s.values[k].map { "\(k) \($0)" } }
+                out.append("[\(s.type) \(codec) \(named.joined(separator: ", "))]")
+            }
+            for s in all.values where s.type == "candidate-pair" && (s.values["nominated"] as? NSNumber)?.boolValue == true {
+                let rate = (s.values["availableOutgoingBitrate"] as? NSNumber).map { "\($0.intValue / 1000) kbit/s" } ?? "-", trip = s.values["currentRoundTripTime"].map { "\($0)" } ?? "-"
+                out.append("[line \(rate), round trip \(trip) s]")
+            }
+            DebugLog.shared.add("\(what) figures: \(out.joined(separator: " "))")
+        }
+    }
 
     /// A stream is being watched (true) or not any more: its sound goes through the app's audio engine.
     var onWantsSpeaker: ((Bool) -> Void)?
@@ -207,6 +303,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     private func closeWatch(sendLeave: Bool) {
         guard let w = watch else { return }
         watch = nil
+        watchClock?.invalidate(); watchClock = nil
         if sendLeave, let id = w.streamId { send?(Streams.leave(streamId: id, streamerId: w.streamerId, returnCode: rc("leave"))) }
         w.pc?.close()
         onWantsSpeaker?(false)
@@ -301,6 +398,10 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         feed?.again(after: 0.9)
         ticks += 1
         if ticks % 3 == 0 { viewers.values.forEach(look) }
+        for v in viewers.values where v.pc.connectionState == .connected {
+            v.seconds += 1
+            if v.seconds == 5 || v.seconds == 20 { figures(v.pc, "Share") }
+        }
     }
 
     /// The phone's H.264 encoder can stop giving anything (iOS may take it away while another app is in front): pictures go
@@ -932,6 +1033,15 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
                 if error != nil { return self.endWatch("The stream couldn't be opened.") }
                 w.pending.forEach { pc.add($0) { _ in } }
                 w.pending.removeAll()
+                if w.notH264 {
+                    let order = ["vp8": 0, "vp9": 1, "av1": 2, "h264": 3]
+                    let caps = StreamEngine.watchFactory.rtpReceiverCapabilities(forKind: kRTCMediaStreamTrackKindVideo).codecs
+                    let sorted = caps.enumerated().sorted { a, b in
+                        let x = order[a.element.name.lowercased()] ?? 9, y = order[b.element.name.lowercased()] ?? 9
+                        return x != y ? x < y : a.offset < b.offset
+                    }.map { $0.element }
+                    for t in pc.transceivers where t.mediaType == .video { try? t.setCodecPreferences(sorted) }
+                }
                 pc.answer(for: RTCMediaConstraints(mandatoryConstraints: nil, optionalConstraints: nil)) { local, error in
                     DispatchQueue.main.async {
                         guard self.watch === w else { return }
@@ -959,7 +1069,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     /// things are, since a stream going on after a pause is connected already and sends no news of it.
     private func watchStatus(_ w: Watch) -> String {
         if w.paused { return "Paused" }
-        if videoTrack == nil { return w.pc?.connectionState == .connected ? "Connected, waiting for the picture…" : "Connecting…" }
+        if videoTrack == nil || !w.seen { return w.pc?.connectionState == .connected ? "Connected, waiting for the picture…" : "Connecting…" }
         return w.pc?.connectionState == .connected ? "" : "Connecting…"
     }
 
@@ -1015,6 +1125,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             guard let w = self.watch, w.pc === peerConnection else { return }
             if let v = transceiver.receiver.track as? RTCVideoTrack {
                 self.videoTrack = v
+                v.add(w.first)
                 self.status = self.watchStatus(w)
             } else if let a = transceiver.receiver.track as? RTCAudioTrack {
                 w.audio = a

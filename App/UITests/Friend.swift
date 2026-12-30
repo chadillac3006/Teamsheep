@@ -117,6 +117,7 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
     // MARK: Streams
 
     private var film: Timer?
+    private(set) var shown = 0
     private var step = 0
     /// Shares a picture that is red on the left and green on the right, with a white bar wandering over it.
     func share(_ width: Int = 1280, _ height: Int = 720, sound: Bool = true) {
@@ -126,6 +127,7 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
             guard let self = self else { return }
             self.step += 1
             self.streams.shareFrame(TestPicture.make(width, height, self.step))
+            self.shown = self.step
             if sound { StreamEngine.audioDevice.feed.push((0..<3200).map { Int16(sin(Double($0) / 48000 * 660 * 2 * .pi) * 6000) }, rate: 48000) }
         }
     }

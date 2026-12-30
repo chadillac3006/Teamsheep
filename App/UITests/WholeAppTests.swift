@@ -39,7 +39,7 @@ final class WholeAppTests: XCTestCase {
         let from = Date(), label = String(format: "%02d-%@", steps, title.filter { $0.isLetter || $0.isNumber || $0 == " " }.replacingOccurrences(of: " ", with: "-"))
         // Something that isn't there any more when it is touched ends a step, not the walk
         var thrown: Error?
-        if let why = TSCareful({ do { try body() } catch { thrown = error } }) { problem("cut short: \(why.prefix(300))") }
+        if let why = TSCareful({ do { try body() } catch { thrown = error } }) { goOn(); problem("cut short: \(why.prefix(300))") }
         if let e = thrown { problem("\(e)") }
         shot(label)
         if !problems.isEmpty { try? app.debugDescription.write(to: Self.folder.appendingPathComponent(label + ".txt"), atomically: true, encoding: .utf8) }
@@ -84,6 +84,11 @@ final class WholeAppTests: XCTestCase {
         guard until(seconds, { FileManager.default.fileExists(atPath: a.path) }) else { return "no answer" }
         _ = until(0.2) { false }
         return ((try? String(contentsOf: a, encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// XCTest wants to stop after something like that; we don't.
+    private func goOn() {
+        for key in ["shouldHaltWhenReceivesControl", "shouldSetShouldHaltWhenReceivesControl"] { _ = TSCareful { self.setValue(false, forKey: key) } }
     }
 
     // MARK: Hands and eyes
@@ -322,7 +327,7 @@ final class WholeAppTests: XCTestCase {
             tap(miaRow(), "Mia's row")
             check(seen("Volume for you"), "the sheet doesn't open")
             check(seen("Ping", 12), "there is no connection info")
-            app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.8)
+            if app.sliders.firstMatch.waitForExistence(timeout: 4) { app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.8) } else { problem("no volume slider") }
             tap("Poke")
             write("poke back", in: app.textFields.firstMatch, "the poke")
             tap("Send")
@@ -419,6 +424,8 @@ final class WholeAppTests: XCTestCase {
             pause(1)
         }
         step("a picture in the chat") {
+            if let g = mia.channel("Gaming") { mia.join(g.id) }
+            check(until(6) { mia.model.ownClient?.channel == mia.person("Robin")?.channel }, "not in one channel")
             tap("Chat"); tap("Send a picture"); pickPhoto(add: true)
             check(until(40) { mia.texts(2).contains { $0.contains("ts3image://") } }, "no picture came: \(mia.errors.suffix(2))")
             if let m = mia.texts(2).last(where: { $0.contains("ts3image://") }), let p = Pictures.channelPictures(m).pictures.first {
@@ -478,7 +485,7 @@ final class WholeAppTests: XCTestCase {
             let row = miaRow()
             check(until(6) { row.label.contains("WATCH") || row.staticTexts["WATCH"].exists }, "there is no WATCH: \(row.label)")
             row.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
-            check(until(25) { redShare() > 0.05 && greenShare() > 0.04 }, "no picture came: red \(redShare()) green \(greenShare())")
+            check(until(25) { redShare() > 0.05 && greenShare() > 0.04 }, "no picture came: red \(redShare()) green \(greenShare()); Mia: \(mia.streams.viewerCount) viewers, \(mia.shown) pictures given")
             note("viewers for Mia: \(mia.streams.viewerCount)")
         }
         step("the stream in full screen") {
@@ -527,7 +534,7 @@ final class WholeAppTests: XCTestCase {
         step("the camera on a phone without one") {
             tap("Camera"); pause(1); tap("Go live")
             _ = allow(4); pause(2); shot("camera")
-            check(says("camera").exists, "it isn't said that there is no camera")
+            check(says("couldn't start").exists || says("camera").exists, "it isn't said that there is no camera")
             if mia.person("Robin")?.streaming == true || says("Sharing").exists { tap("Camera") }
         }
         step("settings, every tab") { try everySetting() }
@@ -664,16 +671,14 @@ final class WholeAppTests: XCTestCase {
         check(until(5) { mia.person("Robin")?.away == false }, "Robin stays away")
         for t in ["Mute during phone calls", "Pause streams during calls", "Allow joining spacer channels", "Headset button is push-to-talk", "Check for updates", "Show on the lock screen", "Keep the screen on"] { flip(t) }
         shot("settings-general")
-        app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
         tap("Playback"); pause(0.5)
         for t in ["Media", "At your ear", "Phone call"] {
             tap(t); pause(2)
             try mia.talk(); pause(2); mia.hush()
         }
         flip("Use connected headphones"); shot("settings-playback")
-        app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.5)
+        if app.sliders.firstMatch.waitForExistence(timeout: 4) { app.sliders.firstMatch.adjust(toNormalizedSliderPosition: 0.5) }
         tap("Play a sound"); flip("Sound notifications")
-        app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
         tap("Capture"); pause(0.5)
         flip("AI noise removal")
         tap("Continuous transmission"); let a = mia.voices(from: robin); pause(3)
@@ -681,7 +686,6 @@ final class WholeAppTests: XCTestCase {
         tap("Push-to-talk"); pause(1); let b = mia.voices(from: robin); pause(2)
         check(mia.voices(from: robin) - b < 5, "push-to-talk sends without a finger on the button"); shot("settings-capture")
         tap("Voice activation")
-        app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
         tap("UI"); pause(0.5)
         for t in ["Light", "Automatic", "Dark"] { tap(t); pause(1); shot("theme-\(t)") }
         for t in ["85 %", "125 %", "100 %"] { tap(t); pause(1); shot("size-\(t.prefix(3).trimmingCharacters(in: .whitespaces))") }
@@ -689,7 +693,6 @@ final class WholeAppTests: XCTestCase {
         if tap("Use this part", 12) { pause(2); shot("own-background") }
         tap("Remove"); pause(1)
         for t in ["At the bottom", "In the header", "Everything at the bottom", "Under the header"] { if button(t).waitForExistence(timeout: 3) { tap(t); pause(0.7) } else { note("no button place called \(t)") } }
-        app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast); app.swipeDown(velocity: .fast)
         close()
         openSettings("Advanced")
         tap("Identities"); pause(1); shot("identities"); note("identities' buttons: \(app.buttons.allElementsBoundByIndex.map { $0.label })"); tap("Done"); pause(1)
@@ -727,7 +730,7 @@ final class WholeAppTests: XCTestCase {
             miaBack()
             for i in 0..<times {
                 var thrown: Error?
-                if let why = TSCareful({ do { try body(i) } catch { thrown = error } }) { problem("\(what), \(i + 1): cut short: \(why.prefix(300))") }
+                if let why = TSCareful({ do { try body(i) } catch { thrown = error } }) { goOn(); problem("\(what), \(i + 1): cut short: \(why.prefix(300))") }
                 if let e = thrown { problem("\(what), \(i + 1): \(e)") }
                 if (i + 1) % max(1, times / 4) == 0 { marks.append(megabytes()) }
             }

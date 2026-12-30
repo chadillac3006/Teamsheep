@@ -90,6 +90,31 @@ final class ShareWatchLoopbackTests: XCTestCase {
         XCTAssertFalse(server.sharer.sharing)
     }
 
+    /// Connected and no picture: the viewer is told so, and after ten seconds it is started over by itself, with another codec.
+    func testAStreamWithoutAPictureIsStartedOver() throws {
+        let server = FakeServer()
+        server.sharer.prepareShare(name: "Test screen", listen: false)
+        var step = 0
+        let timer = Timer.scheduledTimer(withTimeInterval: 0.05, repeats: true) { _ in
+            step += 1
+            server.sharer.shareFrame(makeNV12(width: 640, height: 360, step: step))
+        }
+        StreamEngine.debugBlind = 1
+        defer { timer.invalidate(); StreamEngine.debugBlind = 0 }
+        XCTAssertTrue(waitUntil(10) { server.sharer.shareLive })
+        server.watcher.watch(streamerId: 1, streamId: server.streamId)
+        XCTAssertTrue(waitUntil(30) { server.watcher.status == "Connected, waiting for the picture…" }, "status \(server.watcher.status)")
+        XCTAssertTrue(waitUntil(60) { server.seen.filter { $0 == "joinstreamrequest" }.count == 3 }, "joined, left, joined again: \(server.seen)")
+        XCTAssertTrue(waitUntil(30) { server.watcher.status.isEmpty && server.watcher.videoTrack != nil }, "status \(server.watcher.status)")
+        XCTAssertEqual(server.watcher.watching, 1)
+        let counter = FrameCounter()
+        server.watcher.videoTrack?.add(counter)
+        XCTAssertTrue(waitUntil(30) { counter.count >= 10 }, "only \(counter.count) pictures")
+        let codecs = (server.watcher.debugAnswer ?? "").components(separatedBy: "\r\n").filter { $0.hasPrefix("a=rtpmap") && $0.contains("90000") }
+        XCTAssertTrue(codecs.first?.contains("VP8") == true, "the first codec is \(codecs.first ?? "none")")
+        server.watcher.stopWatching(); server.sharer.stopShare()
+    }
+
     /// A share paused and going on: the viewer is told both times, and the picture stops and comes back.
     func testPausingAShareAndGoingOn() throws {
         let server = FakeServer()
