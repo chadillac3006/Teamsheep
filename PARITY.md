@@ -1,7 +1,8 @@
 # Teamsheep compared with PocketTS 1.11
 
 Status: **done** (built, tested here), **partial**, **todo**, **n/a** (iOS can't or the feature is Android-only).
-Nothing here has been run on a real iPhone yet; "done" means built and covered by the automated tests.
+Nothing here has been run on a real iPhone yet; "done" means built and covered by the automated tests. Since test56 one of
+them uses the finished app from front to back on a simulated iPhone, against a real TeamSpeak 6 server (`App/UITests`).
 
 | PocketTS feature (since) | Status | Note |
 |---|---|---|
@@ -12,7 +13,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Admin: move, kick, ban (1.2) | done | |
 | Avatars and server icons (SVG variants 1.5) | done | SVG: test39 |
 | Profile picture upload | done | |
-| Screen sharing and watching | done | |
+| Screen sharing and watching | done | test56: plain pictures no longer stay black; through a real TeamSpeak 6 server, both ways |
 | Camera streaming (1.6) | done | |
 | Camera flashlight, pinch zoom, tap to focus, lens switching (1.6) | done | test17, test45 (pinch, bigger preview), test53 (the other lenses are really offered); device-only |
 | Stream quality, frame rate, bitrate, viewer limit | done | |
@@ -51,7 +52,7 @@ Nothing here has been run on a real iPhone yet; "done" means built and covered b
 | Debug log for bug reports (1.6) | done | test18, with the run before |
 | Connection info others see: ping, loss, bandwidth (1.11) | done | test39 (test28 did not work); seen by a second client on a real TeamSpeak 6 server |
 | RNNoise noise removal (1.6) | done | test24 (plus the phone's own removal from test15) |
-| Fifteen languages (1.3 to 1.9) | done | test40, test48; 110 of Teamsheep's own texts are translated by an AI, not checked by native speakers |
+| Fifteen languages (1.3 to 1.9) | done | test40, test48; 122 of Teamsheep's own texts are translated by an AI, not checked by native speakers |
 | Camera stream with your voice in it (1.6) | done | test34; device-only |
 | Locking which way up the camera picture is (1.6) | done | test35; device-only |
 | Relay (TURN) server for streams | done | test34; not tried with a real relay |

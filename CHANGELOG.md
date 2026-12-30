@@ -4,6 +4,36 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test56
+The finished app was used from front to back the way a person would use it: installed on a simulated iPhone, opened for the first time, and taken through its features against a real TeamSpeak 6 server with a second person on it. Then a long evening of streams, shares, chats and reconnects, with an eye on the memory. This is what it found.
+
+Streams
+- Fixed: a stream could stay black though it was connected, for you or for those who watch you. It happened with plain pictures (a dark screen, a page of one colour): Apple's encoder cuts them into many small parts, and WebRTC throws a packet with ten or more of them away. Teamsheep now spreads such a picture over more packets.
+- New: while nothing is to be seen yet, a stream says "Connected, waiting for the picture…". If none comes, the app starts the stream over by itself, with another video format.
+- Fixed: "Sharing stopped" and "The share couldn't start." stayed on the screen for good. They go after ten seconds.
+- New: the debug log says what a stream's connection is doing. Figures only, no names.
+
+Connection
+- Changed: when the phone goes from Wi-Fi to mobile data or back, the connection goes on over the new network. Before, it was taken down and made anew.
+- Changed: a server that says nothing for up to 24 seconds no longer costs you the connection. After a few seconds the app shows "Connection lost." and carries on when the server is heard again.
+- Changed: after a lost connection the app asks at a pace a TeamSpeak 6 server accepts. Before, it could ask so often that the server's flood protection locked it out for a while.
+- New: a reconnect takes you back into the channel you were in.
+- New: when a server wants a higher identity level than yours, the connect screen offers to raise it.
+- Fixed: closing the app by swiping it away didn't tell the server, so the others kept seeing you there. Now it says goodbye.
+- Fixed: a little memory was lost with each connection.
+
+Channels and chat
+- Fixed: people in other channels could be missing from the list on servers that don't show them unasked.
+- Fixed: a message sent while the connection was down was lost. It stays in the field now until it can be sent.
+- Fixed: a whisper list could reach the wrong person after a reconnect.
+- Changed: the chat follows the newest line only while you are at the end, so reading back isn't disturbed. Pulling down closes the keyboard.
+- Changed: notices go away by themselves, and good news isn't shown in red.
+
+Elsewhere
+- Fixed: a settings tab opened as far down as the last one had been scrolled.
+- Changed: a picture among the files opens as in the chat: it can be zoomed, and has a button to close it.
+- Device-only: the real microphone and camera, calls, headphones, and iOS's own screen recording window, which the simulator doesn't have (its part was played by the test).
+
 ## v0.3.0-test55
 - The README has pictures of the app, a list of its features, and a guide of its own for each of the three ways to install it: SideStore, AltStore Classic and Sideloadly. AltStore Classic now needs a computer only for the first install on iOS 17.4 or later.
 - The app's page in SideStore and AltStore shows pictures of it too.
