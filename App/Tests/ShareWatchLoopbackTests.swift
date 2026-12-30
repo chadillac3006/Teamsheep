@@ -96,9 +96,10 @@ final class ShareWatchLoopbackTests: XCTestCase {
             let server = FakeServer()
             server.sharer.prepareShare(name: "Plain", listen: false)
             var step = 0
+            let pictures = (0..<3).map { makeNV12(width: w, height: h, y: UInt8(60 + $0)) }     // slow to make in a test build
             let timer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in
                 step += 1
-                server.sharer.shareFrame(makeNV12(width: w, height: h, y: UInt8(60 + step % 3)))
+                server.sharer.shareFrame(pictures[step % 3])
             }
             defer { timer.invalidate() }
             XCTAssertTrue(waitUntil(10) { server.sharer.shareLive })
@@ -109,7 +110,7 @@ final class ShareWatchLoopbackTests: XCTestCase {
             server.watcher.videoTrack?.add(counter)
             waitUntil(20) { counter.count >= 1 }; let first = at(); let sent = step
             waitUntil(20) { counter.count >= 20 }
-            print("PLAIN \(w)x\(h): track after \(track) s, first picture \(first) s, twenty \(at()) s for \(step - sent) given")
+            print("LOOPBACK plain \(w)x\(h): track after \(track) s, first picture \(first) s, twenty \(at()) s for \(step - sent) given")
             XCTAssertTrue(waitUntil(20) { counter.count >= 20 }, "\(w)x\(h): only \(counter.count) pictures; status \(server.watcher.status)")
             XCTAssertEqual(server.seen.filter { $0 == "joinstreamrequest" }.count, 1, "\(w)x\(h): it had to start over")
             server.watcher.stopWatching(); server.sharer.stopShare()
