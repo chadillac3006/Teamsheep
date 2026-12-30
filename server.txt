@@ -1,0 +1,116 @@
+2026-12-30 15:14:55.058522|INFO    |ServerLibPriv |   |TeamSpeak Server 6.0.0-beta15.1 (2026-12-17 15:32:38)
+2026-12-30 15:14:55.076684|INFO    |ServerLibPriv |   |SystemInformation: Linux 6.1.0-59-cloud-arm64 #1 SMP Debian 6.1.195-1 (2026-12-16) aarch64 Binary: 64bit arm64
+2026-12-30 15:14:55.120880|INFO    |DatabaseQuery |   |dbPlugin name:    SQLite3 plugin, Version 3, (c)TeamSpeak Systems GmbH
+2026-12-30 15:14:55.123488|INFO    |DatabaseQuery |   |dbPlugin version: 3.54.1
+2026-12-30 15:14:55.180012|INFO    |DatabaseQuery |   |checking database integrity (may take a while)
+2026-12-30 15:14:56.223640|INFO    |SQL           |   |db_CreateTables() tables created
+2026-12-30 15:14:57.292928|INFO    |SQL           |   |updated permissions to version 25
+2026-12-30 15:14:57.366902|INFO    |SQL           |   |updated permissions to version 26
+2026-12-30 15:14:57.414274|WARNING |Accounting    |   |Unable to open /opt/ts/licensekey.dat
+2026-12-30 15:14:57.421668|INFO    |Accounting    |   |Licensing Information
+2026-12-30 15:14:57.422872|INFO    |Accounting    |   |licensed to       : TeamSpeak Systems GmbH
+2026-12-30 15:14:57.424274|INFO    |Accounting    |   |type              : No License
+2026-12-30 15:14:57.427726|INFO    |Accounting    |   |starting date     : Sun Nov  1 00:00:00 2026
+2026-12-30 15:14:57.428496|INFO    |Accounting    |   |ending date       : Mon Feb  1 00:00:00 2027
+2026-12-30 15:14:57.428902|INFO    |Accounting    |   |max virtualservers: 1
+2026-12-30 15:14:57.430922|INFO    |Accounting    |   |max slots         : 32
+2026-12-30 15:14:58.189120|INFO    |              |   |Precomputing puzzle, this may take some seconds...
+2026-12-30 15:15:02.588572|INFO    |              |   |Puzzle precompute time: 4397
+2026-12-30 15:15:02.607464|INFO    |FileManager   |   |listening on 0.0.0.0:30033, [::]:30033
+2026-12-30 15:15:02.671328|INFO    |VirtualSvrMgr |   |executing monthly interval
+2026-12-30 15:15:02.674984|INFO    |VirtualSvrMgr |   |reset virtualserver traffic statistics
+2026-12-30 15:15:02.698122|INFO    |Query         |   |Using a query thread pool size of 1
+2026-12-30 15:15:02.713650|INFO    |UDPServers    |   |Socket buffers limited by the kernel (receive 212992 of 4194304, send 212992 of 4194304 bytes). The server runs with the granted size. To fix this, raise net.core.rmem_max and net.core.wmem_max (Linux) or kern.ipc.maxsockbuf (FreeBSD)
+2026-12-30 15:15:02.843168|INFO    |ThreadBudget  |   |packet pools shared by 1 virtual servers, each may run at once: voice all of 2, command all of 6, ping all of 1, ack all of 1, init all of 1
+2026-12-30 15:15:02.916782|DEBUG   |E2EE_CA       |   |Generating ephemeral root CA...
+2026-12-30 15:15:03.087864|DEBUG   |E2EE_CA       |   |Generating ephemeral intermediate CA...
+2026-12-30 15:15:03.134808|DEBUG   |E2EE_CA       |   |CA Certificate Info:
+2026-12-30 15:15:03.135822|DEBUG   |E2EE_CA       |   |  Subject CN: 05E77F2E7C62C893248FD166026547C4FA7CCC44230DBBB7E7FABD96A6A9E2BD
+2026-12-30 15:15:03.136230|DEBUG   |E2EE_CA       |   |  Subject OU: Root CA
+2026-12-30 15:15:03.138360|DEBUG   |E2EE_CA       |   |  Issuer CN: 05E77F2E7C62C893248FD166026547C4FA7CCC44230DBBB7E7FABD96A6A9E2BD
+2026-12-30 15:15:03.139104|DEBUG   |E2EE_CA       |   |  Valid From: Dec 30 15:10:02 2026 GMT
+2026-12-30 15:15:03.140256|DEBUG   |E2EE_CA       |   |  Valid To: Dec 17 15:15:02 2076 GMT
+2026-12-30 15:15:03.141764|DEBUG   |E2EE_CA       |   |  Is CA: Yes
+2026-12-30 15:15:03.142180|DEBUG   |E2EE_CA       |   |  Path Length: 1
+2026-12-30 15:15:03.147310|DEBUG   |E2EE_CA       |   |Intermediate Certificate Info:
+2026-12-30 15:15:03.148844|DEBUG   |E2EE_CA       |   |  Subject CN: 05E77F2E7C62C893248FD166026547C4FA7CCC44230DBBB7E7FABD96A6A9E2BD
+2026-12-30 15:15:03.155282|DEBUG   |E2EE_CA       |   |  Subject OU: Intermediate CA
+2026-12-30 15:15:03.156842|DEBUG   |E2EE_CA       |   |  Issuer CN: 05E77F2E7C62C893248FD166026547C4FA7CCC44230DBBB7E7FABD96A6A9E2BD
+2026-12-30 15:15:03.157584|DEBUG   |E2EE_CA       |   |  Valid From: Dec 30 15:10:03 2026 GMT
+2026-12-30 15:15:03.158104|DEBUG   |E2EE_CA       |   |  Valid To: Dec 17 15:15:03 2076 GMT
+2026-12-30 15:15:03.158412|DEBUG   |E2EE_CA       |   |  Is CA: Yes
+2026-12-30 15:15:03.158852|DEBUG   |E2EE_CA       |   |  Path Length: 0
+2026-12-30 15:15:03.159486|INFO    |E2EE_CA       |   |PKI Service ephemeral CA ready
+2026-12-30 15:15:03.287310|INFO    |Transport     |1  |listening on 0.0.0.0:9987, [::]:9987
+2026-12-30 15:15:03.306796|WARNING |VirtualServer |1  |--------------------------------------------------------
+2026-12-30 15:15:03.307760|WARNING |VirtualServer |1  |ServerAdmin privilege key created, please use the line below
+2026-12-30 15:15:03.308310|WARNING |VirtualServer |1  |token=1LjhLIOwU7AmS583LdEpffOjOc3Kooz6KKDPWSUA
+2026-12-30 15:15:03.308618|WARNING |VirtualServer |1  |--------------------------------------------------------
+2026-12-30 15:15:03.325048|INFO    |CIDRManager   |   |updated query_ip_allowlist ips: 127.0.0.1/32, ::1/128, 
+2026-12-30 15:15:03.346966|INFO    |              |   |threads: db_async 1, udp 2, manager_io 1, query 1, filetransfer 1, voice 2, command 6, ping 1, ack 1, init 1, mytsid_io 1, io_service_handler 1
+2026-12-30 15:15:03.349474|INFO    |              |   |threads: 19 total on 2 cores (packet 5/7, worker 4/4, blocking 8/8, reserved 2)
+2026-12-30 15:15:04.199904|INFO    |              |   |http roots: 118 bundled (generated 2026-11-05), 148 from /etc/ssl/certs/ca-certificates.crt
+2026-12-30 15:15:06.101016|INFO    |              |   |myTeamSpeak identifier revocation list was downloaded successfully - all related features are activated
+2026-12-30 15:14:55.058522|INFO    |ServerLibPriv |   |TeamSpeak Server 6.0.0-beta15.1 (2026-12-17 15:32:38)
+2026-12-30 15:14:55.076684|INFO    |ServerLibPriv |   |SystemInformation: Linux 6.1.0-59-cloud-arm64 #1 SMP Debian 6.1.195-1 (2026-12-16) aarch64 Binary: 64bit arm64
+2026-12-30 15:14:55.120880|INFO    |DatabaseQuery |   |dbPlugin name:    SQLite3 plugin, Version 3, (c)TeamSpeak Systems GmbH
+2026-12-30 15:14:55.123488|INFO    |DatabaseQuery |   |dbPlugin version: 3.54.1
+2026-12-30 15:14:55.180012|INFO    |DatabaseQuery |   |checking database integrity (may take a while)
+2026-12-30 15:14:56.223640|INFO    |SQL           |   |db_CreateTables() tables created
+2026-12-30 15:14:57.292928|INFO    |SQL           |   |updated permissions to version 25
+2026-12-30 15:14:57.366902|INFO    |SQL           |   |updated permissions to version 26
+2026-12-30 15:14:57.414274|WARNING |Accounting    |   |Unable to open /opt/ts/licensekey.dat
+2026-12-30 15:14:57.421668|INFO    |Accounting    |   |Licensing Information
+2026-12-30 15:14:57.422872|INFO    |Accounting    |   |licensed to       : TeamSpeak Systems GmbH
+2026-12-30 15:14:57.424274|INFO    |Accounting    |   |type              : No License
+2026-12-30 15:14:57.427726|INFO    |Accounting    |   |starting date     : Sun Nov  1 00:00:00 2026
+2026-12-30 15:14:57.428496|INFO    |Accounting    |   |ending date       : Mon Feb  1 00:00:00 2027
+2026-12-30 15:14:57.428902|INFO    |Accounting    |   |max virtualservers: 1
+2026-12-30 15:14:57.430922|INFO    |Accounting    |   |max slots         : 32
+2026-12-30 15:14:58.189120|INFO    |              |   |Precomputing puzzle, this may take some seconds...
+2026-12-30 15:15:02.588572|INFO    |              |   |Puzzle precompute time: 4397
+2026-12-30 15:15:02.607464|INFO    |FileManager   |   |listening on 0.0.0.0:30033, [::]:30033
+2026-12-30 15:15:02.671328|INFO    |VirtualSvrMgr |   |executing monthly interval
+2026-12-30 15:15:02.674984|INFO    |VirtualSvrMgr |   |reset virtualserver traffic statistics
+2026-12-30 15:15:02.698122|INFO    |Query         |   |Using a query thread pool size of 1
+2026-12-30 15:15:02.713650|INFO    |UDPServers    |   |Socket buffers limited by the kernel (receive 212992 of 4194304, send 212992 of 4194304 bytes). The server runs with the granted size. To fix this, raise net.core.rmem_max and net.core.wmem_max (Linux) or kern.ipc.maxsockbuf (FreeBSD)
+2026-12-30 15:15:02.843168|INFO    |ThreadBudget  |   |packet pools shared by 1 virtual servers, each may run at once: voice all of 2, command all of 6, ping all of 1, ack all of 1, init all of 1
+2026-12-30 15:15:02.916782|DEBUG   |E2EE_CA       |   |Generating ephemeral root CA...
+2026-12-30 15:15:03.087864|DEBUG   |E2EE_CA       |   |Generating ephemeral intermediate CA...
+2026-12-30 15:15:03.134808|DEBUG   |E2EE_CA       |   |CA Certificate Info:
+2026-12-30 15:15:03.135822|DEBUG   |E2EE_CA       |   |  Subject CN: 05E77F2E7C62C893248FD166026547C4FA7CCC44230DBBB7E7FABD96A6A9E2BD
+2026-12-30 15:15:03.136230|DEBUG   |E2EE_CA       |   |  Subject OU: Root CA
+2026-12-30 15:15:03.138360|DEBUG   |E2EE_CA       |   |  Issuer CN: 05E77F2E7C62C893248FD166026547C4FA7CCC44230DBBB7E7FABD96A6A9E2BD
+2026-12-30 15:15:03.139104|DEBUG   |E2EE_CA       |   |  Valid From: Dec 30 15:10:02 2026 GMT
+2026-12-30 15:15:03.140256|DEBUG   |E2EE_CA       |   |  Valid To: Dec 17 15:15:02 2076 GMT
+2026-12-30 15:15:03.141764|DEBUG   |E2EE_CA       |   |  Is CA: Yes
+2026-12-30 15:15:03.142180|DEBUG   |E2EE_CA       |   |  Path Length: 1
+2026-12-30 15:15:03.147310|DEBUG   |E2EE_CA       |   |Intermediate Certificate Info:
+2026-12-30 15:15:03.148844|DEBUG   |E2EE_CA       |   |  Subject CN: 05E77F2E7C62C893248FD166026547C4FA7CCC44230DBBB7E7FABD96A6A9E2BD
+2026-12-30 15:15:03.155282|DEBUG   |E2EE_CA       |   |  Subject OU: Intermediate CA
+2026-12-30 15:15:03.156842|DEBUG   |E2EE_CA       |   |  Issuer CN: 05E77F2E7C62C893248FD166026547C4FA7CCC44230DBBB7E7FABD96A6A9E2BD
+2026-12-30 15:15:03.157584|DEBUG   |E2EE_CA       |   |  Valid From: Dec 30 15:10:03 2026 GMT
+2026-12-30 15:15:03.158104|DEBUG   |E2EE_CA       |   |  Valid To: Dec 17 15:15:03 2076 GMT
+2026-12-30 15:15:03.158412|DEBUG   |E2EE_CA       |   |  Is CA: Yes
+2026-12-30 15:15:03.158852|DEBUG   |E2EE_CA       |   |  Path Length: 0
+2026-12-30 15:15:03.159486|INFO    |E2EE_CA       |   |PKI Service ephemeral CA ready
+2026-12-30 15:15:03.325048|INFO    |CIDRManager   |   |updated query_ip_allowlist ips: 127.0.0.1/32, ::1/128, 
+2026-12-30 15:15:03.346966|INFO    |              |   |threads: db_async 1, udp 2, manager_io 1, query 1, filetransfer 1, voice 2, command 6, ping 1, ack 1, init 1, mytsid_io 1, io_service_handler 1
+2026-12-30 15:15:03.349474|INFO    |              |   |threads: 19 total on 2 cores (packet 5/7, worker 4/4, blocking 8/8, reserved 2)
+2026-12-30 15:15:04.199904|INFO    |              |   |http roots: 118 bundled (generated 2026-11-05), 148 from /etc/ssl/certs/ca-certificates.crt
+2026-12-30 15:15:06.101016|INFO    |              |   |myTeamSpeak identifier revocation list was downloaded successfully - all related features are activated
+2026-12-30 15:15:03.287310|INFO    |Transport     |1  |listening on 0.0.0.0:9987, [::]:9987
+2026-12-30 15:15:03.306796|WARNING |VirtualServer |1  |--------------------------------------------------------
+2026-12-30 15:15:03.307760|WARNING |VirtualServer |1  |ServerAdmin privilege key created, please use the line below
+2026-12-30 15:15:03.308310|WARNING |VirtualServer |1  |token=1LjhLIOwU7AmS583LdEpffOjOc3Kooz6KKDPWSUA
+2026-12-30 15:15:03.308618|WARNING |VirtualServer |1  |--------------------------------------------------------
+2026-12-30 15:16:21.467804|INFO    |Accounting    |   |Default license report sent successfully
+2026-12-30 15:16:21.467804|INFO    |Accounting    |   |Default license report sent successfully
+2026-12-30 15:21:32.777288|INFO    |VirtualServer |1  |client 'Mia'(id:3) was added to servergroup 'Server Admin'(id:6) by client 'server'(id:0)
+2026-12-30 15:21:32.777288|INFO    |VirtualServer |1  |client 'Mia'(id:3) was added to servergroup 'Server Admin'(id:6) by client 'server'(id:0)
+2026-12-30 15:21:32.808010|INFO    |VirtualServer |1  |client 'Mia'(id:3) used privilege key '1LjhLIOwU7AmS583LdEpffOjOc3Kooz6KKDPWSUA' and was added to servergroup 'Server Admin'(id:6)
+2026-12-30 15:21:32.808010|INFO    |VirtualServer |1  |client 'Mia'(id:3) used privilege key '1LjhLIOwU7AmS583LdEpffOjOc3Kooz6KKDPWSUA' and was added to servergroup 'Server Admin'(id:6)
+2026-12-30 15:21:39.047466|INFO    |VirtualServer |1  |client 'Mia'(id:3) added privilege key for servergroup 'Server Admin'(id:6)
+2026-12-30 15:21:39.047466|INFO    |VirtualServer |1  |client 'Mia'(id:3) added privilege key for servergroup 'Server Admin'(id:6)
+2026-12-30 15:43:58.931824|INFO    |PktHandler    |1  |Dropping client 11 because of ping timeout 0 0
+2026-12-30 15:43:58.931824|INFO    |PktHandler    |1  |Dropping client 11 because of ping timeout 0 0
