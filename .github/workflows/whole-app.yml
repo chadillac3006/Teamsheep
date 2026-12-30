@@ -1,0 +1,26 @@
+name: whole app
+
+# The finished app used the way a person would: on a simulated iPhone 16, against a real TeamSpeak 6 server of our own (see
+# scripts/test-server.sh). By hand, or by pushing the branch "whole".
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: ["whole"]
+  workflow_dispatch:
+
+jobs:
+  whole:
+    runs-on: macos-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: The TeamSpeak server
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sysctl -n hw.ncpu hw.memsize; sysctl kern.hv_support || true
+          time brew install qemu > /dev/null 2>&1
+          time scripts/test-server.sh start "$RUNNER_TEMP/ts" || true
+          tail -c 6000 "$RUNNER_TEMP/ts/serial.log" | strings | tail -60
