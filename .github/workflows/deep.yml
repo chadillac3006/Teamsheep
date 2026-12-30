@@ -67,9 +67,9 @@ jobs:
             older|screens)
               FLAGS=""
               if [ "${{ matrix.kind }}" = screens ]; then
-                FLAGS="-only-testing:TeamsheepTests/ScreenshotTests -only-testing:TeamsheepTests/ShareCareTests"
+                FLAGS="-only-testing:TeamsheepTests/ScreenshotTests"
                 # What it is doing when it takes long
-                (while sleep 20; do N=$((N+1)); pgrep -x Teamsheep > /dev/null && sample Teamsheep 1 -file "/tmp/busy-$N.txt" > /dev/null 2>&1; done) &
+                (while sleep 20; do N=$((N+1)); P=$(pgrep -x Teamsheep | head -1); [ -n "$P" ] && sudo -n sample "$P" 1 -file "/tmp/busy-$N.txt" > "/tmp/busy-$N.log" 2>&1; done) &
               fi
               # An iPhone 16 as it was sold: iOS 18
               xcrun simctl list runtimes | grep -q "iOS 18" || xcodebuild -downloadPlatform iOS -buildVersion 18.5 | tail -3;;
@@ -84,7 +84,7 @@ jobs:
           xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=$UDID" $FLAGS \
             -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case.*(failed|passed|skipped)|error:|LOOPBACK|MICROPHONE|Executed|\*\* TEST|SUMMARY:" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" test.log || bad=1
-          for f in /tmp/busy-*.txt; do [ -f "$f" ] && { echo "--- $f"; sed -n '/Call graph/,/Total number/p' "$f" | grep -A60 "main-thread" | cut -c1-200 | tail -45; }; done
+          for f in /tmp/busy-*.txt; do [ -f "$f" ] && { echo "--- $f"; sed -n '/Call graph/,/Total number/p' "$f" | grep -A70 "main-thread" | cut -c1-200 | tail -50; }; done; ls /tmp/busy-* | wc -l; cat /tmp/busy-*.log 2>/dev/null | sort | uniq -c | head -5
           [ "${{ matrix.kind }}" != older ] || ../scripts/cold-audio.sh "$UDID" 8 || bad=1
           [ -z "$bad" ]
       - name: What went wrong

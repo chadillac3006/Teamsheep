@@ -40,6 +40,34 @@ final class ScreenshotTests: XCTestCase {
         }
     }
 
+    /// The lock screen's card is laid out at once, whatever is on it. (On a simulated iOS 18.5 it once took ten minutes.)
+    func testTheCardIsQuick() throws {
+        guard #available(iOS 17.0, *) else { throw XCTSkip("no such card before iOS 17") }
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        func time(_ name: String, _ view: some View) -> Double {
+            let from = Date()
+            let window = UIWindow(windowScene: scene); window.frame = CGRect(x: 0, y: 0, width: 393, height: 200)
+            window.rootViewController = UIHostingController(rootView: view.background(Color.black)); window.makeKeyAndVisible()
+            window.rootViewController?.view.layoutIfNeeded()
+            RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+            window.isHidden = true
+            let took = -from.timeIntervalSinceNow
+            print(String(format: "LOOPBACK card, %@: %.1f s", name, took))
+            return took
+        }
+        let busy = CallState(channel: "Lobby", line: "Sharing your screen", micOff: true)
+        XCTAssertLessThan(time("names", CallNames(server: "Demo Server", state: CallState(channel: "Lobby"))), 10)
+        XCTAssertLessThan(time("names with a line", CallNames(server: "Demo Server", state: busy)), 10)
+        XCTAssertLessThan(time("names with a line, narrow", CallNames(server: "Demo Server", state: busy).frame(width: 90)), 10)
+        XCTAssertLessThan(time("gone", CallCard(server: "Demo Server", state: CallState(), gone: true)), 10)
+        // iOS itself looks up what a button does, which a simulator just started can take long for
+        _ = time("a button", Button(intent: SoundIntent()) { Text("Sound") })
+        XCTAssertLessThan(time("a button again", Button(intent: SoundIntent()) { Text("Sound") }), 10)
+        _ = time("buttons", CallButtons(state: CallState()))
+        XCTAssertLessThan(time("the card", CallCard(server: "Demo Server", state: CallState(channel: "Lobby"))), 10)
+        XCTAssertLessThan(time("the card with a line", CallCard(server: "Demo Server", state: busy)), 10)
+    }
+
     func testScreens() throws {
         let idle = Session()
         try shot("1-connect", AnyView(RootView().environmentObject(idle)))
