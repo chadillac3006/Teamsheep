@@ -10,7 +10,7 @@ permissions:
 
 on:
   push:
-    branches: ["whole", "whole-walk", "whole-evening", "whole-streams"]
+    branches: ["whole", "whole-walk", "whole-evening", "whole-streams", "whole-older"]
   workflow_dispatch:
 
 jobs:
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(github.ref_name == 'whole-walk' && '["walk"]' || github.ref_name == 'whole-evening' && '["evening"]' || github.ref_name == 'whole-streams' && '["streams"]' || '["walk","evening"]') }}
+        part: ${{ fromJSON(github.ref_name == 'whole-walk' && '["walk"]' || github.ref_name == 'whole-evening' && '["evening"]' || github.ref_name == 'whole-streams' && '["streams"]' || github.ref_name == 'whole-older' && '["older"]' || '["walk","evening"]') }}
     runs-on: macos-latest
     timeout-minutes: 120
     env:
@@ -44,7 +44,8 @@ jobs:
         working-directory: App
         run: |
           set -o pipefail
-          UDID=$(python3 ../scripts/pick-simulator.py); echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl list devices | grep "$UDID"
+          [ "${{ matrix.part }}" != older ] || xcodebuild -downloadPlatform iOS -buildVersion 18.5 | tail -1
+          UDID=$(python3 ../scripts/pick-simulator.py "${{ matrix.part }}"); echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl list devices | grep "$UDID"
           (xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b) > /dev/null 2>&1 &
           xcodebuild build-for-testing -project Teamsheep.xcodeproj -scheme WholeApp -destination "id=$UDID" -derivedDataPath build-whole \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" 2>&1 | tee build.log | grep -E "error:|\*\* TEST" || true
@@ -69,7 +70,7 @@ jobs:
           ../scripts/test-agent.sh "$D" "$UDID" "$RUNNER_TEMP/ts" > "$D/agent.txt" 2>&1 & AGENT=$!
           xcrun simctl bootstatus "$UDID" -b > /dev/null; xcrun simctl ui "$UDID" appearance dark
           sleep 60   # a new simulator is busy with itself at first
-          case "${{ matrix.part }}" in walk) ONLY=test1TheWholeApp;; evening) ONLY=test2ALongEvening;; streams) ONLY=test3Streams;; esac
+          case "${{ matrix.part }}" in walk|older) ONLY=test1TheWholeApp;; evening) ONLY=test2ALongEvening;; streams) ONLY=test3Streams;; esac
           { sysctl -n machdep.cpu.brand_string hw.model kern.osversion; sw_vers; xcodebuild -version; xcrun simctl list devices | grep "$UDID"; } > "$D/mac.txt" 2>&1
           (while sleep 60; do ../scripts/publish-report.sh "$D" "whole-shots-${{ matrix.part }}" > /dev/null 2>&1; done) & PUB=$!
           TEST_RUNNER_WHOLE_DIR="$D" xcodebuild test-without-building -project Teamsheep.xcodeproj -scheme WholeApp -destination "id=$UDID" \

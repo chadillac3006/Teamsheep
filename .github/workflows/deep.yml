@@ -67,9 +67,9 @@ jobs:
             older|screens)
               FLAGS=""
               if [ "${{ matrix.kind }}" = screens ]; then
-                FLAGS="-only-testing:TeamsheepTests/ScreenshotTests/testTheCardIsQuick"
+                FLAGS="-only-testing:TeamsheepTests/ScreenshotTests/testTheCardIsQuick -test-timeouts-enabled YES -default-test-execution-time-allowance 300 -maximum-test-execution-time-allowance 300"
                 # What it is doing when it takes long
-                (while sleep 20; do N=$((N+1)); P=$(pgrep -x Teamsheep | head -1 || true); [ -z "$P" ] || sudo -n sample "$P" 1 -file "/tmp/busy-$N.txt" > "/tmp/busy-$N.log" 2>&1 || true; done) &
+                (while sleep 20; do N=$((N+1)); P=$(pgrep -x Teamsheep | head -1 || true); [ -z "$P" ] || { sudo -n sample "$P" 1 -file "/tmp/busy-$N.txt" 2>&1 | tail -3; sed -n "/Call graph/,/Total number/p" "/tmp/busy-$N.txt" | grep -A60 "main-thread" | cut -c1-200 | head -60; } || true; [ $N -lt 9 ] || break; done) &
               fi
               # An iPhone 16 as it was sold: iOS 18
               xcrun simctl list runtimes | grep -q "iOS 18" || xcodebuild -downloadPlatform iOS -buildVersion 18.5 | tail -3;;
@@ -84,7 +84,6 @@ jobs:
           xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=$UDID" $FLAGS \
             -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case.*(failed|passed|skipped)|error:|LOOPBACK|MICROPHONE|Executed|\*\* TEST|SUMMARY:" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" test.log || bad=1
-          for f in $(ls /tmp/busy-*.txt | head -6); do [ -f "$f" ] && { echo "--- $f"; sed -n '/Call graph/,/Total number/p' "$f" | grep -A70 "main-thread" | cut -c1-200 | tail -50; }; done; ls /tmp/busy-* | wc -l; cat /tmp/busy-*.log 2>/dev/null | sort | uniq -c | head -5
           [ "${{ matrix.kind }}" != older ] || ../scripts/cold-audio.sh "$UDID" 8 || bad=1
           [ -z "$bad" ]
       - name: What went wrong
