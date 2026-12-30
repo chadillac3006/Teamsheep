@@ -177,6 +177,8 @@ final class WholeAppTests: XCTestCase {
 
     private var robin: Int { mia.person("Robin")?.id ?? 0 }
     private func miaRow() -> XCUIElement { holding("Mia") }
+    /// What the server calls her: "Mia1" when she came back before it had let go of her old self.
+    private var miaName: String { mia.model.ownClient?.nickname ?? "Mia" }
 
     private func pickPhoto(add: Bool) {
         let grid = app.images.matching(identifier: "PXGGridLayout-Info"), done = app.buttons.matching(NSPredicate(format: "label IN {'Add', 'Done'}")).firstMatch
@@ -568,7 +570,7 @@ final class WholeAppTests: XCTestCase {
             check(mia.person("Robin") != nil, "Robin left the server while another app was in front")
             app.activate(); pause(2)
             check(seen("Sheep Meadow") && !says("Connection lost").exists, "it isn't connected any more")
-            tap("Chat"); tap(button("Mia"), "Mia's tab"); check(seen("still there?"), "the message from meanwhile is missing")
+            tap("Chat"); tap(button(miaName), "Mia's tab"); check(seen("still there?"), "the message from meanwhile is missing")
             tap(holding("# "), "the channel's tab"); tap("Channels")
         }
         step("the network goes away and comes back") {

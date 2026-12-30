@@ -34,7 +34,7 @@ Elsewhere
 - Fixed: a settings tab opened as far down as the last one had been scrolled.
 - Changed: a picture among the files opens as in the chat: it can be zoomed, and has a button to close it.
 - Changed: the window about a person has a button to close it, and the words on its buttons shrink instead of breaking apart.
-- Tested on iOS 27 too, on a simulated iPhone 16.
+- Tested on a simulated iPhone 16 with iOS 26.5, 27.2 and 18.5: every step of the walk works on each, with one question open. On iOS 27.2 the test saw no notification of a private message while another app was in front (on 26.5 and 18.5 it did). Whether that is the app, iOS or the simulator is being looked into. The debug log now says what iOS does with a notification.
 - Device-only: the real microphone and camera, calls, headphones, and iOS's own screen recording window, which the simulator doesn't have (its part was played by the test).
 
 ## v0.3.0-test55
