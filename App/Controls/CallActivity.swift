@@ -105,7 +105,7 @@ struct CallNames: View {
         VStack(alignment: .leading, spacing: 2) {
             Text(server).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(1)
             if !state.channel.isEmpty { Text(state.channel).font(.system(size: 13)).foregroundColor(.white.opacity(0.75)).lineLimit(1) }
-            if !state.line.isEmpty { Text(state.line).font(.system(size: 12, weight: .semibold)).foregroundColor(.green).lineLimit(1) }
+            if !state.line.isEmpty { Text(state.line).font(.system(size: 12, weight: .semibold)).foregroundColor(.green).lineLimit(1).minimumScaleFactor(0.7) }
         }
     }
 }

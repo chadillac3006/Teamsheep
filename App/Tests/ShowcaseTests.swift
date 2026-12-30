@@ -324,7 +324,7 @@ final class ShowcaseTests: XCTestCase {
             let back = lake(900, 1950)
             try show(VStack(spacing: 14) {
                 card(CallState(channel: "Meadow Lounge"))
-                card(CallState(channel: "Meadow Lounge", line: "Sharing your screen · 3 watching", micOff: true))
+                card(CallState(channel: "Meadow Lounge", line: tr("Sharing your screen"), micOff: true))
             }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Image(uiImage: back).resizable().scaledToFill().ignoresSafeArea()))
             try take("lockscreen")
         }
