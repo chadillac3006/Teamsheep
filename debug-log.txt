@@ -1,0 +1,49 @@
+4 ms
+21:04:16.525 Teamsheep 0.3.57 build 57, iOS 27.2, arm64
+21:04:16.573 Connection: connecting
+21:04:26.940 Disconnected (noAnswer): Couldn't connect: no answer from the server. Check the address and port.
+21:04:26.940 Connecting got as far as: found@0 init-again@1008 init-again@2009 init-again@3108 init-again@4109 init-again@5207 init-again@6209 init-again@7309 init-again@8409 init-again@9511
+21:04:26.949 Connection: idle
+21:04:37.691 Connection: connecting
+21:04:42.537 Connected, client id 3
+21:04:42.539 Connection: connected
+21:04:43.412 Lock screen card on
+21:04:46.611 Nothing heard from the server
+21:04:47.822 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+21:04:48.666 Audio back (the engine changed): output ["Speaker"]
+21:04:53.646 The server is heard again
+21:09:38.054 Used a privilege key
+21:11:46.612 Nothing heard from the server
+21:12:06.613 Disconnected (lost): Connection lost
+21:12:06.620 The server is heard again
+21:12:06.620 Connection: connecting
+21:12:18.767 Disconnected (noAnswer): Couldn't connect: no answer from the server. Check the address and port.
+21:12:18.768 Connecting got as far as: found@0 init-again@1003 init-again@2102 init-again@3104 init-again@4117 init-again@5222 init-again@6306 init-again@7403 init-again@8405 init-again@9501
+21:12:26.227 Connected, client id 4
+21:12:26.228 Connection: connected
+21:15:44.321 Stream: Requesting access…
+21:15:44.869 Stream: Connecting…
+21:15:44.881 Stream: the connection is connecting
+21:15:45.126 Stream: the connection is connected
+21:15:45.127 Stream: Connected, waiting for the picture…
+21:15:52.862 The screen couldn't be turned
+21:16:28.736 Stream: Requesting access…
+21:16:29.513 Stream: Connecting…
+21:16:29.539 Stream: the connection is connecting
+21:16:29.656 Stream: the connection is connected
+21:16:29.656 Stream: Connected, waiting for the picture…
+21:16:31.019 Stream: Stream ended.
+21:16:45.697 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+21:16:51.787 Share: Starting…
+21:16:52.318 Share: a viewer's connection is connecting
+21:16:52.370 Share: a viewer's connection is connected
+21:16:56.700 Share figures: [outbound-rtp video/H264 framesEncoded 56, keyFramesEncoded 1, packetsSent 89, encoderImplementation VideoToolbox, qualityLimitationReason none, frameWidth 720, frameHeight 1560, pliCount 0, firCount 0, nackCount 0] [media-source  frames 66] [line 5859 kbit/s, round trip 0 s]
+21:17:05.861 Share: Sharing stopped
+21:17:20.415 Share: Starting…
+21:17:20.561 Share: The share couldn't start.
+21:18:48.764 Lock screen card on
+21:19:14.028 Audio back (new settings): output ["Speaker"]
+21:19:24.511 Audio back (new settings): output ["Speaker"]
+21:19:24.661 Audio back (the engine changed): output ["Speaker"]
+21:20:21.757 AI noise removal on
+21:20:22.889 AI noise removal off

@@ -1,0 +1,55 @@
+Attributes: Application, 0x11c1fc140, pid: 22920, label: 'Teamsheep'
+Element subtree:
+ →Application, 0x11c1fc140, pid: 22920, label: 'Teamsheep'
+    Window (Main), 0x11c1fc280, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x11c1fc500, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x11c1fc3c0, {{0.0, 0.0}, {393.0, 852.0}}
+          Other, 0x11c1fc000, {{0.0, 0.0}, {393.0, 852.0}}
+            Other, 0x11c1fea80, {{0.0, 0.0}, {393.0, 852.0}}
+              Button, 0x106476300, {{205.0, 61.0}, {40.0, 40.0}}, identifier: 'rectangle.portrait.and.arrow.right', label: 'Disconnect'
+              Button, 0x106477700, {{253.0, 61.0}, {40.0, 40.0}}, identifier: 'folder.fill', label: 'Files'
+              Button, 0x106476e40, {{301.0, 61.0}, {40.0, 40.0}}, label: 'Servers'
+                Button, 0x106477e80, {{301.0, 61.0}, {40.0, 40.0}}
+                  Image, 0x106477200, {{311.0, 71.7}, {20.0, 19.0}}, identifier: 'star.fill', label: 'Favorite'
+              Button, 0x106477840, {{349.0, 61.0}, {40.0, 40.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Image, 0x1064766c0, {{16.0, 69.0}, {24.0, 24.0}}, label: 'HeaderIcon'
+              StaticText, 0x1064775c0, {{48.0, 71.3}, {89.0, 19.3}}, label: 'Teamsheep'
+              Button, 0x106477480, {{43.7, 131.0}, {48.0, 48.0}}, identifier: 'mic.fill', label: 'Microphone'
+              Button, 0x106476f80, {{108.0, 131.0}, {48.0, 48.0}}, identifier: 'speaker.wave.2.fill', label: 'Sound'
+              Button, 0x106477c00, {{172.7, 131.0}, {48.0, 48.0}}, identifier: 'rectangle.on.rectangle', label: 'Share your screen'
+              Button, 0x106476d00, {{237.0, 131.0}, {48.0, 48.0}}, identifier: 'video.fill', label: 'Camera'
+              Image, 0x11c2266c0, {{301.7, 131.0}, {48.0, 48.0}}, identifier: 'person.wave.2.fill', label: 'Hold to talk'
+              Other, 0x11c226800, {{377.0, 190.0}, {1.0, 1.0}}
+                Button, 0x11c226bc0, {{382.0, 195.0}, {1.0, 1.0}}, label: 'ModuleIcon'
+              Button, 0x11c226a80, {{198.7, 207.0}, {175.3, 33.0}}, label: 'Chat'
+              Button, 0x11c225400, {{75.2, 215.0}, {63.0, 17.0}}, label: 'Channels'
+              ScrollView, 0x11c225900, {{31.0, 270.0}, {331.0, 27.7}}
+                Other, 0x11c226d00, {{31.0, 270.0}, {134.3, 27.7}}
+                  Button, 0x11c226940, {{41.0, 276.0}, {63.7, 15.7}}, label: '# Channel'
+                  Button, 0x11c227840, {{132.7, 276.0}, {22.7, 15.7}}, label: 'Mia'
+              ScrollView, 0x11c226580, {{15.0, 312.7}, {363.0, 428.3}}
+                Other, 0x11c2257c0, {{15.0, 312.7}, {363.0, 305.0}}
+                  Other, 0x11c225a40, {{27.0, 324.7}, {287.7, 281.0}}
+                    StaticText, 0x11c225b80, {{27.0, 324.7}, {287.7, 15.0}}, label: '21:10 Mia was moved here from Gaming by Robin'
+                    StaticText, 0x11c225cc0, {{27.0, 345.7}, {217.0, 15.0}}, label: '21:11 Mia joined coming from Gaming'
+                    StaticText, 0x11c225e00, {{27.0, 366.7}, {218.3, 15.0}}, label: '21:12 Mia joined coming from Gaming'
+                    StaticText, 0x11c227e80, {{27.0, 387.7}, {78.0, 17.0}}, label: '21:13 Robin: '
+                    Button, 0x11c227c00, {{27.0, 410.7}, {260.0, 195.0}}
+                Other, 0x11c227ac0, {{345.0, 312.7}, {30.0, 428.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11c227700, {{372.0, 731.0}, {3.0, 7.0}}
+                Other, 0x11c227980, {{345.0, 312.7}, {30.0, 428.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11c226e40, {{372.0, 731.0}, {3.0, 7.0}}
+              Button, 0x11c226f80, {{25.0, 752.0}, {40.0, 40.0}}, identifier: 'photo', label: 'Send a picture'
+              Button, 0x11c2270c0, {{328.0, 752.0}, {40.0, 40.0}}, identifier: 'paperplane.fill', label: 'Send', Disabled
+              TextField, 0x11c227200, {{83.0, 761.0}, {227.0, 22.0}}
+              StaticText, 0x11c227340, {{83.0, 761.8}, {194.7, 20.3}}, label: 'Message to the channel…'
+    Window, 0x11c227480, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x11c227d40, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x11c2275c0, {{0.0, 0.0}, {393.0, 852.0}}
+Path to element:
+ →Application, 0x11c1fc140, pid: 22920, label: 'Teamsheep'
+Query chain:
+ →Find: Target Application 'dev.teamsheep.app'
+  Output: {
+    Application, 0x11c2243c0, pid: 22920, label: 'Teamsheep'
+  }
