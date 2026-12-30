@@ -671,12 +671,7 @@ struct SettingsView: View {
     private var about: some View {
         VStack(alignment: .leading, spacing: 6) {
             heading("About")
-            Text("Teamsheep \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "") (build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "")), \(UpdateCheck.ownTag)")
-                .font(.ts(14)).foregroundColor(Ts.text)
-            Text(tr("Includes RNNoise by Xiph.Org (BSD licence) for the AI noise removal."))
-                .font(.ts(13)).foregroundColor(Ts.muted)
-            Text(tr("A TeamSpeak 6 client for iPhone, based on PocketTS by KorppuJauho. Free software, GPL-3.0."))
-                .font(.ts(13)).foregroundColor(Ts.muted)
+            AboutSection()
         }
         .padding(.top, 8)
     }

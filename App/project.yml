@@ -9,8 +9,8 @@ settings:
   base:
     # Installers tell two builds apart by this one: it ends in the build's number
     MARKETING_VERSION: "0.3.$(CURRENT_PROJECT_VERSION)"
-    CURRENT_PROJECT_VERSION: "57"
-    RELEASE_TAG: v0.3.0-test56
+    CURRENT_PROJECT_VERSION: "58"
+    RELEASE_TAG: v0.3.0-test57
 packages:
   TSProto:
     path: ../TSProto
@@ -31,6 +31,11 @@ targets:
       - path: Native/rnnoise/src
         optional: true
         compilerFlags: ["-O2", "-w"]
+      # Shown in Settings, About
+      - path: ../CHANGELOG.md
+        buildPhase: resources
+      - path: ../LICENSE
+        buildPhase: resources
     dependencies:
       - package: TSProto
       - package: WebRTC

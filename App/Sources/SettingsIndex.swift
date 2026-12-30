@@ -19,7 +19,7 @@ enum SettingsIndex {
         Item(title: "Check for updates", words: "newer version download github", tab: .general),
         Item(title: "Chat history", words: "messages saved clear delete encrypted", tab: .general),
         Item(title: "Allow joining spacer channels", words: "spacer line title afk", tab: .general),
-        Item(title: "About", words: "version licence license credits pocketts", tab: .general),
+        Item(title: "About", words: "version licence license credits pocketts what's new changelog source code", tab: .general),
         Item(title: "Audio in use", words: "route output input bluetooth", tab: .playback),
         Item(title: "Voices play as", words: "media call ear speaker earpiece loud", tab: .playback),
         Item(title: "Use connected headphones", words: "bluetooth headset earphones", tab: .playback),

@@ -145,6 +145,7 @@ final class ScreenshotTests: XCTestCase {
             }.frame(maxWidth: .infinity, maxHeight: .infinity).background(Color.gray)), size: CGSize(width: 393, height: 330))
         }
         s.settings.language = "en"
+        try shot("20-whats-new", AnyView(LongTextSheet(title: "What's new", under: "Teamsheep " + UpdateCheck.ownTag, link: ("Full changelog", AboutSection.page)) { WhatsNewList() }))
         // The buttons in other places, and the phone held sideways
         s.settings = VoiceSettings()
         s.settings.buttons = .allBottom

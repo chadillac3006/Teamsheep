@@ -4,6 +4,9 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test57
+- New: Settings, General, About shows what is new in the version you have, the licence, and the way to the source code. PocketTS is getting the same.
+
 ## v0.3.0-test56
 The finished app was used from front to back the way a person would use it: installed on a simulated iPhone, opened for the first time, and taken through its features against a real TeamSpeak 6 server with a second person on it. Then a long evening of streams, shares, chats and reconnects, with an eye on the memory. This is what it found.
 
