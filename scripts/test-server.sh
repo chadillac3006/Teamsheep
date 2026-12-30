@@ -11,9 +11,17 @@ WHAT=$1; D=$2; mkdir -p "$D"; cd "$D"
 case "$WHAT" in
 stop) kill "$(cat pid)" 2>/dev/null || true; exit 0;;
 esac
+# A download that is cut off goes on where it was
+get() {
+  for i in $(seq 1 12); do
+    curl -fsSL --connect-timeout 20 --speed-time 20 --speed-limit 20000 -C - -o "$1.part" "$2" && { mv "$1.part" "$1"; return 0; }
+    echo "the download of $1 was cut off ($i)"; sleep 3
+  done
+  return 1
+}
 REPO=https://api.github.com/repos/teamspeak/teamspeak6-server/releases
 AUTH=(); [ -z "$GH_TOKEN" ] || AUTH=(-H "Authorization: Bearer $GH_TOKEN")
-curl -fsSL "${AUTH[@]}" "$REPO?per_page=1" > release.json
+for i in 1 2 3 4 5; do curl -fsSL "${AUTH[@]}" "$REPO?per_page=1" > release.json && break; sleep 5; done
 python3 - <<'PY'
 import json
 r = json.load(open("release.json"))[0]
@@ -24,9 +32,13 @@ open("arch", "w").write("arm64" if arm else "amd64")
 open("url", "w").write(arm or pick("linux", "amd64") or pick("linux", "x86_64") or pick("linux"))
 PY
 ARCH=$(cat arch); echo "for $ARCH"
-curl -fsSL -o server.tar "$(cat url)"
-[ -f disk.qcow2 ] || curl -fsSL -o disk.qcow2 "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-$ARCH.qcow2"
-rm -rf seed seed.iso; mkdir seed; cp server.tar seed/server.tar
+[ -f server.tar ] || get server.tar "$(cat url)"
+[ -f linux.qcow2 ] || get linux.qcow2 "https://cloud.debian.org/images/cloud/bookworm/latest/debian-12-genericcloud-$ARCH.qcow2"
+cp linux.qcow2 disk.qcow2
+# The server needs this library, which the small Linux doesn't have
+POOL=https://deb.debian.org/debian/pool/main/g/gcc-12
+DEB=$(curl -fsSL --retry 5 --retry-all-errors "$POOL/" | grep -oE "libatomic1_[^\"<>]*_$ARCH\.deb" | sort -u | tail -1); [ -f libatomic.deb ] || get libatomic.deb "$POOL/$DEB"
+rm -rf seed seed.iso; mkdir seed; cp server.tar seed/server.tar; cp libatomic.deb seed/
 echo "instance-id: ts" > seed/meta-data
 cat > seed/user-data <<'YAML'
 #cloud-config
@@ -40,7 +52,7 @@ write_files:
     content: |
       #!/bin/bash
       mkdir -p /mnt/seed /opt/ts; mount -o ro -L cidata /mnt/seed 2>/dev/null || mount -o ro /dev/vdb /mnt/seed || mount -o ro /dev/sr0 /mnt/seed
-      tar xf /mnt/seed/server.tar -C /opt/ts
+      tar xf /mnt/seed/server.tar -C /opt/ts; dpkg -i /mnt/seed/libatomic.deb
       B=$(find /opt/ts -type f \( -name tsserver -o -name ts6server -o -name 'ts3server' \) | head -1)
       echo "SERVER STARTING $B" > /dev/console
       chmod +x "$B"; useradd -m ts 2>/dev/null; chown -R ts /opt/ts

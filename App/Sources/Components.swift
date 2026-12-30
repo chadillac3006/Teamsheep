@@ -225,6 +225,7 @@ struct ControlsNotes: View {
                     Text(tr("Whisper: %1$@", session.whisperNames.joined(separator: ", "))).font(.ts(13, weight: .semibold)).foregroundColor(Ts.whisper).lineLimit(1)
                     Spacer()
                     Button(action: { session.clearWhisperList() }) { Image(systemName: "xmark.circle.fill").foregroundColor(Ts.whisper) }
+                        .accessibilityLabel(tr("Stop whispering"))
                 }
                 .padding(10).background(RoundedRectangle(cornerRadius: 12).fill(Ts.whisper.opacity(0.1)))
                 .overlay(RoundedRectangle(cornerRadius: 12).stroke(Ts.whisper.opacity(0.35), lineWidth: 1))

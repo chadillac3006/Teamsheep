@@ -134,7 +134,48 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app.tests
         SWIFT_VERSION: "5.0"
         GENERATE_INFOPLIST_FILE: YES
+  # The finished app used the way a person would (whole-app.yml). The app's own sources are in it for the second person there
+  TeamsheepUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - UITests
+      - path: Sources
+        excludes: ["TeamsheepApp.swift", "Info.plist", "Assets.xcassets", "Languages/**"]
+      - path: Shared
+      - path: Controls
+        excludes: ["*.lproj/**", "*.lproj"]
+      - path: Native/compat
+      - path: Native/rnnoise/src
+        optional: true
+        compilerFlags: ["-O2", "-w"]
+    dependencies:
+      - target: Teamsheep
+      - package: TSProto
+      - package: WebRTC
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: dev.teamsheep.app.uitests
+        SWIFT_OBJC_BRIDGING_HEADER: Sources/Teamsheep-Bridging-Header.h
+        HEADER_SEARCH_PATHS: "$(SRCROOT)/Native/compat $(SRCROOT)/Native/rnnoise/src $(SRCROOT)/Native/rnnoise/include"
+        OTHER_LDFLAGS: "$(inherited) -weak_framework ActivityKit -weak_framework AppIntents"
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: Teamsheep
 schemes:
+  WholeApp:
+    build:
+      targets:
+        Teamsheep: all
+        TeamsheepUITests: [test]
+    run:
+      config: Release
+    test:
+      config: Release
+      targets:
+        - TeamsheepUITests
+    archive:
+      config: Release
   Teamsheep:
     build:
       targets:

@@ -760,6 +760,7 @@ struct ChatPane: View {
                         Image(systemName: "paperplane.fill").foregroundColor(.white).frame(width: 40, height: 40)
                             .background(Circle().fill(Ts.accentFill))
                     }
+                    .accessibilityLabel(tr("Send"))
                     .disabled(message.trimmingCharacters(in: .whitespaces).isEmpty)
                     .opacity(message.trimmingCharacters(in: .whitespaces).isEmpty ? 0.4 : 1)
                 }
@@ -816,7 +817,7 @@ struct ChatPane: View {
             if count > 0 { Circle().fill(Ts.red).frame(width: 8, height: 8) }
             if selected, let u = uid {
                 Button(action: { session.closePrivate(u) }) { Image(systemName: "xmark").font(.ts(10, weight: .bold)).foregroundColor(Ts.muted) }
-                    .buttonStyle(.plain)
+                    .buttonStyle(.plain).accessibilityLabel(tr("Close"))
             }
         }
         .padding(.horizontal, 10).padding(.vertical, 6)

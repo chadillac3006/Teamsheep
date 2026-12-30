@@ -238,7 +238,7 @@ struct SettingsView: View {
                 .placeholder(when: query.isEmpty) { Text(tr("Search settings")).foregroundColor(Ts.placeholder) }
                 .accessibility(identifier: "settings.search")
             if !query.isEmpty {
-                Button(action: { query = "" }) { Image(systemName: "xmark.circle.fill").foregroundColor(Ts.muted) }
+                Button(action: { query = "" }) { Image(systemName: "xmark.circle.fill").foregroundColor(Ts.muted) }.accessibilityLabel(tr("Close search"))
             }
         }
         .padding(10).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
