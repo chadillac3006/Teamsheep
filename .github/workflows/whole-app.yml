@@ -3,14 +3,14 @@ name: whole app
 # The finished app (built as the released one is) used the way a person would: installed on a simulated iPhone 16, opened for
 # the first time and gone through from front to back, against a real TeamSpeak 6 server of our own with someone else on it.
 # Then a long evening of it, with an eye on the memory. See App/UITests, scripts/test-server.sh and scripts/test-agent.sh.
-# By hand, or by pushing the branch "whole". The pictures and the report go to the branches "whole-shots-walk" and
+# By hand, or by pushing the branch "whole" ("whole-walk" or "whole-evening" for one of the two). The pictures and the report go to the branches "whole-shots-walk" and
 # "whole-shots-evening", each minute while it runs: everything in them is made up.
 permissions:
   contents: write
 
 on:
   push:
-    branches: ["whole"]
+    branches: ["whole", "whole-walk", "whole-evening"]
   workflow_dispatch:
 
 jobs:
@@ -18,7 +18,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [walk, evening]
+        part: ${{ fromJSON(github.ref_name == 'whole-walk' && '["walk"]' || github.ref_name == 'whole-evening' && '["evening"]' || '["walk","evening"]') }}
     runs-on: macos-latest
     timeout-minutes: 120
     env:
