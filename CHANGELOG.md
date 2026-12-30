@@ -32,6 +32,8 @@ Channels and chat
 Elsewhere
 - Fixed: a settings tab opened as far down as the last one had been scrolled.
 - Changed: a picture among the files opens as in the chat: it can be zoomed, and has a button to close it.
+- Changed: the window about a person has a button to close it, and the words on its buttons shrink instead of breaking apart.
+- Tested on iOS 27 too, on a simulated iPhone 16.
 - Device-only: the real microphone and camera, calls, headphones, and iOS's own screen recording window, which the simulator doesn't have (its part was played by the test).
 
 ## v0.3.0-test55

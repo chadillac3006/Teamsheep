@@ -30,6 +30,10 @@ struct PersonSheet: View {
                             if client.away { Text(tr("Away") + (client.awayMessage.isEmpty ? "" : ": " + client.awayMessage)).font(.ts(12)).foregroundColor(Ts.afk) }
                         }
                         Spacer()
+                        Button(action: { presentation.wrappedValue.dismiss() }) {
+                            Image(systemName: "xmark").font(.ts(18, weight: .semibold)).foregroundColor(Ts.muted).padding(8).contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain).accessibilityLabel(tr("Close"))
                     }
                     .padding(.top, 8)
 
@@ -63,6 +67,7 @@ struct PersonSheet: View {
                                 tile("Watch", icon: "video.fill", tint: Ts.green) { presentation.wrappedValue.dismiss(); session.watch(client.id) }
                             }
                         }
+                        .fixedSize(horizontal: false, vertical: true)       // all as high as the highest
                         ConnectionInfoCard(clientId: client.id)
                         if session.settings.adminTools { adminSection }
                         if poking {
@@ -129,8 +134,9 @@ struct PersonSheet: View {
             VStack(spacing: 10) {
                 Image(systemName: icon).font(.ts(26)).foregroundColor(tint)
                 Text(tr(title)).font(.ts(20, weight: .bold)).foregroundColor(Ts.bright)
+                    .lineLimit(2).minimumScaleFactor(0.5).multilineTextAlignment(.center)
             }
-            .frame(maxWidth: .infinity).padding(.vertical, 20)
+            .padding(.horizontal, 6).frame(maxWidth: .infinity, maxHeight: .infinity).padding(.vertical, 20)
             .tsCard(Ts.popField, radius: 16, border: Ts.popEdge)
         }
         .buttonStyle(.plain)

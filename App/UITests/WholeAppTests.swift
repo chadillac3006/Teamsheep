@@ -341,7 +341,7 @@ final class WholeAppTests: XCTestCase {
             check(until(6) { mia.pokes.contains("poke back") }, "Mia wasn't poked: \(mia.errors.suffix(2))")
             dropKeyboard()
             tap("Whisper")
-            pause(0.5); app.swipeDown(velocity: .fast); pause(1)
+            pause(0.5); close()
         }
         step("whispering") {
             let ear = app.descendants(matching: .any).matching(NSPredicate(format: "label == 'Hold to whisper'")).firstMatch

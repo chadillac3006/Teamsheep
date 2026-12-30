@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Prints the simulator to test on: an iPhone with the newest iOS there is, or ("older") an iPhone 16 with iOS 18."""
+"""Prints the simulator to test on: an iPhone 16 with the newest iOS there is, or ("older") one with iOS 18."""
 import json, re, subprocess, sys
 
 
@@ -22,4 +22,14 @@ if sys.argv[1:] == ["older"]:
     print(next((p for p in old if p[1] == "iPhone 16"), old[-1])[2])
 else:
     new = [p for p in phones if p[0] == phones[-1][0]]
-    print(next((p for p in new if p[1].startswith("iPhone 16")), new[0])[2])
+    sixteen = next((p for p in new if p[1] == "iPhone 16"), None)
+    if sixteen:
+        print(sixteen[2])
+    else:
+        try:
+            # The runtimes whose identifier ends in a model are for that one alone
+            runtime = [r["identifier"] for r in json.loads(simctl("list", "-j", "runtimes"))["runtimes"]
+                       if re.fullmatch(r".*\.iOS-\d+-\d+", r["identifier"]) and r.get("isAvailable", True) and version(r["identifier"]) == new[0][0][:2]][-1]
+            print(simctl("create", "iPhone 16", "com.apple.CoreSimulator.SimDeviceType.iPhone-16", runtime).strip())
+        except (IndexError, subprocess.CalledProcessError):
+            print(next((p for p in new if re.match(r"iPhone 1\d", p[1])), new[0])[2])
