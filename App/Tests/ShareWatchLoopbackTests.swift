@@ -90,6 +90,51 @@ final class ShareWatchLoopbackTests: XCTestCase {
         XCTAssertFalse(server.sharer.sharing)
     }
 
+    /// A plain picture: its many parts fit into one packet, which WebRTC would throw away (see `PictureParts`).
+    func testAPlainPictureArrivesAsH264() throws {
+        for (w, h) in [(1280, 720), (720, 1560)] {
+            let server = FakeServer()
+            server.sharer.prepareShare(name: "Plain", listen: false)
+            var step = 0
+            let timer = Timer.scheduledTimer(withTimeInterval: 0.07, repeats: true) { _ in
+                step += 1
+                server.sharer.shareFrame(makeNV12(width: w, height: h, y: UInt8(60 + step % 3)))
+            }
+            defer { timer.invalidate() }
+            XCTAssertTrue(waitUntil(10) { server.sharer.shareLive })
+            server.watcher.watch(streamerId: 1, streamId: server.streamId)
+            XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil })
+            let counter = FrameCounter()
+            server.watcher.videoTrack?.add(counter)
+            XCTAssertTrue(waitUntil(20) { counter.count >= 20 }, "\(w)x\(h): only \(counter.count) pictures; status \(server.watcher.status)")
+            XCTAssertEqual(server.seen.filter { $0 == "joinstreamrequest" }.count, 1, "\(w)x\(h): it had to start over")
+            server.watcher.stopWatching(); server.sharer.stopShare()
+        }
+    }
+
+    func testCrowdedPicturesAreSpread() {
+        func part(_ type: UInt8, _ n: Int) -> [UInt8] { [0, 0, 0, 1, type] + [UInt8](repeating: 0x55, count: n - 1) }
+        func shape(_ d: Data) -> [String] { PictureParts.parts(d).map { "\($0.type):\($0.bytes.count)" } }
+        // As the encoder made it on a test Mac: headers, two notes, eight slices
+        let key = Data(part(7, 22) + part(8, 4) + part(6, 12) + part(6, 21) + (0..<8).flatMap { _ in part(5, 110) })
+        XCTAssertEqual(PictureParts.parts(key).count, 12)
+        let put = PictureParts.spread(key)
+        XCTAssertEqual(put.map(shape), ["7:22", "8:4", "6:1309"] + [String](repeating: "5:110", count: 8))
+        // Few parts, or parts that need packets of their own: nothing to do
+        XCTAssertNil(PictureParts.spread(Data(part(6, 21) + (0..<8).flatMap { _ in part(1, 60) })))
+        XCTAssertNil(PictureParts.spread(Data(part(7, 22) + part(8, 4) + (0..<12).flatMap { _ in part(5, 900) })))
+        // One note too many: without it, it fits
+        XCTAssertEqual(PictureParts.spread(Data(part(6, 21) + (0..<9).flatMap { _ in part(1, 60) })).map(shape), [String](repeating: "1:60", count: 9))
+        // Very many slices: something between them
+        let many = PictureParts.spread(Data((0..<20).flatMap { _ in part(1, 30) }))
+        XCTAssertEqual(many.map(shape), [String](repeating: "1:30", count: 9) + ["12:1302"] + [String](repeating: "1:30", count: 9) + ["12:1302"] + [String](repeating: "1:30", count: 2))
+        // Three-byte start codes, and nothing at all
+        XCTAssertEqual(shape(Data([0, 0, 1, 0x65, 9, 9, 0, 0, 1, 0x41, 8])), ["5:3", "1:2"])
+        XCTAssertNil(PictureParts.spread(Data()))
+        // No start code hides in what is put in
+        XCTAssertEqual(PictureParts.parts(Data([0, 0, 0, 1]) + PictureParts.note + Data([0, 0, 0, 1]) + PictureParts.filler).count, 2)
+    }
+
     /// Connected and no picture: the viewer is told so, and after ten seconds it is started over by itself, with another codec.
     func testAStreamWithoutAPictureIsStartedOver() throws {
         let server = FakeServer()

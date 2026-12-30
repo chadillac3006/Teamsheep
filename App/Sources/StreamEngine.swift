@@ -217,11 +217,18 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         guard let w = watch, let pc = w.pc, !w.seen, !w.paused, !pausedByCall, pc.connectionState == .connected else { return }
         w.waited += 1
         if w.waited == 4 || w.waited == 9 { figures(pc, "Stream") }
-        guard w.waited == 10, w.tries < 3 else { return }
+        guard w.waited == 5 || w.waited == 10, w.tries < 3 else { return }
         pc.statistics { [weak self, weak w] report in
-            let packets = report.statistics.values.filter { $0.type == "inbound-rtp" && ($0.values["kind"] as? String) == "video" }
-                .compactMap { ($0.values["packetsReceived"] as? NSNumber)?.intValue }.reduce(0, +)
-            DispatchQueue.main.async { if let self = self, let w = w, self.watch === w, !w.seen { self.startOver(w, somethingCame: packets > 10) } }
+            func sum(_ key: String) -> Int {
+                report.statistics.values.filter { $0.type == "inbound-rtp" && ($0.values["kind"] as? String) == "video" }
+                    .compactMap { ($0.values[key] as? NSNumber)?.intValue }.reduce(0, +)
+            }
+            let packets = sum("packetsReceived"), frames = sum("framesReceived")
+            DispatchQueue.main.async {
+                guard let self = self, let w = w, self.watch === w, !w.seen else { return }
+                // Plenty came and not one whole picture: no use in waiting any longer
+                if w.waited >= 10 || (packets > 30 && frames == 0) { self.startOver(w, somethingCame: packets > 10) }
+            }
         }
     }
 
@@ -234,7 +241,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         let w = Watch(streamerId: old.streamerId, streamId: id)
         w.tries = old.tries + 1
         w.notH264 = old.notH264 || somethingCame       // it came and couldn't be shown
-        DebugLog.shared.add("Stream: no picture for 10 seconds: starting over" + (w.notH264 ? ", with another codec first" : ""))
+        DebugLog.shared.add("Stream: no picture for \(old.waited) seconds: starting over" + (w.notH264 ? ", with another codec first" : ""))
         send?(Streams.leave(streamId: id, streamerId: old.streamerId, returnCode: rc("leave")))
         old.pc?.close()
         videoTrack = nil
