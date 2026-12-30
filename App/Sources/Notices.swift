@@ -25,7 +25,9 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         c.threadIdentifier = note.chat ?? "pokes"
         if let chat = note.chat { c.userInfo = ["chat": chat] }
         // No sound of its own: the app plays the event's
-        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil))
+        UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil)) { error in
+            DebugLog.shared.add(error.map { "Notification refused by iOS: \(($0 as NSError).domain) \(($0 as NSError).code)" } ?? "Notification given to iOS")
+        }
     }
 
     /// Listens for taps, and takes the notifications away once the app is on screen.
@@ -37,7 +39,13 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     }
 
     /// iOS asks the person once; later the choice is in the phone's Settings.
-    func ask() { UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge]) { _, _ in } }
+    func ask() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .badge]) { yes, _ in
+            UNUserNotificationCenter.current().getNotificationSettings { s in
+                DebugLog.shared.add("Notifications: allowed \(yes), banners \(s.alertSetting == .enabled), list \(s.notificationCenterSetting == .enabled)")
+            }
+        }
+    }
 
     func show(_ note: Note) { if away() { post(note) } }
 

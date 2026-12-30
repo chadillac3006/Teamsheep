@@ -71,7 +71,7 @@ jobs:
           ../scripts/test-agent.sh "$D" "$UDID" "$RUNNER_TEMP/ts" > "$D/agent.txt" 2>&1 & AGENT=$!
           xcrun simctl bootstatus "$UDID" -b > /dev/null; xcrun simctl ui "$UDID" appearance dark
           sleep 60   # a new simulator is busy with itself at first
-          case "${{ matrix.part }}" in walk|older) ONLY=test1TheWholeApp;; evening) ONLY=test2ALongEvening;; streams) ONLY=test3Streams;; esac
+          case "${{ matrix.part }}" in walk|older) ONLY=test1TheWholeApp;; evening) ONLY=test2ALongEvening;; streams) ONLY=test3Streams;; notice) ONLY=test4Notice;; esac
           { sysctl -n machdep.cpu.brand_string hw.model kern.osversion; sw_vers; xcodebuild -version; xcrun simctl list devices | grep "$UDID"; } > "$D/mac.txt" 2>&1
           (while sleep 60; do ../scripts/publish-report.sh "$D" "whole-shots-${{ matrix.part }}" > /dev/null 2>&1; done) & PUB=$!
           TEST_RUNNER_WHOLE_DIR="$D" xcodebuild test-without-building -project Teamsheep.xcodeproj -scheme WholeApp -destination "id=$UDID" \

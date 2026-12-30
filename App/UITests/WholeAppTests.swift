@@ -795,6 +795,41 @@ final class WholeAppTests: XCTestCase {
         mia.leave(); pause(1)
     }
 
+    /// Only the notification of a private message, and where it goes when no banner shows.
+    func test4Notice() throws {
+        try prepareServer()
+        app.launch()
+        if button("Connect").waitForExistence(timeout: 20) {
+            write("Robin", in: app.textFields.element(boundBy: 0), "the nickname")
+            write("127.0.0.1", in: app.textFields.element(boundBy: 1), "the address")
+            connectButton()
+        }
+        for i in 0..<12 where i < 12 {
+            let alert = board.alerts.firstMatch
+            if alert.waitForExistence(timeout: 1.5) {
+                note("iOS asks: \(alert.label) \(alert.buttons.allElementsBoundByIndex.map { $0.label })"); shot("question-\(i)")
+                _ = allow(2)
+            }
+        }
+        guard seen("Gaming", 30) else { shot("notice-start"); return problem("it doesn't connect") }
+        until(10) { robin > 0 }
+        let banner = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'still there'")).firstMatch
+        for i in 1...3 {
+            XCUIDevice.shared.press(.home); pause(i == 1 ? 2 : 8)
+            mia.tell(robin, "are you still there? \(i)")
+            let came = until(8) { banner.exists }; shot("notice-\(i)")
+            note("notice \(i): banner \(came), app's state \(app.state.rawValue)")
+            if !came {
+                board.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.002)).press(forDuration: 0.05, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
+                pause(2); shot("notice-\(i)-list"); note("notice \(i): in the list \(banner.exists)")
+                XCUIDevice.shared.press(.home); pause(1)
+            }
+            check(came, "no notification of a private message (\(i))")
+            app.activate(); pause(2)
+        }
+        mia.leave(); pause(1)
+    }
+
     func test2ALongEvening() throws {
         try prepareServer()
         app.launch()
