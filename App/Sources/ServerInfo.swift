@@ -52,6 +52,13 @@ struct ServerInfoSheet: View {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(session.serverName).font(.ts(22, weight: .bold)).foregroundColor(Ts.bright)
                         if let banner = session.serverBanner { BannerView(banner: banner) }
+                        if let site = session.serverSite {
+                            Link(destination: site.url) {
+                                HStack { Image(systemName: "globe"); Text(site.name).lineLimit(1); Spacer(); Image(systemName: "arrow.up.right.square").foregroundColor(Ts.muted) }
+                                    .font(.ts(15, weight: .semibold)).foregroundColor(Ts.accent)
+                                    .padding(12).background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+                            }
+                        }
                         ForEach(session.serverInfo, id: \.0) { k, v in
                             HStack(alignment: .top) {
                                 Text(tr(k)).font(.ts(14)).foregroundColor(Ts.muted).frame(width: Ts.size(100), alignment: .leading)

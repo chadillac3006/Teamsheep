@@ -13,6 +13,8 @@ public protocol TsClientListener: AnyObject {
     /// How the line is doing, each second: the round trip of the last ping in milliseconds (nil: no answer yet), and
     /// the share of recent pings that went unanswered (0 - 100).
     func onLineQuality(pingMs: Int?, lossPercent: Int)
+    /// Whether nothing is heard from the server just now (said when it changes): the connection may still come back by itself.
+    func onLineDown(_ down: Bool)
 }
 
 public extension TsClientListener {
@@ -21,6 +23,7 @@ public extension TsClientListener {
     func onVoice(_ voice: TsClient.Voice) {}
     func onDisconnected(reason: String?) {}
     func onLineQuality(pingMs: Int?, lossPercent: Int) {}
+    func onLineDown(_ down: Bool) {}
 }
 
 /**
@@ -109,7 +112,11 @@ public final class TsClient {
 
     static let resendAfterMs: Int64 = 1000
     static let giveUpMs: Int64 = 30_000
-    public static let silenceMs: Int64 = 10_000 // pings go every second, and the server answers each
+    public static let silenceMs: Int64 = 10_000 // while connecting; pings go every second, and the server answers each
+    /// Once connected. A TeamSpeak 6 server keeps someone it doesn't hear for about 25 seconds and goes on with them when they
+    /// are back, also from another address (measured, see ServerMannersTests). A new connection before that is refused.
+    public static let connectedSilenceMs: Int64 = 24_000
+    static let lineDownMs: Int64 = 4000
 
     /// The server's puzzle takes a number of squarings it names itself; this stops a made-up huge one from hanging us.
     static let maxPuzzleLevel = 1_000_000
@@ -172,6 +179,7 @@ public final class TsClient {
     private var _refusal: String?
     private var _end: End?
     private var _endDetail = ""
+    private var _refusalExtra = ""
     private var _serverAddress: String?
 
     private func locked<T>(_ body: () -> T) -> T {
@@ -203,6 +211,16 @@ public final class TsClient {
         get { locked { _end } }
         set { locked { _end = newValue } }
     }
+    /// What the server added to its refusal (for 519: the security level it wants).
+    public private(set) var refusalExtra: String {
+        get { locked { _refusalExtra } }
+        set { locked { _refusalExtra = newValue } }
+    }
+
+    /// Refused because there were many connections from here in a short time. It says "you are banned", but that is over
+    /// after half a minute without a try.
+    public var refusedForFlooding: Bool { refusal == "3329" && refusalExtra.lowercased().contains("flood") }
+
     public private(set) var endDetail: String {
         get { locked { _endDetail } }
         set { locked { _endDetail = newValue } }
@@ -299,7 +317,30 @@ public final class TsClient {
         }
     }
 
-    /// The phone's network went away or changed: the connection is lost now (not after the silence runs out).
+    /// The phone has another network now (Wi-Fi to mobile data...), or one again after having none. A connection goes on over
+    /// it: the server knows us by our keys, not by where we are. One that is only being made starts anew.
+    public func networkChanged() {
+        queue.async {
+            switch self.state {
+            case .connected: self.log("Another network: going on over it"); self.newSocket()
+            case .connecting: self.fail("The network changed", .networkGone, "The network changed")
+            default: break
+            }
+        }
+    }
+
+    /// The phone has no network at the moment. A connection waits for one, as long as the server does.
+    public func networkAway() {
+        queue.async {
+            switch self.state {
+            case .connected: self.log("No network: waiting for one"); self.sayLineDown(true)
+            case .connecting: self.fail("The network went away", .networkGone, "The network went away")
+            default: break
+            }
+        }
+    }
+
+    /// The connection is over now, whatever the server thinks (not after the silence runs out).
     public func networkGone(_ reason: String) {
         queue.async {
             if self.state == .connecting || self.state == .connected { self.fail(reason, .networkGone, reason) }
@@ -378,6 +419,8 @@ public final class TsClient {
         initPending = nil
         fragments = nil
         disconnectReason = nil
+        refusalExtra = ""
+        saidDown = false
         heardAny = false
         end = nil
         endDetail = ""
@@ -475,14 +518,7 @@ public final class TsClient {
     private func open(_ ip: String, _ port: NWEndpoint.Port) {
         serverAddress = ip
         connection?.cancel()
-        let conn = NWConnection(host: NWEndpoint.Host(ip), port: port, using: .udp)
-        connection = conn
-        conn.stateUpdateHandler = { [weak self] st in
-            guard let self = self, self.connection === conn else { return }
-            if case .failed(let error) = st { self.networkError(error) }
-        }
-        conn.start(queue: queue)
-        receiveNext(conn)
+        start(NWConnection(host: NWEndpoint.Host(ip), port: port, using: .udp))
 
         lastHeard = now()
         lastTick = lastHeard
@@ -494,22 +530,40 @@ public final class TsClient {
     func debugTunnel(_ on: Bool) { queue.async { self.tunnel = on } }
     private var tunnel = false
     /// How long the server may be silent before the connection counts as lost.
-    var patienceMs = TsClient.silenceMs
+    var patienceMs: Int64?
+    /// The port of the new sockets, when it is another way to the same server (for the tests).
+    var debugPort: Int?
 
-    /// Goes on over a new socket: the phone has another network now, and with it another address.
-    func newPath() {
-        queue.async {
-            guard self.state == .connected, let ip = self.serverAddress, let o = self.opts, let port = NWEndpoint.Port(rawValue: UInt16(o.port)) else { return }
-            self.connection?.cancel()
-            let conn = NWConnection(host: NWEndpoint.Host(ip), port: port, using: .udp)
-            self.connection = conn
-            conn.stateUpdateHandler = { [weak self] st in
-                guard let self = self, self.connection === conn else { return }
-                if case .failed(let error) = st { self.networkError(error) }
+    private var ready = false     // the socket can send
+    private var saidDown = false
+
+    private func sayLineDown(_ down: Bool) {
+        guard down != saidDown else { return }
+        saidDown = down
+        listener?.onLineDown(down)
+    }
+
+    private func start(_ conn: NWConnection) {
+        connection = conn
+        ready = false
+        conn.stateUpdateHandler = { [weak self] st in
+            guard let self = self, self.connection === conn else { return }
+            switch st {
+            case .ready: self.ready = true
+            case .failed(let error): self.networkError(error)
+            default: self.ready = false
             }
-            conn.start(queue: self.queue)
-            self.receiveNext(conn)
         }
+        conn.start(queue: queue)
+        receiveNext(conn)
+    }
+
+    /// The same connection over a new socket.
+    private func newSocket() {
+        guard let ip = serverAddress, let o = opts, let port = NWEndpoint.Port(rawValue: UInt16(debugPort ?? o.port)) else { return }
+        connection?.cancel()
+        start(NWConnection(host: NWEndpoint.Host(ip), port: port, using: .udp))
+        sendOutgoing([], PacketType.ping)
     }
 
     private func receiveNext(_ conn: NWConnection) {
@@ -530,6 +584,13 @@ public final class TsClient {
         // Nothing listens on that port (the computer said so before the server ever answered)
         var noServer = false
         if case .posix(let code) = error, code == .ECONNREFUSED { noServer = true }
+        if state == .connected, !noServer {
+            // The phone's network, not the server: tried again until the silence has lasted too long
+            log("The socket failed (\(error)): another one in a moment")
+            let broken = connection
+            queue.asyncAfter(deadline: .now() + 1) { if self.state == .connected, self.connection === broken { self.newSocket() } }
+            return
+        }
         if noServer && !heardAny {
             fail(TsClient.noAnswer, .noAnswer)
         } else {
@@ -597,7 +658,8 @@ public final class TsClient {
             }
         }
         // Silence before the server ever answered isn't a lost connection: there never was one
-        if t - lastHeard > patienceMs {
+        if state == .connected { sayLineDown(t - lastHeard > TsClient.lineDownMs) }
+        if t - lastHeard > patienceMs ?? (state == .connected ? TsClient.connectedSilenceMs : TsClient.silenceMs) {
             if heardAny { fail("Connection lost", .lost) } else { fail(TsClient.noAnswer, .noAnswer) }
         }
     }
@@ -712,6 +774,8 @@ public final class TsClient {
 
     private func sendRaw(_ raw: Bytes) {
         guard let conn = connection, !tunnel else { return }
+        // Voice isn't kept for a network that comes later: it would all be heard at once
+        if !ready, state == .connected, Int(raw[TsClient.mac + 4] & 0x0f) <= PacketType.voiceWhisper { return }
         // Every datagram that leaves counts, the resends too (they cost the same on the wire)
         stats.outgoing(type: Int(raw[TsClient.mac + 4] & 0x0f), bytes: raw.count)
         conn.send(content: Data(raw), completion: .contentProcessed { [weak self] error in
@@ -891,6 +955,7 @@ public final class TsClient {
             if state == .connecting && cmd["id"] != "0" {
                 // While connecting, an error answers clientinit: wrong password, banned, and so on.
                 refusal = cmd["id"]
+                refusalExtra = cmd["extra_msg"] ?? ""
                 listener?.onCommand(cmd)
                 let said = cmd["msg"] ?? ""
                 let reason = said.isEmpty ? "The server refused the connection (\(cmd["id"] ?? "?"))" : said

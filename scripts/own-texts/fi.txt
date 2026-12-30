@@ -119,3 +119,4 @@ Teamsheep käyttää kameraa, kun jaat sen kanavalle tai otat kuvan keskusteluun
 Teamsheep käyttää mikrofonia lähettääkseen äänesi kanavalle, jolla olet.
 Teamsheep yhdistää oman verkkosi TeamSpeak-palvelimiin ja lähettää striimit suoraan samassa Wi-Fi-verkossa oleville.
 Teamsheep tallentaa kuvan kuviisi, kun valitset Tallenna kuva.
+Palvelin haluaa lyhyen tauon: yhteyksiä oli liian monta lyhyessä ajassa. Yritä uudelleen puolen minuutin kuluttua.

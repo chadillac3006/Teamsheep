@@ -119,3 +119,4 @@ Teamsheep utilise l'appareil photo quand vous choisissez de le partager avec le 
 Teamsheep utilise le micro pour envoyer votre voix au canal où vous êtes.
 Teamsheep se connecte aux serveurs TeamSpeak de votre propre réseau et envoie les streams directement aux personnes sur le même Wi-Fi.
 Teamsheep enregistre une image dans vos photos quand vous choisissez Enregistrer l'image.
+Le serveur demande une courte pause : il y a eu trop de connexions en peu de temps. Réessayez dans une demi-minute.

@@ -40,6 +40,8 @@ POOL=https://deb.debian.org/debian/pool/main/g/gcc-12
 DEB=$(curl -fsSL --retry 5 --retry-all-errors "$POOL/" | grep -oE "libatomic1_[^\"<>]*_$ARCH\.deb" | sort -u | tail -1); [ -f libatomic.deb ] || get libatomic.deb "$POOL/$DEB"
 rm -rf seed seed.iso; mkdir seed; cp server.tar seed/server.tar; cp libatomic.deb seed/
 echo "instance-id: ts" > seed/meta-data
+# Two ways in, as from two networks: people who come by 9988 have another address than those who come by 9987
+printf 'version: 2\nethernets:\n  all:\n    match: {name: "e*"}\n    dhcp4: true\n    dhcp4-overrides: {use-routes: true}\n' > seed/network-config
 cat > seed/user-data <<'YAML'
 #cloud-config
 password: test
@@ -73,7 +75,8 @@ fi
 rm -f serial.log
 nohup "${M[@]}" -accel tcg,thread=multi -smp 2 -m 1024 -display none -serial file:serial.log -monitor none \
   -drive if=virtio,format=qcow2,file=disk.qcow2 -drive if=virtio,format=raw,readonly=on,file=seed.iso \
-  -netdev user,id=n,hostfwd=udp:127.0.0.1:9987-:9987,hostfwd=tcp:127.0.0.1:30033-:30033 -device virtio-net-pci,netdev=n > qemu.log 2>&1 &
+  -netdev user,id=n,hostfwd=udp:127.0.0.1:9987-:9987,hostfwd=tcp:127.0.0.1:30033-:30033 -device virtio-net-pci,netdev=n \
+  -netdev user,id=m,net=10.0.3.0/24,hostfwd=udp:127.0.0.1:9988-:9987 -device virtio-net-pci,netdev=m > qemu.log 2>&1 &
 echo $! > pid; sudo -n renice -n -15 -p $! > /dev/null 2>&1 || true     # it must not starve beside the simulator
 for i in $(seq 1 120); do
   sleep 5

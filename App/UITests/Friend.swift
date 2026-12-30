@@ -44,7 +44,6 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
     // MARK: What the server says
 
     func onConnected(clientId: Int) {
-        client.sendCommand("channelsubscribeall")      // to see who goes where
         DispatchQueue.main.async { self.ownId = clientId; self.online = true }
     }
     func onDisconnected(reason: String?) {
@@ -57,6 +56,9 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
     }
     func onCommand(_ cmd: Command) {
         files?.onCommand(cmd)
+        // To see who goes where
+        if cmd.name == "channellistfinished" { client.sendCommand("channelsubscribeall") }
+        if cmd.name == "notifychannelcreated", let c = cmd["cid"] { client.sendCommand("channelsubscribe cid=\(c)") }
         DispatchQueue.main.async {
             self.got.append(cmd)
             if cmd.name == "notifycliententerview" {

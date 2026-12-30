@@ -118,8 +118,24 @@ final class ServerMannersTests: XCTestCase {
             let me = try Identity.generate(securityLevel: 8)
             let (a, la) = join(me, patience: 1_000_000)
             guard la.up else { say("not in: \(la.refusal)"); Thread.sleep(forTimeInterval: 60); continue }
-            a.debugTunnel(true); Thread.sleep(forTimeInterval: seconds); a.newPath(); a.debugTunnel(false)
+            a.debugTunnel(true); Thread.sleep(forTimeInterval: seconds); a.networkChanged(); a.debugTunnel(false)
             say("-- after \(Int(seconds)) s without a network, from another address: \(alive(a, la, 6) ? "it goes on" : "gone (\(la.why))"), then \(alive(a, la, 4))")
+            leave(a, la); Thread.sleep(forTimeInterval: 21)
+        }
+    }
+
+    /// Wi-Fi to mobile data and back: another address altogether (the test server has a second way in, on port 9988).
+    func test6AnotherNetwork() throws {
+        for seconds in [0.0, 3.0, 15.0] {
+            let me = try Identity.generate(securityLevel: 8)
+            let (a, la) = join(me, patience: 1_000_000)
+            guard la.up else { say("not in: \(la.refusal)"); Thread.sleep(forTimeInterval: 60); continue }
+            a.debugTunnel(true); Thread.sleep(forTimeInterval: seconds); a.debugPort = 9988; a.debugTunnel(false); a.networkChanged()
+            let from = Date(), there = alive(a, la, 20)
+            say(String(format: "-- %.0f s without a network, then another one: %@ after %.1f s", seconds, there ? "it goes on" : "gone (\(la.why))", Date().timeIntervalSince(from)))
+            a.debugPort = 9987; a.networkChanged()
+            let back = Date(), again = alive(a, la, 20)
+            say(String(format: "   and back to the first: %@ after %.1f s", again ? "it goes on" : "gone (\(la.why))", Date().timeIntervalSince(back)))
             leave(a, la); Thread.sleep(forTimeInterval: 21)
         }
     }

@@ -119,3 +119,4 @@ Teamsheep používá fotoaparát, když ho sdílíte s kanálem nebo fotíte do 
 Teamsheep používá mikrofon k odesílání vašeho hlasu do kanálu, ve kterém jste.
 Teamsheep se připojuje k serverům TeamSpeak ve vaší síti a posílá streamy přímo lidem na stejné Wi-Fi.
 Teamsheep uloží obrázek do vašich fotek, když zvolíte Uložit obrázek.
+Server chce krátkou pauzu: v krátké době bylo příliš mnoho připojení. Zkus to znovu za půl minuty.

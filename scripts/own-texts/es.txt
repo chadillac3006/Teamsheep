@@ -119,3 +119,4 @@ Teamsheep usa la cámara cuando decides compartirla con el canal o hacer una fot
 Teamsheep usa el micrófono para enviar tu voz al canal en el que estás.
 Teamsheep se conecta a servidores de TeamSpeak de tu propia red y envía las transmisiones directamente a quienes están en la misma Wi-Fi.
 Teamsheep guarda una imagen en tus fotos cuando eliges Guardar imagen.
+El servidor pide una pausa corta: hubo demasiadas conexiones en poco tiempo. Vuelve a intentarlo en medio minuto.

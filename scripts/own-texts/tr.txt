@@ -119,3 +119,4 @@ Teamsheep, kamerayı kanalla paylaşmayı veya sohbet için fotoğraf çekmeyi s
 Teamsheep, sesini bulunduğun kanala göndermek için mikrofonu kullanır.
 Teamsheep kendi ağındaki TeamSpeak sunucularına bağlanır ve yayınları aynı Wi-Fi ağındaki kişilere doğrudan gönderir.
 Teamsheep, Görüntüyü Kaydet'i seçtiğinde resmi fotoğraflarına kaydeder.
+Sunucu kısa bir ara istiyor: kısa sürede çok fazla bağlantı oldu. Yarım dakika sonra tekrar dene.

@@ -83,7 +83,7 @@ extension Session {
         guard phase == .connected || reconnecting > 0 else { return nil }
         var s = CallState()
         s.channel = channel(ownChannelId)?.displayName ?? ""
-        if reconnecting > 0 {
+        if reconnecting > 0 || lineDown {
             s.line = tr("Connection lost.")
         } else if streams.sharing {
             s.line = tr(streams.dualCamera ? "Sharing your cameras" : (streams.cameraOn ? "Sharing your camera" : "Sharing your screen"))

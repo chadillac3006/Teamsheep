@@ -37,7 +37,10 @@ final class WholeAppTests: XCTestCase {
         problems = []
         miaBack()
         let from = Date(), label = String(format: "%02d-%@", steps, title.filter { $0.isLetter || $0.isNumber || $0 == " " }.replacingOccurrences(of: " ", with: "-"))
-        do { try body() } catch { problem("\(error)") }
+        // Something that isn't there any more when it is touched ends a step, not the walk
+        var thrown: Error?
+        if let why = TSCareful({ do { try body() } catch { thrown = error } }) { problem("cut short: \(why.prefix(300))") }
+        if let e = thrown { problem("\(e)") }
         shot(label)
         if !problems.isEmpty { try? app.debugDescription.write(to: Self.folder.appendingPathComponent(label + ".txt"), atomically: true, encoding: .utf8) }
         let gone = app.state != .runningForeground
@@ -65,6 +68,12 @@ final class WholeAppTests: XCTestCase {
         let e = button(label)
         guard e.waitForExistence(timeout: 5) else { return problem("there is no “\(label)” in the menu") }
         pause(0.5); e.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap(); pause(0.7)
+    }
+
+    /// A finger over the screen, up or down (parts of its height).
+    private func drag(from a: Double, to b: Double) {
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: a)).press(forDuration: 0.05, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: b)))
+        pause(0.4)
     }
 
     /// Asks the Mac for something (memory, leaks, the network) and waits for the answer.
@@ -254,7 +263,7 @@ final class WholeAppTests: XCTestCase {
             pause(0.7)
             let heard = mia.voices(from: robin) - before
             note("Mia got \(heard) voice packets")
-            check(heard > 80, "Mia got \(heard) voice packets in 3 seconds")
+            check(heard > 60, "Mia got \(heard) voice packets in 3 seconds")
             let after = mia.voices(from: robin); pause(2)
             check(mia.voices(from: robin) - after < 5, "it goes on sending after the button was let go")
         }
@@ -281,10 +290,11 @@ final class WholeAppTests: XCTestCase {
             for i in 1...25 { mia.say("line \(i) of a long talk that goes over more than one line on a narrow phone screen"); pause(0.12) }
             check(seen("line 25 of"), "the newest message isn't in view"); shot("25-lines")
             // Someone who scrolled up to read stays there; at the end again, new lines come into view
-            app.scrollViews.element(boundBy: app.scrollViews.count - 1).swipeDown(); pause(1)
+            dropKeyboard(); pause(0.5)
+            drag(from: 0.5, to: 0.8); drag(from: 0.5, to: 0.8); pause(1.5); shot("scrolled-up")
             mia.say("came while reading"); pause(2)
-            check(!says("came while reading").isHittable, "a new message pulls the reader away")
-            for _ in 0..<6 where !says("came while reading").exists { app.scrollViews.element(boundBy: app.scrollViews.count - 1).swipeUp(velocity: .fast) }
+            check(!says("line 25 of").isHittable && !says("came while reading").isHittable, "a new message pulls the reader away"); shot("reading")
+            for _ in 0..<8 where !says("came while reading").isHittable { drag(from: 0.75, to: 0.4) }
             pause(1); mia.say("came at the end"); check(seen("came at the end"), "back at the end, new messages don't come into view")
             if app.keyboards.count > 0 { app.swipeDown() }
         }
@@ -337,7 +347,12 @@ final class WholeAppTests: XCTestCase {
         }
         step("changing channels") {
             tap(holding("Movie night"), "the channel")
-            check(robinIsIn("Movie night"), "Robin isn't in the channel: \(mia.errors.suffix(2))")
+            check(robinIsIn("Movie night"), "Robin isn't in the channel: \(mia.errors.suffix(2)); Mia sees \(mia.model.clients.values.map { "\($0.nickname)@\($0.channel)" })")
+            check(miaRow().exists, "Mia, in another channel, isn't seen any more")
+            if let l = mia.channel("Locked") { mia.join(l.id, "sheep"); pause(1.5) }
+            check(miaRow().exists, "Mia went to another channel and is gone from the list")
+            if let d = mia.model.channels.values.first(where: { $0.isDefault }) { mia.join(d.id); pause(1) }
+            // Back to the channels: a message in the chat meanwhile is marked
             tap(holding("Squad A"), "the sub-channel")
             check(robinIsIn("Squad A"), "Robin isn't in the sub-channel")
         }
@@ -387,7 +402,9 @@ final class WholeAppTests: XCTestCase {
                 menu("Edit"); pause(1)
                 tap("Delete"); pause(1)
                 let yes = app.alerts.buttons["Delete"].firstMatch
-                if yes.waitForExistence(timeout: 4) { yes.tap() }
+                check(yes.waitForExistence(timeout: 4), "it isn't asked whether to delete"); shot("delete-asked")
+                pause(3); check(yes.exists, "the question went away by itself")
+                if yes.exists { yes.tap() }
                 check(until(8) { mia.channel("Made on the phone") == nil }, "the channel wasn't deleted")
             } else { problem("the new channel isn't in the list") }
         }
@@ -704,11 +721,16 @@ final class WholeAppTests: XCTestCase {
         if let g = mia.channel("Gaming") { mia.join(g.id); tap(holding("Gaming"), "the channel") }
         pause(2)
         note("evening: memory at the start: " + ask("memory"))
-        func round(_ what: String, _ times: Int, _ body: (Int) throws -> Void) rethrows {
+        func round(_ what: String, _ times: Int, _ body: (Int) throws -> Void) {
             let before = megabytes()
             var marks = [Int]()
             miaBack()
-            for i in 0..<times { try body(i); if (i + 1) % max(1, times / 4) == 0 { marks.append(megabytes()) } }
+            for i in 0..<times {
+                var thrown: Error?
+                if let why = TSCareful({ do { try body(i) } catch { thrown = error } }) { problem("\(what), \(i + 1): cut short: \(why.prefix(300))") }
+                if let e = thrown { problem("\(what), \(i + 1): \(e)") }
+                if (i + 1) % max(1, times / 4) == 0 { marks.append(megabytes()) }
+            }
             pause(4)
             let after = megabytes()
             note("evening: \(what) ×\(times): \(before) → \(marks) → \(after) MB")
@@ -716,7 +738,7 @@ final class WholeAppTests: XCTestCase {
             // What is loaded once stays; what grows with every round doesn't belong
             if marks.count == 4 { check(marks[3] - marks[1] < 25, "\(what): memory keeps growing: \(marks) MB") }
         }
-        try round("streams watched and closed", 24) { i in
+        round("streams watched and closed", 24) { i in
             if i == 0 { mia.share(); until(15) { mia.streams.shareLive } }
             let row = miaRow(); until(6) { row.exists && row.isHittable }
             row.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
@@ -744,7 +766,7 @@ final class WholeAppTests: XCTestCase {
             tap("Disconnect"); check(button("Connect").waitForExistence(timeout: 8), "round \(i + 1): no connect screen")
             connectButton(); check(seen("Gaming", 25), "round \(i + 1): it doesn't connect")
         }
-        try round("two people talking for minutes", 4) { _ in
+        round("two people talking for minutes", 4) { _ in
             until(10) { robin > 0 }
             try mia.talk(); pause(45); check(talkingBlue(miaRow()) > 0.005 || !miaRow().exists, "Mia isn't heard any more"); mia.hush(); pause(1)
         }

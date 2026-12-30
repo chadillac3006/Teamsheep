@@ -119,3 +119,4 @@ Teamsheep uses the camera when you choose to share it with the channel or take a
 Teamsheep uses the microphone to send your voice to the channel you are in.
 Teamsheep connects to TeamSpeak servers on your own network, and sends streams straight to people on the same Wi-Fi.
 Teamsheep saves a picture to your photos when you choose Save Image.
+The server wants a short pause: there were too many connections in a short time. Try again in half a minute.

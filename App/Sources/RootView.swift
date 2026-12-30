@@ -13,7 +13,7 @@ struct RootView: View {
         }
         .tsScheme()
         // The phone's own dark mode can have changed (Control Center makes the app inactive for a moment)
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in session.readPhoneTheme() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in session.readPhoneTheme(); session.readChat() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             session.saveHistory()
             session.streams.ringLight = false   // the phone's own brightness comes back before another app shows
@@ -147,6 +147,7 @@ struct ConnectView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16))
                     .overlay(RoundedRectangle(cornerRadius: 16).stroke(Ts.buttonBorder, lineWidth: 1))
 
+                    if let level = session.neededLevel { RaiseLevelCard(needed: level) }
                     if let error = session.error {
                         Text(Tr.said(error)).font(.ts(14)).foregroundColor(Ts.errorText)
                             .frame(maxWidth: .infinity, alignment: .leading).padding(12)
@@ -457,6 +458,9 @@ struct ServerView: View {
         }
         .onChange(of: session.phase) { p in if p == .idle { drafts.removeAll(); message = "" } }
         .onChange(of: session.chatWanted) { _ in chat = true }
+        .onChange(of: chat) { session.chatOpen = $0 }
+        .onAppear { session.chatOpen = chat }
+        .onDisappear { session.chatOpen = false }
         .onChange(of: session.retryPassword) { id in
             guard id != 0 else { return }
             session.retryPassword = 0
@@ -466,12 +470,14 @@ struct ServerView: View {
     }
 
     @ViewBuilder private var banners: some View {
-        if session.reconnecting > 0 {
+        if session.reconnecting > 0 || session.lineDown {
             HStack(spacing: 8) {
                 ProgressView().tint(Ts.text)
+                if session.reconnecting == 0 { Text(tr("Connection lost.")).font(.ts(13)).foregroundColor(Ts.title) } else {
                 Text(session.waitingForOld ? tr("Reconnecting… The server still has your old connection: waiting for it to let go.")
                                            : tr("Connection lost. Reconnecting… (try %1$@)", "\(session.reconnecting)"))
                     .font(.ts(13)).foregroundColor(Ts.title)
+                }
                 Spacer()
             }
             .padding(10).background(Color.orange.opacity(0.3))
@@ -501,7 +507,8 @@ struct ServerView: View {
         Panel(header: {
             Button(action: { serverInfo = true }) {
                 HStack {
-                    Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.ts(16))
+                    if let icon = session.serverIcon { ServerImage(file: icon, fit: true).frame(width: 18, height: 18) }
+                    else { Image(systemName: "server.rack").foregroundColor(Ts.accent).font(.ts(16)) }
                     Text(session.serverName.isEmpty ? tr("Server") : session.serverName)
                         .font(.ts(16, weight: .bold)).foregroundColor(Ts.title).lineLimit(1)
                 }
@@ -842,7 +849,7 @@ struct ChatPane: View {
     private var tabs: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                tab("# " + tr("Channel"), uid: nil, count: 0)
+                tab("# " + tr("Channel"), uid: nil, count: session.unread[Session.channelKey] ?? 0)
                 ForEach(session.privateTabs) { t in tab(t.name, uid: t.uid, count: session.unread[t.uid] ?? 0) }
             }
         }

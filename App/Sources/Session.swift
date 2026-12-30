@@ -68,11 +68,18 @@ final class Session: ObservableObject {
     @Published var lossPercent = 0              // ... and the share of recent pings unanswered
     @Published var incomingLink: JoinLink?   // a TeamSpeak link was opened (the connect screen takes it)
     @Published var voiceNote: String? { didSet { if let n = voiceNote { DebugLog.shared.add("Voice: \(LogPrivacy.text(n))") } } }
+    /// Nothing is heard from the server just now; the connection goes on by itself when it is.
+    @Published var lineDown = false { didSet { if lineDown != oldValue { DebugLog.shared.add(lineDown ? "Nothing heard from the server" : "The server is heard again") } } }
     @Published var reconnecting = 0     // > 0: the connection dropped and we are trying again (the try's number)
     @Published var waitingForOld = false // ... because the server still has our old connection
     @Published var conversation: String?  // nil: the channel's chat; else the other person's identity (private chat)
     @Published var privateTabs: [PrivateTab] = []
     @Published var unread = [String: Int]()
+    static let channelKey = "#"          // the channel's chat in `unread`; the others are there by identity
+    /// The chat is on the screen (not the channels).
+    var chatOpen = false { didSet { if chatOpen { readChat() } } }
+    private var chatSeen: Bool { chatOpen && UIApplication.shared.applicationState == .active }
+    func readChat() { if chatOpen, unread[conversation ?? Self.channelKey] != nil { unread[conversation ?? Self.channelKey] = nil } }
     /// Pokes not dismissed yet, the newest last (at most five).
     @Published var pokes = [Poke]()
     struct Poke: Identifiable, Equatable { let id = UUID(); let text: String }
@@ -85,6 +92,8 @@ final class Session: ObservableObject {
     @Published var away = false
     @Published var retryPassword = 0            // a channel whose password was refused (asked again)
     private var lastJoin = 0
+    private var lastChannel = 0                 // where we are, or were when the connection went
+    private var typedPasswords = [Int: String]()   // the channels' passwords used in this connection
     private var whisperFrom = [Int: Date]()
     /// Where our voice goes. The audio thread reads it, so it holds copies: the model is the main thread's.
     private struct Outlet { var client: TsClient?; var codec = 4; var whisper = false; var clients = [Int](); var channels = [Int](); var lastWasWhisper = false }
@@ -128,6 +137,7 @@ final class Session: ObservableObject {
             return
         }
         error = nil
+        neededLevel = nil
         // A favourite can name a channel to join once connected
         if let fav = RecentServers.load().first(where: { $0.address.lowercased() == address.lowercased() }), !fav.channel.isEmpty {
             favouriteChannel = (fav.channel, RecentServers.password(for: RecentServers.favouriteChannelKey(fav.address)))
@@ -153,6 +163,9 @@ final class Session: ObservableObject {
         status = "Connecting…"
         attempt += 1
         let mine = attempt
+        // Connecting again: straight back to the channel we were in
+        let back = wasConnected ? lastChannel : 0
+        let backPassword = back == 0 ? "" : (typedPasswords[back] ?? savedChannelPassword(back))
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
                 let identity = try IdentityBook.shared.forServer(RecentServers.identity(for: t.address))
@@ -169,7 +182,8 @@ final class Session: ObservableObject {
                     l.files = ft
                     self.files = ft
                     ServerImages.shared.use(ft, server: t.address)
-                    c.connect(TsClient.Options(host: found.host, port: found.port, identity: identity, nickname: t.nickname, serverPassword: t.password))
+                    c.connect(TsClient.Options(host: found.host, port: found.port, identity: identity, nickname: t.nickname, serverPassword: t.password,
+                                                 defaultChannel: back == 0 ? "" : "/\(back)", defaultChannelPassword: backPassword))
                 }
             } catch {
                 DispatchQueue.main.async { if self?.attempt == mine { self?.fail("Couldn't connect: \(error)") } }
@@ -188,6 +202,9 @@ final class Session: ObservableObject {
         func onCommand(_ cmd: Command) { files?.onCommand(cmd); session?.handle(id, cmd) }
         func onVoice(_ voice: TsClient.Voice) { session?.heard(id, voice) }
         func onDisconnected(reason: String?) { files?.onDisconnected(); session?.ended(id, reason) }
+        func onLineDown(_ down: Bool) {
+            DispatchQueue.main.async { [weak session, id] in if let s = session, id == s.attempt, s.phase == .connected { s.lineDown = down } }
+        }
         func onLineQuality(pingMs: Int?, lossPercent: Int) {
             DispatchQueue.main.async { [weak session, id] in
                 guard let s = session, id == s.attempt, s.phase == .connected else { return }
@@ -201,6 +218,21 @@ final class Session: ObservableObject {
         target = nil
         client?.disconnect()
         reset()
+    }
+
+    /// The server refused our identity's security level: the one it needs (the connect screen offers to raise it).
+    @Published var neededLevel: Int?
+    private var levelTarget: Target?
+
+    /// The level is raised: to the server that asked for it.
+    func connectAgain() {
+        neededLevel = nil
+        if let t = levelTarget { levelTarget = nil; connect(address: t.address, nickname: t.nickname, password: t.password) }
+    }
+    /// Which identity that is.
+    var levelIdentity: String {
+        let chosen = levelTarget.map { RecentServers.identity(for: $0.address) } ?? ""
+        return chosen.isEmpty ? IdentityBook.shared.activeId : chosen
     }
 
     private func fail(_ message: String) {
@@ -244,6 +276,7 @@ final class Session: ObservableObject {
         chatLog.clear()
         conversation = nil; privateTabs = []; unread = [:]; pokes = []; notice = nil
         whisperWho = []; whisperList = []; whisperChannels = []; whispering = false; whisperedBy = []; whisperFrom = [:]; syncWhisper(); retryPassword = 0; lastJoin = 0
+        lastChannel = 0; typedPasswords = [:]; lineDown = false; waitForServer = false
         tree = []
         chat = []
         serverName = ""
@@ -258,6 +291,7 @@ final class Session: ObservableObject {
         lastJoin = channelId
         guard let c = client else { return }
         if let pw = password, !pw.isEmpty {
+            typedPasswords[channelId] = pw
             c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId), ("cpw", Crypto.hashPassword(pw))))
         } else {
             c.sendCommand(Commands.build("clientmove", ("cid", channelId), ("clid", ownId)))
@@ -270,7 +304,7 @@ final class Session: ObservableObject {
 
     /// A channel's saved password, hashed for the file commands ("" when there is none).
     func channelFilePassword(_ cid: Int) -> String {
-        let p = savedChannelPassword(cid)
+        let p = typedPasswords[cid] ?? savedChannelPassword(cid)
         return p.isEmpty ? "" : Crypto.hashPassword(p)
     }
 
@@ -357,7 +391,7 @@ final class Session: ObservableObject {
     @discardableResult func send(_ text: String) -> Bool {
         let msg = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1024))
         guard !msg.isEmpty else { return true }
-        guard phase == .connected, let c = client else { notice = "Not connected to the server."; return false }
+        guard phase == .connected, !lineDown, let c = client else { notice = "Not connected to the server."; return false }
         if let uid = conversation {
             guard let who = model.clients.values.first(where: { $0.uid == uid }) else {
                 notice = "They left the server"
@@ -388,7 +422,7 @@ final class Session: ObservableObject {
 
     func selectConversation(_ uid: String?) {
         conversation = uid
-        if let u = uid { unread[u] = nil }
+        unread[uid ?? Self.channelKey] = nil
         refreshChat()
     }
 
@@ -603,6 +637,16 @@ final class Session: ObservableObject {
     var serverInfo: [(String, String)] { ServerInfo.rows(model.serverVars, people: model.clients.values.filter { $0.type == 0 }.count,
                                                                   channels: model.channels.count, pingMs: pingMs) }
     var welcomeMessage: String { model.welcomeMessage }
+    var serverIcon: ServerFile? {
+        guard let id = model.serverVars["virtualserver_icon_id"].flatMap({ Int64($0) }) else { return nil }
+        return ServerFile.icon(id < 0 ? id + (1 << 32) : id)
+    }
+    /// The server's own button: a web page, and what it is called.
+    var serverSite: (name: String, url: URL)? {
+        let at = model.serverVars["virtualserver_hostbutton_url"] ?? "", name = model.serverVars["virtualserver_hostbutton_tooltip"] ?? ""
+        guard at.lowercased().hasPrefix("https://") || at.lowercased().hasPrefix("http://"), let url = URL(string: at) else { return nil }
+        return (name.isEmpty ? at : name, url)
+    }
     var serverBanner: ServerBanner? { ServerBanner.from(model.serverVars) }
 
     func canTalk(_ c: ServerModel.Client) -> Bool { model.canTalk(c) }
@@ -718,7 +762,7 @@ final class Session: ObservableObject {
             if let t = self.target { RecentServers.remember(RecentServer(address: t.address, nickname: t.nickname)) }
             self.reconnect.connected()
             self.reconnecting = 0
-            self.waitingForOld = false
+            self.waitingForOld = false; self.waitForServer = false; self.lineDown = false
             self.error = nil
             self.startVoice()
             self.restoreHistory()
@@ -810,12 +854,16 @@ final class Session: ObservableObject {
     }
 
     private func process(_ cmd: Command) {
+        // Everyone on the server is seen, not only those in our own channel; a new channel is asked for too
+        if cmd.name == "channellistfinished" { client?.sendCommand("channelsubscribeall") }
+        if cmd.name == "notifychannelcreated", let cid = cmd["cid"] { client?.sendCommand(Commands.build("channelsubscribe", ("cid", cid))) }
         if let info = ConnectionInfo.parse(cmd) {
             if !info.isEmpty { connectionInfo[info.clientId] = info }
             return
         }
         if cmd.name == "error", cmd["id"] == "781", lastJoin != 0 {
             saveChannelPassword(nil, lastJoin)
+            typedPasswords[lastJoin] = nil
             retryPassword = lastJoin
             return
         }
@@ -823,7 +871,7 @@ final class Session: ObservableObject {
             notice = "Privilege key used: your new rights are on."
             return
         }
-        if cmd.name == "error", let id = Int(cmd["id"] ?? ""), Self.worthTelling(id, cmd["return_code"] ?? "") {
+        if cmd.name == "error", let id = Int(cmd["id"] ?? ""), Self.worthTelling(id, cmd["return_code"] ?? ""), phase == .connected {   // (while connecting, `ended` tells)
             if id == 2568 { sound(.permissionRefused) }   // "insufficient client permissions"
             let said = cmd["msg"] ?? ""
             notice = said.isEmpty ? "The server refused that: error \(id)" : "The server refused that: \(said)"
@@ -845,8 +893,10 @@ final class Session: ObservableObject {
         streams.onCommand(cmd, ownId: ownId, ownChannel: model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
         let result = chatLog.handle(cmd, model)
         if changed { refresh() }
-        if let m = result.message, case .privateChat(let uid) = m.key, !m.entry.outgoing, conversation != uid {
-            unread[uid, default: 0] += 1
+        if let m = result.message, !m.entry.outgoing, !m.entry.text.isEmpty {
+            var key = Self.channelKey
+            if case .privateChat(let uid) = m.key { key = uid }
+            if !chatSeen || key != conversation ?? Self.channelKey { unread[key, default: 0] += 1 }
         }
         if let m = result.message, case .privateChat(let uid) = m.key, !m.entry.outgoing, !m.entry.text.isEmpty {
             Notices.shared.show(.init(title: chatLog.privateNames[uid] ?? tr("Private chat"), text: MessageText.plain(m.entry.text), chat: uid))
@@ -934,11 +984,18 @@ final class Session: ObservableObject {
             }
             let decision = self.target == nil
                 ? Reconnect.Decision.giveUp
-                : self.reconnect.ended(lost: lost, wasConnected: self.wasConnected, refusal: c?.refusal)
+                : self.reconnect.ended(lost: lost, wasConnected: self.wasConnected, refusal: c?.refusal, flooded: c?.refusedForFlooding ?? false)
             guard case let .retry(seconds, attempt, old) = decision else {
-                if let reason = reason { self.fail(reason) } else { self.reset() }
+                if c?.refusal == "519", let level = c.flatMap({ Int($0.refusalExtra) }), let t = self.target {
+                    self.reset()
+                    self.levelTarget = t
+                    self.neededLevel = level
+                } else if c?.refusedForFlooding == true {
+                    self.fail("The server wants a short pause: there were too many connections in a short time. Try again in half a minute.")
+                } else if let reason = reason { self.fail(reason) } else { self.reset() }
                 return
             }
+            self.waitForServer = c?.refusal != nil
             // The connection went away (Wi-Fi to mobile data, a tunnel...): everything of it is let go, then tried again
             self.attempt += 1
             if self.wasConnected, self.reconnecting == 0 { self.sound(.connectionLost) }
@@ -950,6 +1007,7 @@ final class Session: ObservableObject {
             self.lastHeard.removeAll()
             self.model.clear()   // people come back with new ids; the chat stays
             self.matchWhisperList()
+            self.lineDown = false
             self.phase = .connecting
             self.reconnecting = attempt
             self.waitingForOld = old
@@ -989,13 +1047,15 @@ final class Session: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + .seconds(seconds), execute: work)
     }
 
-    /// The phone's network: when it goes or changes (Wi-Fi to mobile data, airplane mode) the connection is dropped at
-    /// once instead of after the server's silence; a network coming back hurries a waiting reconnect.
+    /// The phone's network. When it changes (Wi-Fi to mobile data) or comes back, the connection goes on over it, and nobody
+    /// notices much. Only when the server has been silent for too long is a new connection made; a network coming back
+    /// hurries that, unless it is the server that wants the wait.
     private func watchNetwork() {
         guard monitor == nil else { return }
         let m = NWPathMonitor()
         m.pathUpdateHandler = { [weak self] path in
-            let interface = path.availableInterfaces.first.map { "\($0.type)-\($0.name)" }
+            // Another Wi-Fi has the same name of interface, but another way out
+            let interface = path.availableInterfaces.first.map { "\($0.type)-\($0.name) " + path.gateways.map { "\($0)" }.sorted().joined(separator: ",") }
             DispatchQueue.main.async { self?.pathChanged(path.status, interface) }
         }
         m.start(queue: DispatchQueue(label: "network-watch"))
@@ -1007,15 +1067,12 @@ final class Session: ObservableObject {
         lastPath = (status, interface)
         guard let before = before, target != nil else { return }
         if status != .satisfied {
-            if before.status == .satisfied { client?.networkGone("The network went away") }
-        } else if before.status != .satisfied {
-            if reconnecting > 0, client == nil { scheduleRetry(1) }
-        } else if before.interface != interface {
-            // Another network took over: the connection went out the old one, and the server won't follow
-            client?.networkGone("The network changed")
-            if reconnecting > 0, client == nil { scheduleRetry(1) }
+            if before.status == .satisfied { client?.networkAway() }
+        } else if before.status != .satisfied || before.interface != interface {
+            if let c = client { c.networkChanged() } else if reconnecting > 0, !waitForServer { scheduleRetry(1) }
         }
     }
+    private var waitForServer = false   // it refused the last try for the time being
 
     private func refresh() {
         for c in model.clients.values { if let v = volumes[c.uid] { voice.setVolume(clientId: c.id, volume: v) } }
@@ -1025,6 +1082,7 @@ final class Session: ObservableObject {
         if !whisperWho.isEmpty || !whisperChannels.isEmpty { matchWhisperList() }
         serverName = model.serverName
         ownChannelId = model.ownClient?.channel ?? 0
+        if ownChannelId != 0 { lastChannel = ownChannelId }
         refreshChat()
     }
 

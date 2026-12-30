@@ -119,3 +119,4 @@ Teamsheep używa aparatu, gdy udostępniasz go na kanale lub robisz zdjęcie do 
 Teamsheep używa mikrofonu, aby wysyłać Twój głos na kanał, na którym jesteś.
 Teamsheep łączy się z serwerami TeamSpeak w Twojej sieci i wysyła transmisje bezpośrednio do osób w tej samej sieci Wi-Fi.
 Teamsheep zapisuje obraz w Twoich zdjęciach, gdy wybierzesz Zachowaj obraz.
+Serwer prosi o krótką przerwę: w krótkim czasie było zbyt wiele połączeń. Spróbuj ponownie za pół minuty.
