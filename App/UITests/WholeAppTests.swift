@@ -749,6 +749,8 @@ final class WholeAppTests: XCTestCase {
             lock.lock(); if lines[k] == nil { order.append(k) }; lines[k, default: 0] += 1; lock.unlock()
         }
         for (p, w, h) in [("42e01f", 640, 360), ("640c1f", 640, 360), ("640c34", 640, 360), ("640c34", 720, 1560)] { note("encoder " + EncoderLook.at(p, w, h)) }
+        // Where memory was asked for is remembered, so that `leaks` can say who lost it
+        app.launchEnvironment["MallocStackLogging"] = "1"
         app.launch()
         if button("Connect").waitForExistence(timeout: 20) {
             write("Robin", in: app.textFields.element(boundBy: 0), "the nickname")
@@ -780,6 +782,8 @@ final class WholeAppTests: XCTestCase {
             if i == 0 { note("streams: Mia answered: " + formats(mia.streams.debugAnswer)) }
             mia.stopWatching(); tap("Share your screen"); until(8) { mia.person("Robin")?.streaming == false }; rec.stop(); pause(1)
         }
+        for _ in 0..<3 { tap("Disconnect"); check(button("Connect").waitForExistence(timeout: 8), "no connect screen"); pause(15); connectButton(); check(seen("Gaming", 25), "it doesn't connect"); pause(3) }
+        leaks("streams"); note("ours in memory: " + ask("objects streams", 120))
         lock.lock(); let said = order.map { "\(lines[$0]!)× \($0)" }; lock.unlock()
         logger.stop()
         try? said.joined(separator: "\n").write(to: Self.folder.appendingPathComponent("webrtc.txt"), atomically: true, encoding: .utf8)
