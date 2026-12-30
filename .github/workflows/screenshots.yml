@@ -1,0 +1,55 @@
+name: screenshots
+
+# The README's pictures: the app on a simulated iPhone 16 with a made-up server, people and stream (App/Tests/ShowcaseTests).
+# They go to the branch "showcase-shots"; the ones in the README are copies of them in docs/screenshots.
+# By hand, or by pushing the branch "shots".
+permissions:
+  contents: write
+
+on:
+  push:
+    branches: ["shots"]
+  workflow_dispatch:
+
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - name: Prepare
+        run: |
+          ./scripts/fetch-rnnoise.sh
+          brew install xcodegen
+          cd App && xcodegen generate
+      - name: Take the pictures
+        run: |
+          set -o pipefail
+          export DIR="$RUNNER_TEMP/showcase"; mkdir -p "$DIR"
+          UDID=$(python3 scripts/pick-simulator.py)
+          xcrun simctl list devices | grep "$UDID"
+          xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b | tail -1
+          for p in microphone camera; do xcrun simctl privacy "$UDID" grant $p dev.teamsheep.app; done
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl status_bar "$UDID" override --time "$(date +%H:%M)" --dataNetwork wifi --wifiMode active --wifiBars 3 \
+            --cellularMode active --cellularBars 4 --batteryState discharging --batteryLevel 90
+          # The test asks for a picture with a "<name>.want" file and waits for "<name>.png"
+          ( while :; do
+              for w in "$DIR"/*.want; do
+                [ -e "$w" ] || continue
+                n=$(basename "$w" .want); rm -f "$w"
+                xcrun simctl io "$UDID" screenshot --type=png "$DIR/$n.part" 2>/dev/null && mv "$DIR/$n.part" "$DIR/$n.png" && echo "took $n"
+              done
+              sleep 0.2
+            done ) & SNAPS=$!
+          cd App
+          TEST_RUNNER_SHOWCASE_DIR="$DIR" xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=$UDID" \
+            -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO -parallel-testing-enabled NO -only-testing:TeamsheepTests/ShowcaseTests 2>&1 \
+            | tee test.log | grep -E "Test Case|error:|Executed|\*\* TEST" || true
+          kill $SNAPS || true
+          ls -la "$DIR"
+          cd "$DIR" && rm -f *.want *.part && ls *.png
+          git init -q && git checkout -q -b showcase-shots && git add . \
+            && git -c user.name=ci -c user.email=ci@example.invalid commit -qm "pictures of ${GITHUB_SHA}" \
+            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" showcase-shots
+          grep -q "\*\* TEST SUCCEEDED \*\*" "$GITHUB_WORKSPACE/App/test.log"

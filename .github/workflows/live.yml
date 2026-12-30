@@ -45,6 +45,9 @@ jobs:
           d=json.load(sys.stdin)['devices']
           print(next(x['udid'] for k,v in sorted(d.items(), reverse=True) if 'iOS' in k for x in v if x['name'].startswith('iPhone')))")
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          # The microphone may be used: iOS would ask, and nobody is there to answer (the audio waits for it)
+          xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b | tail -1
+          xcrun simctl privacy "$UDID" grant microphone dev.teamsheep.app
       - name: Build
         working-directory: App
         run: |
