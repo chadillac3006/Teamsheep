@@ -40,13 +40,12 @@ write_files:
     content: |
       #!/bin/bash
       mkdir -p /mnt/seed /opt/ts; mount -o ro -L cidata /mnt/seed 2>/dev/null || mount -o ro /dev/vdb /mnt/seed || mount -o ro /dev/sr0 /mnt/seed
-      tar xf /mnt/seed/server.tar -C /opt/ts --strip-components=1
-      cd /opt/ts; ls > /dev/console; chmod +x tsserver ts6server teamspeak* 2>/dev/null
-      B=$(ls | grep -E '^(tsserver|ts6server)$' | head -1)
-      useradd -m ts 2>/dev/null; chown -R ts /opt/ts
+      tar xf /mnt/seed/server.tar -C /opt/ts
+      B=$(find /opt/ts -type f \( -name tsserver -o -name ts6server -o -name 'ts3server' \) | head -1)
       echo "SERVER STARTING $B" > /dev/console
-      su ts -c "cd /opt/ts && LD_LIBRARY_PATH=. ./$B --accept-license" > /var/log/ts.log 2>&1 &
-      tail -n +1 -F /var/log/ts.log /opt/ts/logs/* > /dev/console 2>/dev/null
+      chmod +x "$B"; useradd -m ts 2>/dev/null; chown -R ts /opt/ts
+      su ts -c "cd $(dirname "$B") && LD_LIBRARY_PATH=. $B --accept-license" > /var/log/ts.log 2>&1 &
+      sleep 1; tail -n +1 -F /var/log/ts.log > /dev/console 2>/dev/null
 runcmd:
   - [ bash, -c, "nohup /root/run.sh >/dev/null 2>&1 &" ]
 YAML
