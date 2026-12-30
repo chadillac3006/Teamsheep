@@ -220,6 +220,14 @@ final class Session: ObservableObject {
         reset()
     }
 
+    /// The app is being closed (swiped away): the server is told, so nobody sees us there any longer.
+    func leaveNow() {
+        target = nil
+        client?.leaveNow()
+    }
+    /// The app's own session, for what comes from iOS.
+    static weak var main: Session?
+
     /// The server refused our identity's security level: the one it needs (the connect screen offers to raise it).
     @Published var neededLevel: Int?
     private var levelTarget: Target?

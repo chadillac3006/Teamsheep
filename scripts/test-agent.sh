@@ -9,7 +9,14 @@ while :; do
     n=${q##*-}; sleep 0.1; what=$(cat "$q"); rm -f "$q"
     case "$what" in
       memory) out=$(sudo footprint "$(app)" 2>/dev/null | grep -m1 -oE '(phys_)?footprint: +[0-9.]+ [KMG]B' | grep -oE '[0-9.]+ [KMG]B' | awk '{v=$1; if($2=="GB")v*=1024; if($2=="KB")v/=1024; printf "%d MB", v}');;
-      leaks*) sudo leaks "$(app)" > "$D/leaks-${what#leaks }.txt" 2>&1; out=$(grep -m1 -E 'leaks for' "$D/leaks-${what#leaks }.txt" | sed 's/^Process [0-9]*: //');;
+      leaks*) f="$D/leaks-${what#leaks }.txt"; sudo leaks "$(app)" > "$f" 2>&1
+        # The roots by kind. Left out as not ours: small bindings of iOS's audio and interface, and the simulator's stand-in for the graphics chip
+        roots=$(grep -E '^ {6}[0-9]+ \(.*ROOT' "$f" | sed -E 's/^ *[0-9]+ \([^)]*\) //; s/ ?0x[0-9a-f]+//g; s/ \[[0-9]+\].*//' | sort | uniq -c | sort -rn)
+        ours=$(echo "$roots" | grep -vE '<(Parameter)?ListenerBinding|<MTLSim|<CVMetal|<CVLockingBunchPair' | grep -c ROOT)
+        out="$(grep -m1 -E 'leaks for' "$f" | sed 's/^Process [0-9]*: //') ours: $ours; $(echo "$roots" | head -12 | tr -s ' ' | tr '\n' ';')";;
+      # How many there are of the app's own things (and WebRTC's): what is over must be gone
+      objects*) sudo heap "$(app)" > "$D/heap-${what#objects }.txt" 2>&1
+        out=$(grep -E 'Teamsheep\.|TSProto\.|RTC[A-Z]' "$D/heap-${what#objects }.txt" | awk '{n=$1; $1=$2=$3=""; sub(/^ +/,""); printf "%s× %s; ", n, $0}' | cut -c1-6000);;
       "network off") kill -STOP "$(cat "$TS/pid")"; out=off;;
       "network on") kill -CONT "$(cat "$TS/pid")"; out=on;;
       url*) xcrun simctl openurl "$SIM" "${what#url }"; out=opened;;

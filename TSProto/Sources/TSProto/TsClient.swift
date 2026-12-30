@@ -317,6 +317,14 @@ public final class TsClient {
         }
     }
 
+    /// The app is being closed: says goodbye and waits until the server has heard it, but not longer than [seconds].
+    /// Without a goodbye the others would see us there for another half a minute.
+    public func leaveNow(seconds: Double = 1) {
+        disconnect()
+        let end = Date().addingTimeInterval(seconds)
+        while Date() < end, queue.sync(execute: { state }) != .disconnected { Thread.sleep(forTimeInterval: 0.02) }
+    }
+
     /// The phone has another network now (Wi-Fi to mobile data...), or one again after having none. A connection goes on over
     /// it: the server knows us by our keys, not by where we are. One that is only being made starts anew.
     public func networkChanged() {
@@ -546,8 +554,9 @@ public final class TsClient {
     private func start(_ conn: NWConnection) {
         connection = conn
         ready = false
-        conn.stateUpdateHandler = { [weak self] st in
-            guard let self = self, self.connection === conn else { return }
+        // The connection keeps this handler: holding on to it from in here would keep both for good
+        conn.stateUpdateHandler = { [weak self, weak conn] st in
+            guard let self = self, let conn = conn, self.connection === conn else { return }
             switch st {
             case .ready: self.ready = true
             case .failed(let error): self.networkError(error)

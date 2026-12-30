@@ -63,6 +63,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
+        Session.main?.leaveNow()
         if #available(iOS 17.0, *) { CallBanner.shared.endNow() }
     }
 }

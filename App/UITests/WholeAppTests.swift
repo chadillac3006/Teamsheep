@@ -87,6 +87,12 @@ final class WholeAppTests: XCTestCase {
         return ((try? String(contentsOf: a, encoding: .utf8)) ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Mia goes to where Robin is.
+    private func together() {
+        if let c = mia.person("Robin")?.channel, mia.model.ownClient?.channel != c { mia.join(c) }
+        check(until(8) { mia.person("Robin") != nil && mia.model.ownClient?.channel == mia.person("Robin")?.channel }, "not in one channel")
+    }
+
     /// XCTest wants to stop after something like that; we don't.
     private func goOn() {
         for key in ["shouldHaltWhenReceivesControl", "shouldSetShouldHaltWhenReceivesControl"] { _ = TSCareful { self.setValue(false, forKey: key) } }
@@ -425,10 +431,13 @@ final class WholeAppTests: XCTestCase {
             pause(1)
         }
         step("a picture in the chat") {
-            if let g = mia.channel("Gaming") { mia.join(g.id) }
-            check(until(6) { mia.model.ownClient?.channel == mia.person("Robin")?.channel }, "not in one channel")
+            together()
+            func sent() -> Bool { until(40) { mia.texts(2).contains { $0.contains("ts3image://") } || !mia.online } && mia.online }
             tap("Chat"); tap("Send a picture"); pickPhoto(add: true)
-            check(until(40) { mia.texts(2).contains { $0.contains("ts3image://") } }, "no picture came: \(mia.errors.suffix(2))")
+            var came = sent()
+            // iOS's photo picker keeps this Mac so busy that the test server stands still at times, and Mia is thrown out
+            if !came, !mia.online { miaBack(); together(); tap("Send a picture"); pickPhoto(add: true); came = sent() }
+            check(came, "no picture came: \(mia.errors.suffix(2))")
             if let m = mia.texts(2).last(where: { $0.contains("ts3image://") }), let p = Pictures.channelPictures(m).pictures.first {
                 mia.join(p.cid); pause(1)
                 let files = mia.files!, box = Box()
@@ -439,6 +448,7 @@ final class WholeAppTests: XCTestCase {
             pause(2); shot("picture-sent")
         }
         step("Mia's picture in the chat") {
+            together()
             let file = "mia.png", cid = mia.model.ownClient?.channel ?? 0
             let data = UIGraphicsImageRenderer(size: CGSize(width: 600, height: 400)).image { c in UIColor.red.setFill(); c.fill(CGRect(x: 0, y: 0, width: 600, height: 400)) }.pngData()!
             let files = mia.files!, box = Box()
@@ -605,8 +615,23 @@ final class WholeAppTests: XCTestCase {
             check(robinIsIn("Movie night", 10), "it isn't in the link's channel")
         }
         step("closed and opened again") {
-            app.terminate(); pause(2)
-            check(until(20) { mia.person("Robin") == nil }, "the server keeps Robin after the app was closed")
+            // Swiped away in the app switcher, as people do
+            board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.998)).press(forDuration: 0.05, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)), withVelocity: .slow, thenHoldForDuration: 1)
+            pause(1.5); shot("app-switcher")
+            board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).press(forDuration: 0.03, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.02)), withVelocity: .fast, thenHoldForDuration: 0)
+            let away = Date()
+            if until(6, { app.state == .notRunning }) {
+                check(until(6) { mia.person("Robin") == nil }, "swiped away, and the server keeps Robin")
+                note("swiped away: Mia saw Robin leave after \(Int(-away.timeIntervalSinceNow)) s")
+            } else { note("the app switcher didn't close it (state \(app.state.rawValue))"); app.activate(); pause(2) }
+            board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.05)).tap(); pause(1)
+            app.launch()
+            connectButton(); check(seen("Gaming", 25), "it doesn't connect after being swiped away")
+            until(5) { mia.person("Robin") != nil }
+            // Ended without a word, as by iOS when memory is short
+            app.terminate(); let gone = Date()
+            check(until(60) { mia.person("Robin") == nil }, "the server keeps Robin after the app was ended")
+            note("ended: Mia saw Robin leave after \(Int(-gone.timeIntervalSinceNow)) s")
             app.launch()
             check((nickname.value as? String) == "Robin", "the nickname is forgotten: \(String(describing: nickname.value))")
             connectButton()
@@ -617,9 +642,7 @@ final class WholeAppTests: XCTestCase {
         }
         step("memory after the walk") {
             note("memory: " + ask("memory"))
-            let l = ask("leaks walk", 240)
-            note("leaks: \(l)")
-            check(l.contains(" 0 leaks") || l.hasPrefix("0 leaks"), "there are leaks: \(l)")
+            leaks("walk")
         }
         note("Mia's errors: \(mia.errors)"); note("Mia's losses: \(mia.losses)")
         mia.leave(); pause(1)
@@ -697,8 +720,10 @@ final class WholeAppTests: XCTestCase {
         close()
         openSettings("Advanced")
         tap("Identities"); pause(1); shot("identities"); note("identities' buttons: \(app.buttons.allElementsBoundByIndex.map { $0.label })"); tap("Done"); pause(1)
+        // What is on the screen behind it doesn't count
+        let behind = Set(app.staticTexts.allElementsBoundByIndex.map { $0.label })
         tap("Open the debug log"); pause(1.5); shot("debug-log")
-        let log = app.staticTexts.allElementsBoundByIndex.map { $0.label }.joined(separator: "\n") + app.textViews.allElementsBoundByIndex.compactMap { $0.value as? String }.joined()
+        let log = app.staticTexts.allElementsBoundByIndex.map { $0.label }.filter { !behind.contains($0) }.joined(separator: "\n") + app.textViews.allElementsBoundByIndex.compactMap { $0.value as? String }.joined()
         for secret in ["127.0.0.1", "Mia", "Sheep Meadow", "hello from the iPhone", "Gaming"] { check(!log.contains(secret), "the debug log names \(secret)") }
         try? log.write(to: Self.folder.appendingPathComponent("debug-log.txt"), atomically: true, encoding: .utf8)
         close(); pause(0.5)
@@ -822,11 +847,18 @@ final class WholeAppTests: XCTestCase {
             until(10) { robin > 0 }
             try mia.talk(); pause(45); check(talkingBlue(miaRow()) > 0.005 || !miaRow().exists, "Mia isn't heard any more"); mia.hush(); pause(1)
         }
-        let l = ask("leaks evening", 240)
-        note("evening: leaks: \(l)"); note("evening: memory at the end: " + ask("memory"))
-        check(l.contains(" 0 leaks") || l.hasPrefix("0 leaks"), "there are leaks: \(l)")
+        leaks("evening"); note("evening: memory at the end: " + ask("memory"))
+        // What is still alive though its time is over: one connection, no stream, no video
+        note("evening: ours in memory: " + ask("objects evening", 120))
         shot("evening-end")
         mia.leave(); pause(1)
+    }
+
+    /// Lost memory. What iOS (or the simulator's graphics) loses by itself is named and left out: see scripts/test-agent.sh.
+    private func leaks(_ part: String) {
+        let l = ask("leaks \(part)", 240)
+        note("leaks: \(l)")
+        check(l.contains("ours: 0"), "there are leaks: \(l)")
     }
 
     private func megabytes() -> Int { Int(ask("memory").split(separator: " ").first.map(String.init) ?? "") ?? -1 }

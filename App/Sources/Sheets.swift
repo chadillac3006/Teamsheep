@@ -212,6 +212,7 @@ struct SettingsView: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .padding(20)
                 }
+                .id(tab)      // each tab starts at its top, however far down the last one was
                 .background(Ts.panel)
             }
         }
@@ -226,7 +227,7 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showLog) { DebugLogView() }
         .sheet(isPresented: $showIdentities) { IdentitiesSheet() }
-        .onReceive(timer) { _ in level = session.micLevel }
+        .onReceive(timer) { _ in if tab == .capture { level = session.micLevel } }
     }
 
     private var searchField: some View {
