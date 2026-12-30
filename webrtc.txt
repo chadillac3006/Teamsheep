@@ -1,0 +1,14 @@
+2× (input_volume_stats_reporter.cc:98): Will not log any `WebRTC.Audio.Apm.AppliedInputVolume.*` histogram stats.
+2× (input_volume_stats_reporter.cc:98): Will not log any `WebRTC.Audio.Apm.RecommendedInputVolume.*` histogram stats.
+2× (adm_helpers.cc:57): Failed to set stereo playout mode.
+2× (adm_helpers.cc:77): Failed to set stereo recording mode.
+4× (dtls_transport.cc:623): DtlsTransport[0|1|__]: Packet received before we know if we are doing DTLS or not.
+8× (rtp_video_sender.cc:108): Transmitting payload type without picture ID using NACK+ULPFEC is a waste of bandwidth since ULPFEC packets also have to be retransmitted. Disabling ULPFEC.
+1× (pacing_controller.cc:303): Elapsed time (2314917 us) longer than expected, limiting to 2 s
+4× (openssl_adapter.cc:820): read_alert warning close notify SSL negotiation finished successfully
+8× (openssl_adapter.cc:820): write_alert warning close notify SSL negotiation finished successfully
+32× (RTCVideoEncoderH264.mm:816): Encode callback failed
+5× (basic_port_allocator.cc:978): Discarding candidate because port is already done gathering.
+12× (jsep_transport_controller.cc:300): Not adding candidate because the JsepTransport doesn't exist. Ignore it.
+20× (packet_buffer.cc:341): Received H.264-IDR frame (SPS: 0, PPS: 0). Treating as key frame since WebRTC-SpsPpsIdrIsH264Keyframe is disabled
+1× (peer_connection.cc:2675): 0 is not ready to use the remote candidate because the local or remote description is not set.

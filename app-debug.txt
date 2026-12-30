@@ -1,0 +1,72 @@
+19:14:01.133 Teamsheep 0.3.57 build 57, iOS 27.2, arm64
+19:14:01.149 Connection: connecting
+19:14:09.780 Connected, client id 3
+19:14:09.784 Connection: connected
+19:14:10.570 Lock screen card on
+19:14:13.797 Nothing heard from the server
+19:14:15.477 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+19:14:16.203 Audio back (the engine changed): output ["Speaker"]
+19:14:19.785 The server is heard again
+19:14:36.699 Stream: Requesting access…
+19:14:38.232 Stream: Connecting…
+19:14:38.278 Stream: the connection is connecting
+19:14:39.195 Stream: the connection is connected
+19:14:39.198 Stream: Connected, waiting for the picture…
+19:14:44.000 Nothing heard from the server
+19:14:45.701 The server is heard again
+19:14:57.059 Stream: Requesting access…
+19:14:57.179 Stream: Connecting…
+19:14:57.190 Stream: the connection is connecting
+19:14:57.237 Stream: the connection is connected
+19:14:57.238 Stream: Connected, waiting for the picture…
+19:15:04.109 Stream: Requesting access…
+19:15:04.208 Stream: Connecting…
+19:15:04.223 Stream: the connection is connecting
+19:15:04.284 Stream: the connection is connected
+19:15:04.284 Stream: Connected, waiting for the picture…
+19:15:10.543 Stream: Requesting access…
+19:15:10.658 Stream: Connecting…
+19:15:10.678 Stream: the connection is connecting
+19:15:10.728 Stream: the connection is connected
+19:15:10.728 Stream: Connected, waiting for the picture…
+19:15:27.680 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+19:15:31.237 Share: Starting…
+19:15:31.431 Share: a viewer's connection is connecting
+19:15:31.468 Share: a viewer's connection is connected
+19:15:35.882 Share: Sharing stopped
+19:15:47.996 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+19:15:52.071 Share: Starting…
+19:15:52.318 Share: a viewer's connection is connecting
+19:15:52.382 Share: a viewer's connection is connected
+19:15:56.411 Share: Sharing stopped
+19:16:08.095 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+19:16:12.056 Share: Starting…
+19:16:12.275 Share: a viewer's connection is connecting
+19:16:12.305 Share: a viewer's connection is connected
+19:16:16.320 Share: Sharing stopped
+19:16:29.679 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+19:16:34.404 Share: Starting…
+19:16:34.725 Share: a viewer's connection is connecting
+19:16:34.845 Share: a viewer's connection is connected
+19:16:39.430 Share: Sharing stopped
+19:16:43.234 Connection: idle
+19:17:02.068 Connection: connecting
+19:17:03.532 Connected, client id 4
+19:17:03.532 Connection: connected
+19:17:03.999 Lock screen card on
+19:17:04.686 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+19:17:05.345 Audio back (the engine changed): output ["Speaker"]
+19:17:11.246 Connection: idle
+19:17:29.096 Connection: connecting
+19:17:30.327 Connected, client id 5
+19:17:30.487 Connection: connected
+19:17:31.014 Lock screen card on
+19:17:31.430 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+19:17:31.564 Audio back (the engine changed): output ["Speaker"]
+19:17:36.929 Connection: idle
+19:17:55.033 Connection: connecting
+19:17:56.602 Connected, client id 6
+19:17:56.745 Connection: connected
+19:17:57.186 Lock screen card on
+19:17:57.571 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+19:17:57.722 Audio back (the engine changed): output ["Speaker"]
