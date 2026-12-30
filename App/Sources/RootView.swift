@@ -477,8 +477,9 @@ struct ServerView: View {
             .padding(10).background(Color.orange.opacity(0.3))
         }
         if let n = session.notice ?? session.voiceNote {
-            Text(Tr.said(n)).font(.ts(13)).foregroundColor(Ts.errorText)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(Ts.errorBg)
+            let good = session.notice.map { Session.goodNews.contains($0) } ?? false
+            Text(Tr.said(n)).font(.ts(13)).foregroundColor(good ? Ts.title : Ts.errorText)
+                .frame(maxWidth: .infinity, alignment: .leading).padding(10).background(good ? Ts.info : Ts.errorBg)
         }
         if !session.whisperedBy.isEmpty {
             Text(tr("%1$@ is whispering to you", session.whisperedBy.joined(separator: ", ")))
@@ -825,8 +826,7 @@ struct ChatPane: View {
     }
 
     private func send() {
-        session.send(message)
-        message = ""
+        if session.send(message) { message = "" }   // not sent: it waits here
     }
 }
 

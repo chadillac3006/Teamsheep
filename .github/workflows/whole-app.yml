@@ -3,8 +3,8 @@ name: whole app
 # The finished app (built as the released one is) used the way a person would: installed on a simulated iPhone 16, opened for
 # the first time and gone through from front to back, against a real TeamSpeak 6 server of our own with someone else on it.
 # Then a long evening of it, with an eye on the memory. See App/UITests, scripts/test-server.sh and scripts/test-agent.sh.
-# By hand, or by pushing the branch "whole". The pictures and the report go to the branch "whole-shots": everything in them
-# is made up.
+# By hand, or by pushing the branch "whole". The pictures and the report go to the branches "whole-shots-walk" and
+# "whole-shots-evening", each minute while it runs: everything in them is made up.
 permissions:
   contents: write
 
@@ -12,17 +12,18 @@ on:
   push:
     branches: ["whole"]
   workflow_dispatch:
-    inputs:
-      only:
-        description: "test1TheWholeApp or test2ALongEvening (empty: both)"
-        default: ""
 
 jobs:
   whole:
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [walk, evening]
     runs-on: macos-latest
     timeout-minutes: 120
     env:
       GH_TOKEN: ${{ github.token }}
+      TS_LOG: ${{ github.workspace }}/../../_temp/ts/serial.log
     steps:
       - uses: actions/checkout@v4
       - uses: actions/cache/restore@v4
@@ -67,10 +68,12 @@ jobs:
           D="$RUNNER_TEMP/whole"
           ../scripts/test-agent.sh "$D" "$UDID" "$RUNNER_TEMP/ts" > "$D/agent.txt" 2>&1 & AGENT=$!
           xcrun simctl bootstatus "$UDID" -b > /dev/null; xcrun simctl ui "$UDID" appearance dark
-          ONLY="${{ inputs.only }}"; [ -z "$ONLY" ] || ONLY="-only-testing:TeamsheepUITests/WholeAppTests/$ONLY"
+          sleep 60   # a new simulator is busy with itself at first
+          case "${{ matrix.part }}" in walk) ONLY=test1TheWholeApp;; evening) ONLY=test2ALongEvening;; esac
+          (while sleep 60; do ../scripts/publish-report.sh "$D" "whole-shots-${{ matrix.part }}" > /dev/null 2>&1; done) & PUB=$!
           TEST_RUNNER_WHOLE_DIR="$D" xcodebuild test-without-building -project Teamsheep.xcodeproj -scheme WholeApp -destination "id=$UDID" \
-            -derivedDataPath build-whole -parallel-testing-enabled NO $ONLY > test.log 2>&1 && echo passed > "$D/result" || echo failed > "$D/result"
-          kill $AGENT || true
+            -derivedDataPath build-whole -parallel-testing-enabled NO -only-testing:TeamsheepUITests/WholeAppTests/$ONLY > test.log 2>&1 && echo passed > "$D/result" || echo failed > "$D/result"
+          kill $AGENT $PUB || true
           rm -f "$D/key"
           grep -E "WHOLE|Test Case|error:|crash|Failed to|\*\* TEST" test.log | cut -c1-600 | head -200
       - name: What the app left behind
@@ -79,8 +82,5 @@ jobs:
           echo "--- crash reports"; python3 scripts/crash-reports.py 2>/dev/null | head -120 || true
           echo "--- the Mac's side"; cat "$RUNNER_TEMP/whole/agent.txt" | tail -80
           for f in "$RUNNER_TEMP"/whole/leaks-*.txt; do echo "--- $f"; grep -vE "^ *$" "$f" | head -60 | cut -c1-200; done
-          cd "$RUNNER_TEMP/whole" && rm -f key ask-* answer-* && ls | head -100
-          for p in *.png; do [ -e "$p" ] && sips -Z 1100 "$p" > /dev/null; done
-          git init -q && git checkout -q -b whole-shots && git add . && git -c user.name=ci -c user.email=ci@example.invalid commit -qm "whole app ${GITHUB_SHA}" \
-            && git push -q -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" whole-shots
-          [ "$(cat result)" = passed ]
+          sleep 2; scripts/publish-report.sh "$RUNNER_TEMP/whole" "whole-shots-${{ matrix.part }}"
+          [ "$(cat "$RUNNER_TEMP/whole/result")" = passed ]

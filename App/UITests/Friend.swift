@@ -15,6 +15,10 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
     private(set) var ownId = 0
     private(set) var online = false
     private(set) var ended: String?
+    /// How often the connection went without our doing.
+    private(set) var losses = [String]()
+    /// How people came into view, as the server says it: the reasonid of each (see `WholeAppTests`).
+    private(set) var entered = [String]()
     private(set) var got = [Command]()
     private var identity: Identity?
 
@@ -42,12 +46,19 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
     func onConnected(clientId: Int) { DispatchQueue.main.async { self.ownId = clientId; self.online = true } }
     func onDisconnected(reason: String?) {
         files?.onDisconnected()
-        DispatchQueue.main.async { self.online = false; self.ended = reason ?? "left"; self.model.clear() }
+        let how = client?.steps ?? ""
+        DispatchQueue.main.async {
+            self.online = false; self.ended = reason ?? "left"; self.model.clear()
+            if let r = reason { self.losses.append("\(r) [\(how)]") }
+        }
     }
     func onCommand(_ cmd: Command) {
         files?.onCommand(cmd)
         DispatchQueue.main.async {
             self.got.append(cmd)
+            if cmd.name == "notifycliententerview" {
+                for g in cmd.groups { self.entered.append("\(g["client_nickname"] ?? "?") reason \(g["reasonid"] ?? "-") from \(g["cfid"] ?? "-") to \(g["ctid"] ?? "-")\(g["clid"] == "\(self.model.ownClientId)" ? " (self)" : "")") }
+            }
             if self.got.count > 20_000 { self.got.removeFirst(10_000) }
             _ = self.model.apply(cmd)
             self.streams.onCommand(cmd, ownId: self.ownId, ownChannel: self.model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })

@@ -1,4 +1,5 @@
 import XCTest
+import TSProto
 @testable import Teamsheep
 
 final class SessionTests: XCTestCase {
@@ -139,5 +140,68 @@ final class FirstTryTests: XCTestCase {
         _ = waitUntil(2) { false }
         XCTAssertEqual(s.phase, .idle)
         XCTAssertNil(s.error)
+    }
+}
+
+/// Found by using the finished app against a real server (see App/UITests).
+final class AfterTheWalkTests: XCTestCase {
+    private func onAServer() -> Session {
+        let s = Session()
+        s.debugLoad([
+            "initserver virtualserver_name=Demo aclid=5",
+            "channellist cid=1 cpid=0 channel_order=0 channel_name=Lobby|cid=2 cpid=0 channel_order=1 channel_name=Gaming",
+            "notifycliententerview ctid=1 clid=5 client_nickname=Me client_type=0 client_unique_identifier=me|clid=6 client_nickname=Alex client_type=0 client_unique_identifier=alex|clid=7 client_nickname=Sam client_type=0 client_unique_identifier=sam",
+        ])
+        return s
+    }
+    private func person(_ s: Session, _ id: Int) throws -> ServerModel.Client { try XCTUnwrap(s.liveClient(id)) }
+
+    func testAWhisperGoesToThePersonNotToTheirOldNumber() throws {
+        let s = onAServer()
+        s.toggleWhisperTarget(try person(s, 6))
+        XCTAssertEqual(s.whisperList, [6]); XCTAssertEqual(s.whisperNames, ["Alex"])
+        s.setWhispering(true)
+        // Alex leaves: nobody is left to whisper to, and the button goes
+        s.debugLoad(["notifyclientleftview cfid=1 ctid=0 reasonid=8 clid=6"])
+        XCTAssertEqual(s.whisperList, []); XCTAssertFalse(s.canWhisper); XCTAssertFalse(s.whispering)
+        // Someone else gets Alex's old number: not whispered to
+        s.debugLoad(["notifycliententerview cfid=0 ctid=1 reasonid=0 clid=6 client_nickname=Mallory client_type=0 client_unique_identifier=mallory"])
+        XCTAssertEqual(s.whisperList, [])
+        // Alex is back under a new one
+        s.debugLoad(["notifycliententerview cfid=0 ctid=1 reasonid=0 clid=9 client_nickname=Alex client_type=0 client_unique_identifier=alex"])
+        XCTAssertEqual(s.whisperList, [9]); XCTAssertEqual(s.whisperNames, ["Alex"])
+        s.toggleWhisperTarget(try person(s, 9))
+        XCTAssertFalse(s.canWhisper)
+    }
+
+    func testADeletedChannelIsNotWhisperedTo() throws {
+        let s = onAServer()
+        s.toggleWhisperChannel(try XCTUnwrap(s.channel(2)))
+        XCTAssertTrue(s.canWhisper)
+        s.debugLoad(["notifychanneldeleted cid=2 invokerid=7 invokername=Sam"])
+        XCTAssertEqual(s.whisperChannels, []); XCTAssertFalse(s.canWhisper)
+    }
+
+    func testAMessageThatCantBeSentIsKept() {
+        let s = onAServer()      // made up: there is no connection behind it
+        XCTAssertFalse(s.send("hello"))
+        XCTAssertEqual(s.notice, "Not connected to the server.")
+        XCTAssertTrue(s.send("   "), "nothing to send is nothing to keep")
+        XCTAssertTrue(waitUntil(9) { s.notice == nil }, "a notice goes by itself")
+    }
+
+    func testOnlyNewsIsTold() {
+        XCTAssertTrue(Session.worthTelling(2568, "pq-4"), "no permission")
+        XCTAssertFalse(Session.worthTelling(0, "pq-4"))
+        XCTAssertFalse(Session.worthTelling(1281, "ft-3"), "an empty folder is no error")
+        XCTAssertFalse(Session.worthTelling(2568, "ft-3"), "the file browser says it itself")
+        XCTAssertFalse(Session.worthTelling(2568, "quiet-1"))
+    }
+
+    func testGoodNewsStaysUntilItWasRead() {
+        let s = onAServer()
+        s.debugLoad(["error id=0 msg=ok return_code=token-use"])
+        XCTAssertTrue(Session.goodNews.contains(s.notice ?? ""))
+        XCTAssertTrue(waitUntil(9) { s.notice == nil })
     }
 }

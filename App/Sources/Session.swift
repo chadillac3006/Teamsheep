@@ -89,7 +89,17 @@ final class Session: ObservableObject {
     /// Where our voice goes. The audio thread reads it, so it holds copies: the model is the main thread's.
     private struct Outlet { var client: TsClient?; var codec = 4; var whisper = false; var clients = [Int](); var channels = [Int](); var lastWasWhisper = false }
     @Guarded private var outlet = Outlet()
-    @Published var notice: String?   // the server refused something we asked (no permission, wrong channel password...)
+    /// Something to know for a moment: the server refused what we asked (no permission...), or a privilege key worked.
+    @Published var notice: String? { didSet { if notice != nil { noticeGoes() } } }
+    private var noticeCount = 0
+    /// Those that aren't about something going wrong.
+    static let goodNews: Set<String> = ["Privilege key used: your new rights are on.", "Key sent: the server decides whether it works"]
+
+    private func noticeGoes() {
+        noticeCount += 1
+        let mine = noticeCount
+        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.noticeCount == mine { self?.notice = nil } }
+    }
 
     struct PrivateTab: Identifiable, Equatable { let uid: String; let name: String; var id: String { uid } }
 
@@ -233,7 +243,7 @@ final class Session: ObservableObject {
         model.clear()
         chatLog.clear()
         conversation = nil; privateTabs = []; unread = [:]; pokes = []; notice = nil
-        whisperList = []; whisperChannels = []; whispering = false; whisperedBy = []; whisperFrom = [:]; syncWhisper(); retryPassword = 0; lastJoin = 0
+        whisperWho = []; whisperList = []; whisperChannels = []; whispering = false; whisperedBy = []; whisperFrom = [:]; syncWhisper(); retryPassword = 0; lastJoin = 0
         tree = []
         chat = []
         serverName = ""
@@ -266,10 +276,7 @@ final class Session: ObservableObject {
 
     @Published var sendingPicture = false
 
-    private func showNotice(_ text: String) {
-        notice = text
-        DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.notice == text { self?.notice = nil } }
-    }
+    private func showNotice(_ text: String) { notice = text }
 
     /// Pictures into the channel's chat: each is uploaded to the channel's files, then a message points at it.
     func sendPictures(_ images: [Data], text: String = "") {
@@ -346,20 +353,23 @@ final class Session: ObservableObject {
         return true
     }
 
-    func send(_ text: String) {
+    /// False: it wasn't sent (no connection just now, or they left), so what was typed should stay.
+    @discardableResult func send(_ text: String) -> Bool {
         let msg = String(text.trimmingCharacters(in: .whitespacesAndNewlines).prefix(1024))
-        guard !msg.isEmpty, let c = client else { return }
+        guard !msg.isEmpty else { return true }
+        guard phase == .connected, let c = client else { notice = "Not connected to the server."; return false }
         if let uid = conversation {
             guard let who = model.clients.values.first(where: { $0.uid == uid }) else {
-                voiceNote = "They left the server"
-                return
+                notice = "They left the server"
+                return false
             }
             chatLog.sendingPrivate(who.id, uid)
             c.sendCommand(Commands.build("sendtextmessage", ("targetmode", 1), ("target", who.id), ("msg", msg)))
         } else {
-            guard ownChannelId != 0 else { return }
+            guard ownChannelId != 0 else { return false }
             c.sendCommand(Commands.build("sendtextmessage", ("targetmode", 2), ("target", ownChannelId), ("msg", msg)))
         }
+        return true
     }
 
     /// Opens a private chat with a person on the server.
@@ -479,9 +489,19 @@ final class Session: ObservableObject {
     // MARK: Whisper
 
     func toggleWhisperTarget(_ c: ServerModel.Client) {
-        if let i = whisperList.firstIndex(of: c.id) { whisperList.remove(at: i) } else { whisperList.append(c.id) }
-        syncWhisper()
+        if let i = whisperWho.firstIndex(of: c.uid) { whisperWho.remove(at: i) } else { whisperWho.append(c.uid) }
+        matchWhisperList()
         sound(whisperList.contains(c.id) ? .whisperOn : .whisperOff)
+    }
+
+    /// Whom it goes to, by who they are: the server numbers people anew when they, or we, come back, and an old number can be
+    /// someone else's by then. Those who aren't here are left out until they are.
+    private var whisperWho = [String]()
+
+    private func matchWhisperList() {
+        let here = whisperWho.flatMap { uid in model.clients.values.filter { $0.uid == uid && $0.id != ownId }.map { $0.id } }
+        if here != whisperList { whisperList = here }
+        if whispering, !canWhisper { setWhispering(false) } else { syncWhisper() }
     }
 
     func toggleWhisperChannel(_ ch: ServerModel.Channel) {
@@ -492,7 +512,7 @@ final class Session: ObservableObject {
 
     var canWhisper: Bool { !whisperList.isEmpty || !whisperChannels.isEmpty }
 
-    func clearWhisperList() { whisperList = []; whisperChannels = []; setWhispering(false); syncWhisper() }
+    func clearWhisperList() { whisperWho = []; whisperList = []; whisperChannels = []; setWhispering(false); syncWhisper() }
 
     func setWhispering(_ on: Bool) {
         whispering = on && canWhisper
@@ -783,6 +803,12 @@ final class Session: ObservableObject {
         }
     }
 
+    /// Whether an answer of the server's is news to the person: not that all is well or that there is nothing to list, and
+    /// not what is said where it was asked for (the file browser, a stream that was left).
+    static func worthTelling(_ id: Int, _ code: String) -> Bool {
+        id != 0 && id != 1281 && !["quiet", "ft-", "stream-leave"].contains { code.hasPrefix($0) }
+    }
+
     private func process(_ cmd: Command) {
         if let info = ConnectionInfo.parse(cmd) {
             if !info.isEmpty { connectionInfo[info.clientId] = info }
@@ -797,12 +823,10 @@ final class Session: ObservableObject {
             notice = "Privilege key used: your new rights are on."
             return
         }
-        if cmd.name == "error", let id = Int(cmd["id"] ?? ""), id != 0, !(cmd["return_code"] ?? "").hasPrefix("quiet") {
+        if cmd.name == "error", let id = Int(cmd["id"] ?? ""), Self.worthTelling(id, cmd["return_code"] ?? "") {
             if id == 2568 { sound(.permissionRefused) }   // "insufficient client permissions"
             let said = cmd["msg"] ?? ""
             notice = said.isEmpty ? "The server refused that: error \(id)" : "The server refused that: \(said)"
-            let shown = notice
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { [weak self] in if self?.notice == shown { self?.notice = nil } }
         }
         let before = watched()
         if cmd.name == "notifychannelcreated", cmd["invokerid"].flatMap({ Int($0) }) == ownId, let id = cmd["cid"].flatMap({ Int($0) }) {
@@ -815,6 +839,7 @@ final class Session: ObservableObject {
             if e == .kickedServer || e == .banned { wasKicked = true; sound(e) } else { eventSound(e) }
         }
         let changed = model.apply(cmd)
+        if cmd.name == "notifychanneldeleted" { whisperChannels.removeAll { model.channels[$0] == nil } }
         joinFavouriteChannel()
         announce(before, watched())
         streams.onCommand(cmd, ownId: ownId, ownChannel: model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
@@ -924,6 +949,7 @@ final class Session: ObservableObject {
             self.talkTimer?.invalidate(); self.talkTimer = nil
             self.lastHeard.removeAll()
             self.model.clear()   // people come back with new ids; the chat stays
+            self.matchWhisperList()
             self.phase = .connecting
             self.reconnecting = attempt
             self.waitingForOld = old
@@ -996,6 +1022,7 @@ final class Session: ObservableObject {
         let codec = model.ownChannel?.codec ?? 4     // of the channel we are in: 4 voice, 5 music
         if codec != outlet.codec { _outlet.change { $0.codec = codec } }
         tree = model.tree()
+        if !whisperWho.isEmpty || !whisperChannels.isEmpty { matchWhisperList() }
         serverName = model.serverName
         ownChannelId = model.ownClient?.channel ?? 0
         refreshChat()

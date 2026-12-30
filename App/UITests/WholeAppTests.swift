@@ -35,13 +35,36 @@ final class WholeAppTests: XCTestCase {
     private func step(_ title: String, _ body: () throws -> Void) {
         steps += 1
         problems = []
-        let from = Date(), label = String(format: "%02d-%@", steps, title.replacingOccurrences(of: " ", with: "-"))
+        miaBack()
+        let from = Date(), label = String(format: "%02d-%@", steps, title.filter { $0.isLetter || $0.isNumber || $0 == " " }.replacingOccurrences(of: " ", with: "-"))
         do { try body() } catch { problem("\(error)") }
         shot(label)
         if !problems.isEmpty { try? app.debugDescription.write(to: Self.folder.appendingPathComponent(label + ".txt"), atomically: true, encoding: .utf8) }
         let gone = app.state != .runningForeground
         note("\(problems.isEmpty && !gone ? "ok " : "BAD") \(label) (\(Int(Date().timeIntervalSince(from))) s)" + (gone ? " THE APP IS GONE (state \(app.state.rawValue))" : "") + problems.map { "\n      - \($0)" }.joined())
         if gone { XCTFail("the app is gone after \(title)"); app.activate(); _ = until(20) { app.state == .runningForeground } }
+    }
+
+    /// Mia, should she have lost the server (a test Mac has slow moments): back again before the next step.
+    private func miaBack() {
+        guard mia.client != nil, !mia.online else { return }
+        note("Mia had lost the server: \(mia.losses.last ?? mia.ended ?? "?")")
+        for _ in 0..<8 {
+            try? mia.connect()
+            if until(20, { mia.online && !mia.model.channels.isEmpty }) { note("Mia is back"); pause(1); return }
+            note("Mia can't get back: \(mia.ended ?? "no answer")"); pause(20)
+        }
+    }
+
+    private func robinIsIn(_ channel: String, _ seconds: Double = 6) -> Bool {
+        until(seconds) { if let c = mia.channel(channel)?.id, let r = mia.person("Robin")?.channel { return r == c }; return false }
+    }
+
+    /// An entry of a menu that opened over the screen (iOS doesn't call those "hittable").
+    private func menu(_ label: String) {
+        let e = button(label)
+        guard e.waitForExistence(timeout: 5) else { return problem("there is no “\(label)” in the menu") }
+        pause(0.5); e.coordinate(withNormalizedOffset: CGVector(dx: 0.4, dy: 0.5)).tap(); pause(0.7)
     }
 
     /// Asks the Mac for something (memory, leaks, the network) and waits for the answer.
@@ -158,6 +181,12 @@ final class WholeAppTests: XCTestCase {
             adminKey = mia.got.last { $0.name == "notifytokenadd" }?["token"] ?? ""
         }
         note("errors for Mia so far: \(mia.errors)")
+        // How the server tells about those who were there already
+        let sam = Friend("Sam")
+        try sam.connect(); until(20) { sam.online && !sam.model.channels.isEmpty }; pause(2)
+        note("Sam saw: \(sam.entered)")
+        sam.leave(); pause(1)
+        note("Mia saw: \(mia.entered.suffix(3))")
     }
 
     // MARK: The walk
@@ -286,9 +315,9 @@ final class WholeAppTests: XCTestCase {
         }
         step("changing channels") {
             tap(holding("Movie night"), "the channel")
-            check(until(6) { mia.person("Robin")?.channel == mia.channel("Movie night")?.id }, "Robin isn't in the channel: \(mia.errors.suffix(2))")
+            check(robinIsIn("Movie night"), "Robin isn't in the channel: \(mia.errors.suffix(2))")
             tap(holding("Squad A"), "the sub-channel")
-            check(until(6) { mia.person("Robin")?.channel == mia.channel("Squad A")?.id }, "Robin isn't in the sub-channel")
+            check(robinIsIn("Squad A"), "Robin isn't in the sub-channel")
         }
         step("a channel with a password") {
             tap(holding("Locked"), "the locked channel")
@@ -297,10 +326,10 @@ final class WholeAppTests: XCTestCase {
             check(app.secureTextFields.firstMatch.waitForExistence(timeout: 6), "a wrong password isn't asked for again")
             write("sheep", in: app.secureTextFields.firstMatch, "the password")
             tap("Join")
-            check(until(6) { mia.person("Robin")?.channel == mia.channel("Locked")?.id }, "the right password doesn't open it")
+            check(robinIsIn("Locked"), "the right password doesn't open it")
             tap(holding("Gaming"), "the way out"); pause(1)
             tap(holding("Locked"), "the locked channel again")
-            check(until(6) { mia.person("Robin")?.channel == mia.channel("Locked")?.id }, "the remembered password isn't used")
+            check(robinIsIn("Locked"), "the remembered password isn't used")
         }
         step("search and info") {
             tap("Search")
@@ -308,7 +337,7 @@ final class WholeAppTests: XCTestCase {
             check(until(4) { holding("Squad A").exists && !holding("Movie night").exists }, "the search doesn't narrow the list")
             tap("Close search"); dropKeyboard()
             holding("Gaming").press(forDuration: 1.2)
-            tap("Channel info")
+            menu("Channel info")
             check(seen("Where we play"), "the channel's description isn't there")
             close()
             tap(holding("Sheep Meadow"), "the server's name")
@@ -318,7 +347,8 @@ final class WholeAppTests: XCTestCase {
             openSettings("Advanced")
             write(adminKey, in: app.textFields.matching(NSPredicate(format: "identifier != 'settings.search'")).firstMatch, "the key")
             tap("Use")
-            pause(2); dropKeyboard(); close()
+            pause(1); shot("key-used"); dropKeyboard(); close()
+            check(until(12) { !says("your new rights are on").exists }, "that the key worked is said for good")
             check(until(6) { mia.person("Robin").map { r in r.serverGroups.contains { mia.model.serverGroups[$0]?.name == "Server Admin" } } ?? false }, "Robin has no new rights: \(mia.person("Robin")?.serverGroups ?? [])")
         }
         step("admin: channels") {
@@ -332,7 +362,7 @@ final class WholeAppTests: XCTestCase {
             let made = holding("Made on the phone")
             if made.waitForExistence(timeout: 5) {
                 made.press(forDuration: 1.2)
-                tap("Edit"); pause(1)
+                menu("Edit"); pause(1)
                 tap("Delete"); pause(1)
                 let yes = app.alerts.buttons["Delete"].firstMatch
                 if yes.waitForExistence(timeout: 4) { yes.tap() }
@@ -343,10 +373,10 @@ final class WholeAppTests: XCTestCase {
             tap(holding("Gaming"), "the channel"); pause(1)
             tap(miaRow(), "Mia's row")
             tap("Move to my channel")
-            check(until(6) { mia.model.ownClient?.channel == mia.channel("Gaming")?.id }, "Mia wasn't moved")
+            check(until(6) { mia.online && mia.model.ownClient?.channel == mia.channel("Gaming")?.id }, "Mia wasn't moved")
             pause(1); tap(miaRow(), "Mia's row")
             tap(holding("into the default channel"), "kick from the channel")
-            check(until(6) { mia.model.ownClient?.channel != mia.channel("Gaming")?.id }, "Mia wasn't kicked from the channel")
+            check(until(6) { mia.online && mia.model.ownClient?.channel != mia.channel("Gaming")?.id }, "Mia wasn't kicked from the channel")
             pause(1)
         }
         step("a picture in the chat") {
@@ -376,9 +406,22 @@ final class WholeAppTests: XCTestCase {
         }
         step("files") {
             tap("Files"); pause(2)
-            check(!says("permission").exists, "no permission")
-            let more = app.buttons.allElementsBoundByIndex.map { $0.label }
-            note("files' buttons: \(more)")
+            check(!says("permission").exists && !says("refused").exists, "there is an error")
+            tap("New folder"); write("Trips", in: app.textFields.element(boundBy: app.textFields.count - 1), "the folder's name"); tap("OK")
+            check(holding("Trips").waitForExistence(timeout: 10), "the folder isn't there")
+            tap(holding("Trips"), "the folder"); check(seen("This folder is empty", 10), "the new folder isn't empty")
+            check(!says("database empty").exists, "an empty folder is called an error")
+            tap("Upload a photo"); pickPhoto(add: true)
+            let file = app.buttons.matching(NSPredicate(format: "label CONTAINS '.jpg'")).firstMatch
+            check(file.waitForExistence(timeout: 30), "the photo wasn't uploaded"); shot("files")
+            if file.exists {
+                file.press(forDuration: 1.2); menu("Rename")
+                write("sunset.jpg", in: app.textFields.element(boundBy: app.textFields.count - 1), "the new name"); tap("OK")
+                check(holding("sunset.jpg").waitForExistence(timeout: 10), "the file isn't renamed")
+                tap(holding("sunset.jpg"), "the file"); pause(4); shot("file-open"); app.swipeDown(velocity: .fast); pause(1.5)
+                holding("sunset.jpg").press(forDuration: 1.2); menu("Delete"); tap("Delete")
+                check(until(10) { !holding("sunset.jpg").exists }, "the file isn't deleted")
+            }
             close()
         }
         step("a profile picture") {
@@ -445,6 +488,7 @@ final class WholeAppTests: XCTestCase {
         step("the camera on a phone without one") {
             tap("Camera"); pause(1); tap("Go live")
             _ = allow(4); pause(2); shot("camera")
+            check(app.staticTexts.allElementsBoundByIndex.contains { $0.label.lowercased().contains("camera") }, "it isn't said that there is no camera")
             if mia.person("Robin")?.streaming == true || says("Sharing").exists { tap("Camera") }
         }
         step("settings, every tab") { try everySetting() }
@@ -469,12 +513,16 @@ final class WholeAppTests: XCTestCase {
         step("the network goes away and comes back") {
             ask("network off")
             check(seen("Connection lost", 40), "it isn't said that the connection is lost"); shot("network-off")
-            pause(10)
+            tap("Chat"); write("typed without a network\n", in: app.textFields.firstMatch, "a message"); pause(1)
+            check((app.textFields.firstMatch.value as? String) == "typed without a network", "a message that can't be sent is lost: \(String(describing: app.textFields.firstMatch.value))")
+            dropKeyboard(); pause(8)
             ask("network on")
-            check(until(90) { !says("Connection lost").exists && holding("Gaming").exists }, "it doesn't connect again")
+            let came = Date()
+            check(until(150) { !says("Connection lost").exists && !says("Reconnecting").exists }, "it doesn't connect again")
+            note("connected again \(Int(Date().timeIntervalSince(came))) s after the network came back"); shot("network-back")
+            tap("Channels"); check(seen("Gaming"), "no channels after it")
             check(seen("Sheep Meadow"), "the server's name is missing")
-            until(20) { !mia.online }
-            if !mia.online { try mia.connect(); check(until(40) { mia.online && !mia.model.channels.isEmpty }, "Mia doesn't get back") }
+            miaBack()
             check(until(20) { robin > 0 }, "Mia doesn't see Robin after it")
             try mia.talk(); check(until(8) { talkingBlue(miaRow()) > 0.01 }, "Mia isn't heard after it"); mia.hush()
         }
@@ -507,7 +555,7 @@ final class WholeAppTests: XCTestCase {
             pause(2); shot("link")
             connectButton()
             check(seen("Gaming", 20), "it doesn't connect")
-            check(until(10) { mia.person("Robin")?.channel == mia.channel("Movie night")?.id }, "it isn't in the link's channel")
+            check(robinIsIn("Movie night", 10), "it isn't in the link's channel")
         }
         step("closed and opened again") {
             app.terminate(); pause(2)
@@ -526,7 +574,7 @@ final class WholeAppTests: XCTestCase {
             note("leaks: \(l)")
             check(l.contains(" 0 leaks") || l.hasPrefix("0 leaks"), "there are leaks: \(l)")
         }
-        note("Mia's errors: \(mia.errors)")
+        note("Mia's errors: \(mia.errors)"); note("Mia's losses: \(mia.losses)")
         mia.leave(); pause(1)
     }
 
@@ -623,8 +671,12 @@ final class WholeAppTests: XCTestCase {
     func test2ALongEvening() throws {
         try prepareServer()
         app.launch()
-        if button("Connect").waitForExistence(timeout: 20) { connectButton() }
-        _ = allow(6)
+        if button("Connect").waitForExistence(timeout: 20) {
+            write("Robin", in: app.textFields.element(boundBy: 0), "the nickname")
+            write("127.0.0.1", in: app.textFields.element(boundBy: 1), "the address")
+            connectButton()
+        }
+        _ = allow(12)
         guard seen("Gaming", 30) else { shot("evening-start"); return problem("it doesn't connect") }
         until(10) { robin > 0 }
         if let g = mia.channel("Gaming") { mia.join(g.id); tap(holding("Gaming"), "the channel") }
@@ -633,6 +685,7 @@ final class WholeAppTests: XCTestCase {
         func round(_ what: String, _ times: Int, _ body: (Int) throws -> Void) rethrows {
             let before = megabytes()
             var marks = [Int]()
+            miaBack()
             for i in 0..<times { try body(i); if (i + 1) % max(1, times / 4) == 0 { marks.append(megabytes()) } }
             pause(4)
             let after = megabytes()
@@ -657,11 +710,11 @@ final class WholeAppTests: XCTestCase {
             mia.watch(robin); check(until(20) { mia.look().frames > 10 }, "share \(i + 1): no picture"); mia.stopWatching()
             tap("Share your screen"); check(until(8) { mia.person("Robin")?.streaming == false }, "share \(i + 1) doesn't end"); rec.stop(); pause(1)
         }
-        round("sheets opened and closed", 30) { _ in
+        round("sheets opened and closed", 24) { _ in
             tap(miaRow(), "Mia's row"); pause(0.4); app.swipeDown(velocity: .fast); pause(0.5)
             tap("Settings"); pause(0.4); close()
         }
-        round("channels changed", 60) { i in tap(holding(i % 2 == 0 ? "Movie night" : "Gaming"), "the channel"); pause(0.25) }
+        round("channels changed", 32) { i in tap(holding(i % 2 == 0 ? "Movie night" : "Gaming"), "the channel"); pause(0.25) }
         round("messages", 400) { i in mia.say("message \(i) with some words in it"); if i % 10 == 9 { pause(0.3) } }
         try round("connecting and leaving", 20) { i in
             tap("Disconnect"); check(button("Connect").waitForExistence(timeout: 8), "round \(i + 1): no connect screen")

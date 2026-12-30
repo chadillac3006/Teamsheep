@@ -37,6 +37,8 @@ final class ChatTests: XCTestCase {
         try feed("notifyclientmoved ctid=3 reasonid=1 clid=3 invokername=Admin")
         try feed("notifyclientleftview cfid=1 ctid=0 reasonid=8 reasonmsg=bye clid=2")
         try feed("notifycliententerview ctid=1 reasonid=0 clid=4 client_nickname=Bot client_type=1")
+        // There before us (reason 2): not "connected"
+        try feed("notifycliententerview ctid=1 reasonid=2 cfid=0 clid=8 client_nickname=Early client_type=0")
         try feed("notifyclientmoved ctid=3 reasonid=1 clid=1 invokername=Admin")
         XCTAssertEqual(lines(chat, 1), [
             "<Alex> joined coming from <Games>",

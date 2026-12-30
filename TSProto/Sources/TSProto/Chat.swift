@@ -200,10 +200,13 @@ public final class Chat {
 
         case "notifycliententerview":
             var target = 0
+            var reason = 0
             for g in cmd.groups {
                 target = Int(g["ctid"] ?? "") ?? target
+                reason = Int(g["reasonid"] ?? "") ?? reason
                 guard let id = Int(g["clid"] ?? "") else { continue }
-                if id == me || g["client_type"] == "1" || here <= 0 || target != here { continue }
+                // Reason 2: they were there before; it is we who see them only now (after connecting, or coming in)
+                if id == me || g["client_type"] == "1" || here <= 0 || target != here || reason == 2 { continue }
                 let cfid = Int(g["cfid"] ?? "") ?? 0
                 let who = g["client_nickname"] ?? "Client \(id)"
                 if let k = event(here, Chat.enterEvent(who, cfid > 0 ? label(cfid) : nil)) { changed.insert(k) }

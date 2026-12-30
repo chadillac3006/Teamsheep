@@ -268,7 +268,7 @@ struct FileBrowserView: View {
         Button(action: action) {
             Image(systemName: icon).foregroundColor(Ts.title).frame(width: 38, height: 34).background(RoundedRectangle(cornerRadius: 8).fill(Ts.input))
         }
-        .accessibilityLabel(label)
+        .accessibilityLabel(tr(label))
     }
 
     private func rowLabel(icon: String, name: String, detail: String) -> some View {
