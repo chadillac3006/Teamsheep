@@ -1,0 +1,61 @@
+Attributes: Application, 0x32458f430, pid: 37931, label: 'Teamsheep'
+Element subtree:
+ →Application, 0x32458f430, pid: 37931, label: 'Teamsheep'
+    Window (Main), 0x3245a7b50, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x324576f70, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x3245a7f50, {{0.0, 0.0}, {393.0, 852.0}}
+          Other, 0x15adaa7f0, {{0.0, 0.0}, {393.0, 852.0}}
+            Other, 0x3245a8790, {{0.0, 0.0}, {393.0, 852.0}}
+              Image, 0x3245b61c0, {{16.0, 69.0}, {24.0, 24.0}}, label: 'HeaderIcon'
+              StaticText, 0x3245af200, {{48.0, 71.3}, {89.0, 19.3}}, label: 'Teamsheep'
+              Button, 0x3245a8370, {{205.0, 61.0}, {40.0, 40.0}}, identifier: 'rectangle.portrait.and.arrow.right', label: 'Disconnect'
+              Button, 0x32457fd10, {{253.0, 61.0}, {40.0, 40.0}}, identifier: 'folder.fill', label: 'Files'
+              Button, 0x324734570, {{301.0, 61.0}, {40.0, 40.0}}, label: 'Servers'
+                Button, 0x32472a210, {{301.0, 61.0}, {40.0, 40.0}}
+                  Other, 0x32472d5e0, {{301.0, 61.0}, {40.0, 40.0}}
+                    Image, 0x32472f690, {{301.0, 61.0}, {40.0, 40.0}}, identifier: 'star.fill', label: 'Favorite'
+              Button, 0x3247166f0, {{349.0, 61.0}, {40.0, 40.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              Button, 0x32472de20, {{43.7, 131.0}, {48.0, 48.0}}, identifier: 'mic.fill', label: 'Microphone'
+              Button, 0x32472f270, {{108.0, 131.0}, {48.0, 48.0}}, identifier: 'speaker.wave.2.fill', label: 'Sound'
+              Button, 0x32472add0, {{172.7, 131.0}, {48.0, 48.0}}, identifier: 'rectangle.on.rectangle', label: 'Share your screen'
+              Button, 0x32472da00, {{237.0, 131.0}, {48.0, 48.0}}, identifier: 'video.fill', label: 'Camera'
+              Image, 0x324727320, {{301.7, 131.0}, {48.0, 48.0}}, identifier: 'person.wave.2.fill', label: 'Hold to talk'
+              Other, 0x3243e1430, {{377.0, 190.0}, {1.0, 1.0}}
+                Button, 0x32472bf40, {{382.0, 195.0}, {1.0, 1.0}}, label: 'ModuleIcon'
+              Button, 0x32472c060, {{75.2, 215.0}, {63.0, 17.0}}, label: 'Channels'
+              Button, 0x32472c180, {{198.7, 207.0}, {175.3, 33.0}}, label: 'Chat'
+              ScrollView, 0x32472ea50, {{31.0, 270.0}, {331.0, 27.7}}
+                Other, 0x32472eb70, {{31.0, 270.0}, {134.3, 27.7}}
+                  Button, 0x32472ec90, {{41.0, 276.0}, {63.7, 15.7}}, label: '# Channel'
+                  Button, 0x32472edb0, {{132.7, 276.0}, {22.7, 15.7}}, label: 'Mia'
+              ScrollView, 0x32472eed0, {{15.0, 312.7}, {363.0, 428.3}}
+                Other, 0x3247316b0, {{15.0, 312.7}, {363.0, 305.0}}
+                  Other, 0x3247317d0, {{27.0, 324.7}, {289.3, 281.0}}
+                    StaticText, 0x3247318f0, {{27.0, 324.7}, {289.3, 15.0}}, label: '21:45 Mia was moved here from Gaming by Robin'
+                    StaticText, 0x324731a10, {{27.0, 345.7}, {220.7, 15.0}}, label: '21:45 Mia joined coming from Gaming'
+                    StaticText, 0x324731b30, {{27.0, 366.7}, {226.7, 15.0}}, label: '21:46 Mia1 joined coming from Gaming'
+                    StaticText, 0x324731c50, {{27.0, 387.7}, {79.3, 17.0}}, label: '21:47 Robin: '
+                    Button, 0x324731d70, {{27.0, 410.7}, {260.0, 195.0}}
+                Other, 0x324731e90, {{345.0, 312.7}, {30.0, 428.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x324731fb0, {{372.0, 731.0}, {3.0, 7.0}}
+                Other, 0x3247320d0, {{345.0, 312.7}, {30.0, 428.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x3247321f0, {{372.0, 731.0}, {3.0, 7.0}}
+              Button, 0x32462aa30, {{25.0, 752.0}, {40.0, 40.0}}, identifier: 'photo', label: 'Send a picture'
+              StaticText, 0x32461f010, {{83.0, 761.8}, {194.7, 20.3}}, label: 'Message to the channel…'
+              TextField, 0x324625350, {{83.0, 761.0}, {227.0, 22.0}}
+              Button, 0x32462f860, {{328.0, 752.0}, {40.0, 40.0}}, identifier: 'paperplane.fill', label: 'Send', Disabled
+    Window, 0x324635270, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x324633d80, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x32460bbe0, {{0.0, 0.0}, {393.0, 852.0}}
+        Other, 0x15c13be10, {{0.0, 852.0}, {393.0, 233.0}}
+    Window, 0x32462b8d0, {{0.0, 0.0}, {393.0, 852.0}}
+      Other, 0x32460ed60, {{0.0, 0.0}, {393.0, 852.0}}
+    Window, 0x32461ac30, {{0.0, 0.0}, {131.0, 284.0}}
+      Other, 0x324606fe0, {{0.0, 0.0}, {131.0, 284.0}}
+Path to element:
+ →Application, 0x32458f430, pid: 37931, label: 'Teamsheep'
+Query chain:
+ →Find: Target Application 'dev.teamsheep.app'
+  Output: {
+    Application, 0x324725aa0, pid: 37931, label: 'Teamsheep'
+  }

@@ -1,0 +1,5 @@
+22:00:09.234 Teamsheep 0.3.57 build 57, iOS 18.5, arm64
+22:00:09.248 Connection: connecting
+22:00:10.454 Connected, client id 8
+22:00:10.454 Connection: connected
+22:00:11.423 Lock screen card on

@@ -1,0 +1,5 @@
+21:58:34 network off: off
+21:58:56 network on: on
+21:59:36 url ts3server://127.0.0.1?port=9987&nickname=Robin&channel=Movie%20night: opened
+22:01:04 memory: 203 MB
+22:01:07 leaks walk:  ours: 0; ;

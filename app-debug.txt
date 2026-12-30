@@ -1,0 +1,7 @@
+22:00:50.248 Teamsheep 0.3.57 build 57, iOS 18.5, arm64
+22:00:50.263 Connection: connecting
+22:00:51.191 Connected, client id 9
+22:00:51.192 Connection: connected
+22:00:52.391 Lock screen card on
+22:00:54.906 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+22:00:55.138 Audio back (the engine changed): output ["Speaker"]

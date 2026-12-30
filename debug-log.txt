@@ -1,0 +1,49 @@
+7 ms
+21:37:09.055 Teamsheep 0.3.57 build 57, iOS 18.5, arm64
+21:37:09.102 Connection: connecting
+21:37:19.478 Disconnected (noAnswer): Couldn't connect: no answer from the server. Check the address and port.
+21:37:19.478 Connecting got as far as: found@3 init-again@1029 init-again@2129 init-again@3228 init-again@4229 init-again@5329 init-again@6428 init-again@7429 init-again@8430 init-again@9528
+21:37:19.585 Connection: idle
+21:37:29.303 Connection: connecting
+21:37:33.308 Connected, client id 3
+21:37:33.311 Connection: connected
+21:37:35.542 Lock screen card on
+21:37:42.170 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+21:37:42.638 Audio back (the engine changed): output ["Speaker"]
+21:38:39.381 Nothing heard from the server
+21:38:41.729 The server is heard again
+21:43:02.483 Used a privilege key
+21:46:22.815 Nothing heard from the server
+21:46:42.681 Disconnected (lost): Connection lost
+21:46:42.696 The server is heard again
+21:46:42.710 Connection: connecting
+21:46:56.949 Connected, client id 4
+21:46:56.960 Connection: connected
+21:48:10.083 Nothing heard from the server
+21:48:13.672 The server is heard again
+21:50:20.019 Stream: Requesting access…
+21:50:21.948 Stream: Connecting…
+21:50:22.011 Stream: the connection is connecting
+21:50:22.698 Stream: the connection is connected
+21:50:22.699 Stream: Connected, waiting for the picture…
+21:50:30.986 The screen couldn't be turned
+21:51:02.632 Stream: Requesting access…
+21:51:03.034 Stream: Connecting…
+21:51:03.419 Stream: the connection is connecting
+21:51:03.528 Stream: the connection is connected
+21:51:03.528 Stream: Connected, waiting for the picture…
+21:51:04.660 Stream: Stream ended.
+21:51:18.992 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+21:51:24.347 Share: Starting…
+21:51:24.574 Share: a viewer's connection is connecting
+21:51:24.608 Share: a viewer's connection is connected
+21:51:28.994 Share figures: [outbound-rtp video/H264 framesEncoded 58, keyFramesEncoded 1, packetsSent 87, encoderImplementation VideoToolbox, qualityLimitationReason none, frameWidth 720, frameHeight 1560, pliCount 0, firCount 0, nackCount 0] [media-source  frames 67] [line 5212 kbit/s, round trip 0 s]
+21:51:38.485 Share: Sharing stopped
+21:51:53.157 Share: Starting…
+21:51:53.441 Share: The share couldn't start.
+21:53:08.557 Lock screen card on
+21:53:37.486 Audio back (new settings): output ["Speaker"]
+21:53:46.969 Audio back (new settings): output ["Speaker"]
+21:53:47.121 Audio back (the engine changed): output ["Speaker"]
+21:54:34.003 AI noise removal on
+21:54:36.217 AI noise removal off
