@@ -18,6 +18,8 @@ while :; do
       # How many there are of the app's own things (and WebRTC's): what is over must be gone
       objects*) sudo heap "$(app)" > "$D/heap-${what#objects }.txt" 2>&1
         out=$(grep -E '^ *[0-9]+ +[0-9]+ +[0-9.]+ +(Teamsheep\.|TSProto\.|RTC[A-Z])' "$D/heap-${what#objects }.txt" | grep -v 'Guarded<\|_nativeFactory\|Thread (' | awk '{n=$1; $1=$2=$3=""; sub(/^ +/,""); printf "%s× %s; ", n, $0}' | cut -c1-6000);;
+      # The app's own last words about something
+      said*) out=$(grep -hE "${what#said }" "$(xcrun simctl get_app_container "$SIM" dev.teamsheep.app data)/Library/Caches/teamsheep-debug.log" 2>/dev/null | tail -4 | tr '\n' ';');;
       "network off") kill -STOP "$(cat "$TS/pid")"; out=off;;
       "network on") kill -CONT "$(cat "$TS/pid")"; out=on;;
       url*) xcrun simctl openurl "$SIM" "${what#url }"; out=opened;;

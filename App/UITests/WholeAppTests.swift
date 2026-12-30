@@ -816,20 +816,22 @@ final class WholeAppTests: XCTestCase {
             }
         }
         guard seen("Gaming", 30) else { shot("notice-start"); return problem("it doesn't connect") }
-        until(10) { robin > 0 }
-        let banner = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'still there'")).firstMatch
-        for i in 1...3 {
+        pause(90)       // a phone just started is busy with itself, and the server stands still beside it
+        for i in 1...4 {
+            miaBack(); until(30) { robin > 0 && !says("Connection lost").exists }
+            let banner = board.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] 'still there? \(i)'")).firstMatch
             XCUIDevice.shared.press(.home); pause(i == 1 ? 2 : 8)
             mia.tell(robin, "are you still there? \(i)")
-            let came = until(8) { banner.exists }; shot("notice-\(i)")
-            note("notice \(i): banner \(came), app's state \(app.state.rawValue)")
+            // The server may take its time: what counts is what follows once the app has the message
+            let came = until(40) { banner.exists }; shot("notice-\(i)")
+            note("notice \(i): banner \(came), app's state \(app.state.rawValue); the app says: \(ask("said otification|The app |heard", 5))")
             if !came {
                 board.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.002)).press(forDuration: 0.05, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.8)))
                 pause(2); shot("notice-\(i)-list"); note("notice \(i): in the list \(banner.exists)")
                 XCUIDevice.shared.press(.home); pause(1)
             }
             check(came, "no notification of a private message (\(i))")
-            if i == 3, came { banner.tap(); check(seen("still there? 3", 8), "a tap on the notification doesn't open the chat"); shot("notice-tapped") }
+            if i == 4, came { banner.tap(); check(seen("still there? 4", 8), "a tap on the notification doesn't open the chat"); shot("notice-tapped") }
             app.activate(); pause(2)
         }
         mia.leave(); pause(1)

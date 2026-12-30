@@ -26,9 +26,10 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         c.body = note.text
         c.threadIdentifier = note.chat ?? "pokes"
         if let chat = note.chat { c.userInfo = ["chat": chat] }
+        let state = UIApplication.shared.applicationState.rawValue
         // No sound of its own: the app plays the event's
         UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: UUID().uuidString, content: c, trigger: nil)) { error in
-            DebugLog.shared.add(error.map { "Notification refused by iOS: \(($0 as NSError).domain) \(($0 as NSError).code)" } ?? "Notification given to iOS")
+            DebugLog.shared.add(error.map { "Notification refused by iOS: \(($0 as NSError).domain) \(($0 as NSError).code)" } ?? "Notification given to iOS (state \(state))")
         }
     }
 
