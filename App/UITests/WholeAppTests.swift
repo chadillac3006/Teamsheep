@@ -475,7 +475,9 @@ final class WholeAppTests: XCTestCase {
                 file.press(forDuration: 1.2); menu("Rename")
                 write("sunset.jpg", in: app.textFields.element(boundBy: app.textFields.count - 1), "the new name"); tap("OK")
                 check(holding("sunset.jpg").waitForExistence(timeout: 10), "the file isn't renamed")
-                tap(holding("sunset.jpg"), "the file"); pause(4); shot("file-open"); app.swipeDown(velocity: .fast); pause(1.5)
+                tap(holding("sunset.jpg"), "the file"); pause(4); shot("file-open")
+                if button("Close").exists { app.buttons.matching(NSPredicate(format: "label ==[c] 'Close'")).allElementsBoundByIndex.last(where: { $0.isHittable })?.tap() } else { problem("the picture can't be closed") }
+                pause(1.5)
                 holding("sunset.jpg").press(forDuration: 1.2); menu("Delete"); tap("Delete")
                 check(until(10) { !holding("sunset.jpg").exists }, "the file isn't deleted")
             }

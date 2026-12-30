@@ -191,11 +191,7 @@ struct FileBrowserView: View {
         } }
         .sheet(item: Binding(get: { model.shareURL.map { ShareItem(url: $0) } }, set: { if $0 == nil { model.shareURL = nil; model.preview = nil } })) { item in
             if let img = model.preview {
-                ZStack(alignment: .topTrailing) {
-                    Color.black.ignoresSafeArea()
-                    Image(uiImage: img).resizable().scaledToFit().frame(maxWidth: .infinity, maxHeight: .infinity)
-                    ShareButton(url: item.url).padding(16)
-                }
+                ShownPicture(image: img, copy: item.url) { model.shareURL = nil; model.preview = nil }
             } else {
                 ActivityView(url: item.url)
             }

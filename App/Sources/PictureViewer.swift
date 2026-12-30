@@ -8,6 +8,24 @@ struct PictureViewer: View {
     @State private var copy: URL?
 
     var body: some View {
+        ShownPicture(image: image, copy: copy, close: close)
+        .onAppear {
+            ServerImages.shared.load(file) { found in
+                image = found
+                if found != nil { ServerImages.shared.copyToShare(file) { copy = $0 } }
+            }
+        }
+        .onDisappear { if let url = copy { try? FileManager.default.removeItem(at: url) } }
+    }
+}
+
+/// A picture with its two buttons; nil: it is still on its way.
+struct ShownPicture: View {
+    let image: UIImage?
+    let copy: URL?
+    let close: () -> Void
+
+    var body: some View {
         ZStack {
             Color.black.ignoresSafeArea()
             if let image = image { ZoomableImage(image: image).ignoresSafeArea() } else { ProgressView().tint(.white) }
@@ -25,13 +43,6 @@ struct PictureViewer: View {
             }
             .padding(16)
         }
-        .onAppear {
-            ServerImages.shared.load(file) { found in
-                image = found
-                if found != nil { ServerImages.shared.copyToShare(file) { copy = $0 } }
-            }
-        }
-        .onDisappear { if let url = copy { try? FileManager.default.removeItem(at: url) } }
     }
 }
 
