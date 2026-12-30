@@ -16,7 +16,7 @@ while :; do
         out="$(grep -m1 -E 'leaks for' "$f" | sed 's/^Process [0-9]*: //') ours: $ours; $(echo "$roots" | head -12 | tr -s ' ' | tr '\n' ';')";;
       # How many there are of the app's own things (and WebRTC's): what is over must be gone
       objects*) sudo heap "$(app)" > "$D/heap-${what#objects }.txt" 2>&1
-        out=$(grep -E 'Teamsheep\.|TSProto\.|RTC[A-Z]' "$D/heap-${what#objects }.txt" | awk '{n=$1; $1=$2=$3=""; sub(/^ +/,""); printf "%s× %s; ", n, $0}' | cut -c1-6000);;
+        out=$(grep -E '^ *[0-9]+ +[0-9]+ +[0-9.]+ +(Teamsheep\.|TSProto\.|RTC[A-Z])' "$D/heap-${what#objects }.txt" | grep -v 'Guarded<\|_nativeFactory\|Thread (' | awk '{n=$1; $1=$2=$3=""; sub(/^ +/,""); printf "%s× %s; ", n, $0}' | cut -c1-6000);;
       "network off") kill -STOP "$(cat "$TS/pid")"; out=off;;
       "network on") kill -CONT "$(cat "$TS/pid")"; out=on;;
       url*) xcrun simctl openurl "$SIM" "${what#url }"; out=opened;;

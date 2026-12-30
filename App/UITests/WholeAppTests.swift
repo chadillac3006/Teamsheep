@@ -850,7 +850,7 @@ final class WholeAppTests: XCTestCase {
             connectButton(); check(seen("Gaming", 25), "round \(i + 1): it doesn't connect")
         }
         round("two people talking for minutes", 4) { _ in
-            until(10) { robin > 0 }
+            until(10) { robin > 0 }; together()
             try mia.talk(); pause(45); check(talkingBlue(miaRow()) > 0.005 || !miaRow().exists, "Mia isn't heard any more"); mia.hush(); pause(1)
         }
         leaks("evening"); note("evening: memory at the end: " + ask("memory"))

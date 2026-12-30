@@ -91,6 +91,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         var audio: RTCAudioTrack?
         var seen = false            // a picture has come
         var waited = 0              // seconds connected without one
+        var useless = 0             // seconds in which packets came that make no picture
         var tries = 0               // how often it was started over because of that
         var notH264 = false         // the phone can't show H.264 just now: another codec first
         lazy var first = FirstPicture { [weak self] in self?.onSeen?() }
@@ -217,7 +218,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         guard let w = watch, let pc = w.pc, !w.seen, !w.paused, !pausedByCall, pc.connectionState == .connected else { return }
         w.waited += 1
         if w.waited == 4 || w.waited == 9 { figures(pc, "Stream") }
-        guard w.waited == 5 || w.waited == 10, w.tries < 3 else { return }
+        guard w.tries < 3 else { return }
         pc.statistics { [weak self, weak w] report in
             func sum(_ key: String) -> Int {
                 report.statistics.values.filter { $0.type == "inbound-rtp" && ($0.values["kind"] as? String) == "video" }
@@ -226,8 +227,9 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
             let packets = sum("packetsReceived"), frames = sum("framesReceived")
             DispatchQueue.main.async {
                 guard let self = self, let w = w, self.watch === w, !w.seen else { return }
-                // Plenty came and not one whole picture: no use in waiting any longer
-                if w.waited >= 10 || (packets > 30 && frames == 0) { self.startOver(w, somethingCame: packets > 10) }
+                if packets > 30, frames == 0 { w.useless += 1 } else { w.useless = 0 }
+                // Plenty has been coming for seconds and not one whole picture: no use in waiting any longer
+                if w.waited >= 10 || w.useless >= 4 { self.startOver(w, somethingCame: packets > 10) }
             }
         }
     }
