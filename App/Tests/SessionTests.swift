@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 import TSProto
 @testable import Teamsheep
@@ -180,6 +181,27 @@ final class AfterTheWalkTests: XCTestCase {
         XCTAssertTrue(s.canWhisper)
         s.debugLoad(["notifychanneldeleted cid=2 invokerid=7 invokername=Sam"])
         XCTAssertEqual(s.whisperChannels, []); XCTAssertFalse(s.canWhisper)
+    }
+
+    /// Each conversation has a list of its own: a short one opened after a long one isn't scrolled out of sight (as on iOS 27).
+    func testAShortChatAfterALongOneIsSeen() throws {
+        let s = onAServer()
+        s.debugLoad((0..<60).map { "notifytextmessage targetmode=2 msg=line\\s\($0)\\sof\\sa\\slong\\stalk invokerid=6 invokername=Alex invokeruid=alex" })
+        s.debugLoad(["notifytextmessage targetmode=1 target=5 msg=only\\sfor\\syou invokerid=7 invokername=Sam invokeruid=sam"])
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene); window.frame = CGRect(x: 0, y: 0, width: 393, height: 700)
+        let host = UIHostingController(rootView: ChatPane(message: .constant("")).environmentObject(s))
+        window.rootViewController = host; window.makeKeyAndVisible(); defer { window.isHidden = true }
+        func all(_ v: UIView) -> [UIView] { [v] + v.subviews.flatMap(all) }
+        func list() -> UIScrollView? { all(host.view).compactMap { $0 as? UIScrollView }.first { $0.bounds.height > 200 } }
+        guard waitUntil(10, { (list()?.contentOffset.y ?? 0) > 200 }) else { throw XCTSkip("no scroll view to look at: \(String(describing: list()?.contentOffset))") }
+        s.openPrivate(7)
+        XCTAssertEqual(s.chat.count, 1)
+        waitUntil(2.5) { false }
+        let l = try XCTUnwrap(list())
+        print("LOOPBACK the short chat's place: \(l.contentOffset.y) of \(l.contentSize.height)")
+        XCTAssertLessThan(l.contentOffset.y, 20, "the line is out of sight")
+        XCTAssertLessThan(l.contentSize.height, 300)
     }
 
     func testAMessageThatCantBeSentIsKept() {

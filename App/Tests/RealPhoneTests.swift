@@ -360,8 +360,10 @@ final class ShareCareTests: XCTestCase {
         server.watcher.watch(streamerId: 1, streamId: server.streamId)
         XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil })
         let counter = FrameCounter()
-        server.watcher.videoTrack?.add(counter)
-        XCTAssertTrue(waitUntil(20) { counter.count >= 2 }, "\(counter.count) pictures, sent again \(server.sharer.picturesSentAgain) times")
+        // A Mac's encoder can take long to begin: the stream is started over then, with a new track
+        var track: RTCVideoTrack?
+        func follow() { if let t = server.watcher.videoTrack, t !== track { track = t; t.add(counter) } }
+        XCTAssertTrue(waitUntil(40) { follow(); return counter.count >= 2 }, "\(counter.count) pictures, sent again \(server.sharer.picturesSentAgain) times")
         XCTAssertGreaterThan(server.sharer.picturesSentAgain, 1)
         server.watcher.stopWatching()
         server.sharer.stopShare()

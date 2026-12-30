@@ -548,6 +548,7 @@ struct ServerView: View {
                 }
                 .padding(12)
             }
+            .id(query.trimmingCharacters(in: .whitespaces).isEmpty)       // what was found starts at the top
         }
     }
 
@@ -781,9 +782,11 @@ struct ChatPane: View {
                         if session.chat.last?.outgoing == true { following = true }
                         toEnd(proxy, animated: true)
                     }
-                    .onChange(of: session.conversation) { _ in following = true; toEnd(proxy) }
                     .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in toEnd(proxy) }
-                    .onAppear { toEnd(proxy) }
+                    .onAppear { following = true; toEnd(proxy) }
+                    // Each conversation has a list of its own: a short one after a long one was empty on iOS 27, which kept
+                    // the place in the long one
+                    .id(session.conversation)
                 }
                 HStack(spacing: 8) {
                     if session.conversation == nil {

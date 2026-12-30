@@ -16,6 +16,7 @@ final class ScreenshotTests: XCTestCase {
     ]
 
     private func shot(_ name: String, _ view: AnyView, dark: Bool = false, size: CGSize = CGSize(width: 393, height: 852)) throws {
+        let from = Date(); defer { print(String(format: "LOOPBACK screen %@ %.1f s", name, -from.timeIntervalSinceNow)) }
         // A window that belongs to the running app's scene, or nothing is drawn
         let scene = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first
         let window = scene.map { UIWindow(windowScene: $0) } ?? UIWindow(frame: .zero)

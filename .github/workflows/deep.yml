@@ -28,6 +28,7 @@ jobs:
           case "$only" in
             release|memory|threads|older) k="[\"$only\"]";;
             audio) k='["audio","audio-threads"]';;
+            screens) k='["screens"]';;
             older*) k='["older"]';;
             cold*) k='["cold"]';;
             *) k='["release","memory","threads","audio","audio-threads","cold","older"]';;
@@ -63,12 +64,17 @@ jobs:
               FLAGS="-only-testing:TeamsheepTests/CallOnAPhoneTests/testTheAudioIsTakenAndGivenBack -only-testing:TeamsheepTests/CallWithAMicrophoneTests -test-iterations 40"
               FLAGS="$FLAGS -test-timeouts-enabled YES -default-test-execution-time-allowance 120 -maximum-test-execution-time-allowance 120"
               [ "${{ matrix.kind }}" = audio ] || FLAGS="$FLAGS -enableThreadSanitizer YES";;
-            older)
+            older|screens)
               FLAGS=""
+              if [ "${{ matrix.kind }}" = screens ]; then
+                FLAGS="-only-testing:TeamsheepTests/ScreenshotTests -only-testing:TeamsheepTests/ShareCareTests"
+                # What it is doing when it takes long
+                (while sleep 20; do N=$((N+1)); pgrep -x Teamsheep > /dev/null && sample Teamsheep 1 -file "/tmp/busy-$N.txt" > /dev/null 2>&1; done) &
+              fi
               # An iPhone 16 as it was sold: iOS 18
               xcrun simctl list runtimes | grep -q "iOS 18" || xcodebuild -downloadPlatform iOS -buildVersion 18.5 | tail -3;;
           esac
-          UDID=$(python3 scripts/pick-simulator.py "${{ matrix.kind }}")
+          UDID=$(python3 scripts/pick-simulator.py "${{ matrix.kind == 'screens' && 'older' || matrix.kind }}")
           xcrun simctl list devices | grep "$UDID"
           # The microphone and the camera may be used, as on a phone whose owner said yes
           xcrun simctl boot "$UDID" || true; xcrun simctl bootstatus "$UDID" -b | tail -1
@@ -78,6 +84,7 @@ jobs:
           xcodebuild test -project Teamsheep.xcodeproj -scheme Teamsheep -destination "id=$UDID" $FLAGS \
             -derivedDataPath build-test CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "Test Case.*(failed|passed|skipped)|error:|LOOPBACK|MICROPHONE|Executed|\*\* TEST|SUMMARY:" || true
           grep -q "\*\* TEST SUCCEEDED \*\*" test.log || bad=1
+          for f in /tmp/busy-*.txt; do [ -f "$f" ] && { echo "--- $f"; sed -n '/Call graph/,/Total number/p' "$f" | grep -A60 "main-thread" | cut -c1-200 | tail -45; }; done
           [ "${{ matrix.kind }}" != older ] || ../scripts/cold-audio.sh "$UDID" 8 || bad=1
           [ -z "$bad" ]
       - name: What went wrong

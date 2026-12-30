@@ -26,6 +26,7 @@ Channels and chat
 - Fixed: people in other channels could be missing from the list on servers that don't show them unasked.
 - Fixed: a message sent while the connection was down was lost. It stays in the field now until it can be sent.
 - Fixed: a whisper list could reach the wrong person after a reconnect.
+- Fixed: on iOS 27 a private chat could look empty when it was opened after a long channel chat.
 - Changed: the chat follows the newest line only while you are at the end, so reading back isn't disturbed. Pulling down closes the keyboard.
 - Changed: notices go away by themselves, and good news isn't shown in red.
 

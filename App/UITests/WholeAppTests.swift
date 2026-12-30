@@ -316,7 +316,7 @@ final class WholeAppTests: XCTestCase {
             pause(1.5)
             tap("Chat")
             check(tap(button("Mia"), "tab for Mia's private chat"), "")
-            check(seen("only for you"), "the private message isn't there")
+            pause(1); shot("private"); check(seen("only for you"), "the private message isn't there")
             write("answer in private\n", in: app.textFields.firstMatch, "a message")
             check(until(6) { mia.texts(1).contains("answer in private") }, "Mia didn't get the private answer: \(mia.errors.suffix(2))")
             tap(holding("# "), "the channel's tab")
