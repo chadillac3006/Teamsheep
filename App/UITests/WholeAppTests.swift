@@ -829,6 +829,7 @@ final class WholeAppTests: XCTestCase {
                 XCUIDevice.shared.press(.home); pause(1)
             }
             check(came, "no notification of a private message (\(i))")
+            if i == 3, came { banner.tap(); check(seen("still there? 3", 8), "a tap on the notification doesn't open the chat"); shot("notice-tapped") }
             app.activate(); pause(2)
         }
         mia.leave(); pause(1)

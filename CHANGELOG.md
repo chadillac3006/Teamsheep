@@ -5,6 +5,7 @@ found in one build can be matched to the change that came with it. "Device-only"
 a real iPhone and has not been.
 
 ## v0.3.0-test57
+- Fixed: on iOS 27 no notification came for a private message or a poke while another app was in front.
 - New: Settings, General, About shows what is new in the version you have, the licence, and the way to the source code. PocketTS is getting the same.
 
 ## v0.3.0-test56

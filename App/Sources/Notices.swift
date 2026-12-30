@@ -15,8 +15,10 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
 
     /// A notification was tapped: the private chat to open (nil: none).
     var onOpen: ((String?) -> Void)?
-    /// Whether the app is out of sight (the tests decide it themselves).
-    var away: () -> Bool = { UIApplication.shared.applicationState == .background }
+    /// Whether the app is out of sight (the tests decide it themselves). Not only "in the background": on iOS 27 an app that
+    /// goes on talking behind another one doesn't always say that of itself.
+    lazy var away: () -> Bool = { [unowned self] in resigned || UIApplication.shared.applicationState != .active }
+    private var resigned = false
     /// Gives a notification to iOS (the tests collect them instead).
     lazy var post: (Note) -> Void = { note in
         let c = UNMutableNotificationContent()
@@ -33,8 +35,16 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     /// Listens for taps, and takes the notifications away once the app is on screen.
     func start() {
         UNUserNotificationCenter.current().delegate = self
-        NotificationCenter.default.addObserver(forName: UIApplication.didBecomeActiveNotification, object: nil, queue: .main) { _ in
-            UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+        let events: [(Notification.Name, String)] = [(UIApplication.willResignActiveNotification, "leaves the screen"), (UIApplication.didEnterBackgroundNotification, "is in the background"),
+                                                     (UIApplication.willEnterForegroundNotification, "comes back"), (UIApplication.didBecomeActiveNotification, "is on the screen")]
+        for (name, what) in events {
+            NotificationCenter.default.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                DebugLog.shared.add("The app \(what)")
+                if name == UIApplication.willResignActiveNotification { self?.resigned = true }
+                guard name == UIApplication.didBecomeActiveNotification else { return }
+                self?.resigned = false
+                UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+            }
         }
     }
 
@@ -47,7 +57,9 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
         }
     }
 
-    func show(_ note: Note) { if away() { post(note) } }
+    func show(_ note: Note) {
+        if away() { post(note) } else { DebugLog.shared.add("No notification: the app is on the screen (state \(UIApplication.shared.applicationState.rawValue))") }
+    }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse, withCompletionHandler done: @escaping () -> Void) {
         let chat = response.notification.request.content.userInfo["chat"] as? String
@@ -55,5 +67,12 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
-                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) { done([]) }
+                                withCompletionHandler done: @escaping (UNNotificationPresentationOptions) -> Void) {
+        // iOS asks this when it takes the app for being on the screen
+        DispatchQueue.main.async {
+            let away = self.away()
+            DebugLog.shared.add("iOS asks whether to show the notification: \(away)")
+            done(away ? [.banner, .list] : [])
+        }
+    }
 }
