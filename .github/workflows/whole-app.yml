@@ -47,9 +47,10 @@ jobs:
           [ "${{ matrix.part }}" != older ] || xcodebuild -downloadPlatform iOS -buildVersion 18.5 | tail -1
           UDID=$(python3 ../scripts/pick-simulator.py "${{ matrix.part }}"); echo "UDID=$UDID" >> "$GITHUB_ENV"; xcrun simctl list devices | grep "$UDID"
           (xcrun simctl boot "$UDID"; xcrun simctl bootstatus "$UDID" -b) > /dev/null 2>&1 &
+          [ "${{ matrix.part }}" != older ] || wait     # Xcode doesn't know an iOS just fetched until a phone runs it
           xcodebuild build-for-testing -project Teamsheep.xcodeproj -scheme WholeApp -destination "id=$UDID" -derivedDataPath build-whole \
             CODE_SIGN_IDENTITY="-" CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM="" 2>&1 | tee build.log | grep -E "error:|\*\* TEST" || true
-          grep -q "TEST BUILD SUCCEEDED" build.log
+          grep -q "TEST BUILD SUCCEEDED" build.log || { tail -25 build.log | cut -c1-300; exit 1; }
       - name: The TeamSpeak server
         run: |
           for i in $(seq 1 90); do [ -e "$RUNNER_TEMP/ts/done" ] && break; sleep 10; done
