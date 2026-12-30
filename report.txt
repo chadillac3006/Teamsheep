@@ -1,0 +1,75 @@
+groups: 4=Normal/0 3=Server Admin/0 5=Guest/0 7=Normal/1 8=Guest/1 1=Guest Server Query/2 6=Server Admin/1 2=Admin Server Query/2
+default channel: Default Channel
+errors for Mia so far: []
+ok  01-first-start (86 s)
+ok  02-something-that-is-no-address (20 s)
+ok  03-a-server-that-isn't-there (31 s)
+iOS asked 2 questions
+BAD 04-connecting-for-the-first-time (43 s)
+      - Mia doesn't see Robin
+BAD 05-hearing-someone (10 s)
+      - Mia talks and her row doesn't show it
+Mia got 0 voice packets
+BAD 06-holding-the-talk-button (7 s)
+      - Mia got 0 voice packets in 3 seconds
+BAD 07-microphone-and-sound-off-and-on (53 s)
+      - Mia doesn't see that the microphone is off
+      - Mia doesn't see that the sound is off
+      - off stays off
+BAD 08-channel-chat (50 s)
+      - Mia didn't get the message: []
+      - special characters didn't arrive: []
+      - Mia's message isn't there
+      - the newest message isn't in view
+BAD 09-private-chat (37 s)
+      - there is no tab for Mia's private chat
+      - 
+      - the private message isn't there
+      - Mia didn't get the private answer: []
+BAD 10-being-poked (20 s)
+      - the poke isn't shown
+      - there is no button “OK”
+BAD 11-a-person's-sheet (46 s)
+      - there is no connection info
+      - Mia wasn't poked: []
+Mia got 0 whispered packets, 0 aloud
+BAD 12-whispering (12 s)
+      - Mia got 0 whispered packets
+      - it isn't said that Mia whispers
+ok  13-changing-channels (4 s)
+ok  14-a-channel-with-a-password (26 s)
+BAD 15-search-and-info (35 s)
+      - button “Channel info” can't be tapped
+      - the channel's description isn't there
+BAD 16-a-privilege-key (36 s)
+      - Robin has no new rights: []
+BAD 17-admin:-channels (65 s)
+      - the channel wasn't made
+      - there is no button “Delete”
+BAD 18-admin:-moving-and-kicking (70 s)
+      - the channel can't be tapped
+      - there is no Mia's row
+      - there is no button “Move to my channel”
+      - there is no Mia's row
+      - there is no kick from the channel
+      - Mia wasn't kicked from the channel
+BAD 19-a-picture-in-the-chat (90 s)
+      - button “Chat” can't be tapped
+      - there is no button “Send a picture”
+      - the photo picker has no Add button
+      - no picture came: []
+BAD 20-Mia's-picture-in-the-chat (40 s)
+      - Mia can't upload: TeamSpeak didn't answer
+      - the picture isn't shown (red 0.0006186094069529652)
+      - the picture doesn't open
+files' buttons: ["Disconnect", "Files", "Servers", "Settings", "Microphone", "Sound", "Share your screen", "Camera", "Stop whispering", "Channels", "Chat", "Sheep Meadow", "Search", "New channel", "", "ModuleIcon", "Close", "Locked", "New folder", "Upload a photo", "Upload", "Refresh", "Default Channel", "Rooms", "Gaming", "Squad A", "Locked", "Robin, YOU", "Movie night", "Made on the phone", ""]
+ok  21-files (8 s)
+BAD 22-a-profile-picture (59 s)
+      - Mia sees no profile picture: []
+groups: 1=Guest Server Query/2 6=Server Admin/1 4=Normal/0 3=Server Admin/0 7=Normal/1 5=Guest/0 2=Admin Server Query/2 8=Guest/1
+default channel: Default Channel
+errors for Mia so far: ["3840 invalid privilege key", "2568 insufficient client permissions"]
+evening: memory at the start: 67 MB
+evening: streams watched and closed ×24: 67 → [70, 72, 70, 70] → 70 MB
+evening: shares of the screen ×12: 70 → [72, 72, 72, 73] → 73 MB
+evening: sheets opened and closed ×30: 73 → [74, 74, 74, 74] → 74 MB

@@ -1,0 +1,52 @@
+Attributes: Application, 0x11eefe940, pid: 18644, label: 'Teamsheep'
+Element subtree:
+ →Application, 0x11eefe940, pid: 18644, label: 'Teamsheep'
+    Window (Main), 0x11eefea80, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11eeff340, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11eeff480, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x11eefed00, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x11eeffac0, {{0.0, 0.0}, {402.0, 874.0}}
+              Image, 0x11eefee40, {{16.0, 72.0}, {24.0, 24.0}}, label: 'HeaderIcon'
+              StaticText, 0x11eefef80, {{48.0, 74.3}, {89.0, 19.3}}, label: 'Teamsheep'
+              Button, 0x11eeff0c0, {{214.0, 64.0}, {40.0, 40.0}}, identifier: 'rectangle.portrait.and.arrow.right', label: 'Disconnect'
+              Button, 0x11eeff200, {{262.0, 64.0}, {40.0, 40.0}}, identifier: 'folder.fill', label: 'Files'
+              Button, 0x11eefebc0, {{310.0, 64.0}, {40.0, 40.0}}, label: 'Servers'
+                Button, 0x11eeffc00, {{310.0, 64.0}, {40.0, 40.0}}
+                  Image, 0x11eeffd40, {{320.0, 74.7}, {20.0, 19.0}}, identifier: 'star.fill', label: 'Favorite'
+              Button, 0x11eeffe80, {{358.0, 64.0}, {40.0, 40.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              ActivityIndicator, 0x11eeff5c0, {{10.0, 117.0}, {20.0, 20.0}}, value: 1
+                ActivityIndicator, 0x11eeff700, {{10.0, 117.0}, {20.0, 20.0}}, value: 1
+              StaticText, 0x11eeff840, {{38.0, 119.2}, {241.7, 15.7}}, label: 'Connection lost. Reconnecting… (try 11)'
+              Button, 0x11eeff980, {{45.0, 174.0}, {48.0, 48.0}}, identifier: 'mic.fill', label: 'Microphone'
+              Button, 0x11beffc00, {{111.0, 174.0}, {48.0, 48.0}}, identifier: 'speaker.wave.2.fill', label: 'Sound'
+              Button, 0x11beff980, {{177.0, 174.0}, {48.0, 48.0}}, identifier: 'rectangle.on.rectangle', label: 'Share your screen'
+              Button, 0x11beff480, {{243.0, 174.0}, {48.0, 48.0}}, identifier: 'video.fill', label: 'Camera'
+              Image, 0x11befe440, {{309.0, 174.0}, {48.0, 48.0}}, identifier: 'person.wave.2.fill', label: 'Hold to talk'
+              Other, 0x11befc8c0, {{386.0, 233.0}, {1.0, 1.0}}
+                Button, 0x11befef80, {{391.0, 238.0}, {1.0, 1.0}}, label: 'ModuleIcon'
+              Button, 0x11beff0c0, {{77.5, 258.0}, {63.0, 17.0}}, label: 'Channels'
+              Button, 0x11befe6c0, {{203.0, 250.0}, {180.0, 33.0}}, label: 'Chat'
+              ScrollView, 0x11befe080, {{31.0, 313.0}, {340.0, 27.7}}
+                Other, 0x11beffac0, {{31.0, 313.0}, {83.7, 27.7}}
+                  Button, 0x11befebc0, {{41.0, 319.0}, {63.7, 15.7}}, label: '# Channel'
+              ScrollView, 0x11befed00, {{15.0, 355.7}, {372.0, 407.3}}
+                Other, 0x11beff200, {{15.0, 355.7}, {372.0, 39.0}}
+                  Other, 0x11befde00, {{27.0, 367.7}, {122.0, 15.0}}
+                    StaticText, 0x11beff840, {{27.0, 367.7}, {122.0, 15.0}}, label: '08:03 Mia connected'
+                Other, 0x11befdb80, {{354.0, 355.7}, {30.0, 407.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11beff340, {{381.0, 753.0}, {3.0, 7.0}}
+                Other, 0x11befe800, {{354.0, 355.7}, {30.0, 407.3}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11beffe80, {{381.0, 753.0}, {3.0, 7.0}}
+              Button, 0x11befe580, {{25.0, 774.0}, {40.0, 40.0}}, identifier: 'photo', label: 'Send a picture'
+              TextField, 0x11beffd40, {{83.0, 783.0}, {236.0, 22.0}}, value: answer in private
+              Button, 0x11befd540, {{337.0, 774.0}, {40.0, 40.0}}, identifier: 'paperplane.fill', label: 'Send'
+    Window, 0x11befee40, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11beff5c0, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11befdcc0, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x11eefe940, pid: 18644, label: 'Teamsheep'
+Query chain:
+ →Find: Target Application 'dev.teamsheep.app'
+  Output: {
+    Application, 0x11eefe580, pid: 18644, label: 'Teamsheep'
+  }

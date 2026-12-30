@@ -1,0 +1,78 @@
+Attributes: Application, 0x107643980, pid: 18644, label: 'Teamsheep'
+Element subtree:
+ →Application, 0x107643980, pid: 18644, label: 'Teamsheep'
+    Window (Main), 0x107643340, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x107643d40, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x107643ac0, {{0.0, 0.0}, {402.0, 874.0}}
+          Other, 0x107643e80, {{0.0, 0.0}, {402.0, 874.0}}
+            Other, 0x107643480, {{0.0, 0.0}, {402.0, 874.0}}
+              Image, 0x107643c00, {{16.0, 72.0}, {24.0, 24.0}}, label: 'HeaderIcon'
+              StaticText, 0x107643200, {{48.0, 74.3}, {89.0, 19.3}}, label: 'Teamsheep'
+              Button, 0x107643840, {{214.0, 64.0}, {40.0, 40.0}}, identifier: 'rectangle.portrait.and.arrow.right', label: 'Disconnect'
+              Button, 0x1076435c0, {{262.0, 64.0}, {40.0, 40.0}}, identifier: 'folder.fill', label: 'Files'
+              Button, 0x11adde080, {{310.0, 64.0}, {40.0, 40.0}}, label: 'Servers'
+                Button, 0x11addd400, {{310.0, 64.0}, {40.0, 40.0}}
+                  Image, 0x11adddf40, {{320.0, 74.7}, {20.0, 19.0}}, identifier: 'star.fill', label: 'Favorite'
+              Button, 0x11addd7c0, {{358.0, 64.0}, {40.0, 40.0}}, identifier: 'gearshape.fill', label: 'Settings'
+              StaticText, 0x11addebc0, {{10.0, 117.0}, {255.7, 15.7}}, label: 'Privilege key used: your new rights are on.'
+              Button, 0x11added00, {{35.7, 169.7}, {48.0, 48.0}}, identifier: 'mic.fill', label: 'Microphone'
+              Button, 0x11addc000, {{92.0, 169.7}, {48.0, 48.0}}, identifier: 'speaker.wave.2.fill', label: 'Sound'
+              Button, 0x11addc780, {{148.7, 169.7}, {48.0, 48.0}}, identifier: 'rectangle.on.rectangle', label: 'Share your screen'
+              Button, 0x11addc3c0, {{205.3, 169.7}, {48.0, 48.0}}, identifier: 'video.fill', label: 'Camera'
+              Image, 0x11addfac0, {{262.0, 169.7}, {48.0, 48.0}}, identifier: 'ear.fill', label: 'Hold to whisper'
+              Image, 0x11addf200, {{318.3, 169.7}, {48.0, 48.0}}, identifier: 'person.wave.2.fill', label: 'Hold to talk'
+              Other, 0x11adde300, {{386.0, 228.7}, {1.0, 1.0}}
+                Button, 0x11addd2c0, {{391.0, 233.7}, {1.0, 1.0}}, label: 'ModuleIcon'
+              Image, 0x11addf340, {{27.0, 252.7}, {13.0, 18.0}}, identifier: 'ear.fill', label: 'ear.fill'
+              StaticText, 0x11addea80, {{49.3, 253.8}, {120.3, 15.7}}, label: 'Whisper: # Gaming'
+              Button, 0x11addf480, {{357.3, 252.3}, {19.7, 19.0}}, identifier: 'xmark.circle.fill', label: 'Stop whispering'
+              Button, 0x11addd180, {{19.0, 297.7}, {180.0, 33.0}}, label: 'Channels'
+              Button, 0x11addc640, {{277.0, 305.7}, {32.0, 17.0}}, label: 'Chat'
+              Button, 0x11adddb80, {{33.0, 362.3}, {146.7, 19.3}}, label: 'Sheep Meadow'
+                Image, 0x11addd040, {{33.0, 364.7}, {18.7, 14.7}}, identifier: 'server.rack', label: 'server.rack'
+                StaticText, 0x11addd540, {{61.7, 362.3}, {118.0, 19.3}}, label: 'Sheep Meadow'
+              StaticText, 0x11addfd40, {{276.7, 365.3}, {33.7, 13.3}}, label: '35 ms'
+              Button, 0x11addde00, {{318.3, 362.0}, {21.3, 20.3}}, identifier: 'magnifyingglass', label: 'Search'
+              Button, 0x11adde440, {{347.7, 360.7}, {23.3, 22.7}}, identifier: 'plus.circle.fill', label: 'New channel'
+              ScrollView, 0x11addda40, {{15.0, 398.3}, {372.0, 426.7}}
+                Other, 0x11addd900, {{15.0, 398.3}, {372.0, 366.0}}
+                  Other, 0x11adde580, {{27.0, 410.3}, {348.0, 342.0}}
+                    Button, 0x11addf700, {{27.0, 410.3}, {348.0, 37.0}}, label: 'Default Channel'
+                      Image, 0x11addcdc0, {{41.0, 421.3}, {9.0, 15.0}}, identifier: 'music.note', label: 'Song'
+                      StaticText, 0x11addcb40, {{58.0, 420.3}, {107.7, 17.0}}, label: 'Default Channel'
+                    Button, 0x11addef80, {{27.0, 455.3}, {348.0, 37.0}}, label: 'Rooms'
+                    Button, 0x11adde6c0, {{27.0, 500.3}, {348.0, 37.0}}, label: 'Gaming'
+                      Image, 0x11adde1c0, {{41.0, 511.3}, {9.0, 15.0}}, identifier: 'music.note', label: 'Song'
+                      StaticText, 0x11addfe80, {{58.0, 510.3}, {51.7, 17.0}}, label: 'Gaming'
+                    Button, 0x11addcf00, {{42.0, 545.3}, {333.0, 37.0}}, label: 'Squad A'
+                      Image, 0x11adde940, {{56.0, 556.3}, {9.0, 15.0}}, identifier: 'music.note', label: 'Song'
+                      StaticText, 0x11addc500, {{73.0, 555.3}, {56.3, 17.0}}, label: 'Squad A'
+                    Button, 0x11addf0c0, {{27.0, 590.3}, {348.0, 37.0}}, label: 'Locked'
+                      Image, 0x11addee40, {{41.0, 601.3}, {9.0, 15.0}}, identifier: 'music.note', label: 'Song'
+                      StaticText, 0x11addc140, {{58.0, 600.3}, {48.7, 17.0}}, label: 'Locked'
+                      Image, 0x11addd680, {{353.3, 603.0}, {8.0, 11.7}}, identifier: 'lock.fill', label: 'Lock'
+                    Button, 0x11addc8c0, {{27.0, 627.3}, {348.0, 35.0}}, label: 'Robin, YOU'
+                      Image, 0x11adddcc0, {{67.0, 640.0}, {14.0, 15.0}}, identifier: 'person.fill', label: 'person.fill'
+                      StaticText, 0x11adde800, {{94.0, 636.7}, {36.7, 16.3}}, label: 'Robin'
+                      StaticText, 0x11addf5c0, {{319.7, 638.8}, {22.7, 12.0}}, label: 'YOU'
+                      Image, 0x11addc280, {{354.0, 638.0}, {11.3, 13.7}}, identifier: 'shield.fill', label: 'Shield'
+                    Button, 0x11addcc80, {{27.0, 670.3}, {348.0, 37.0}}, label: 'Movie night'
+                      Image, 0x11addca00, {{41.0, 681.3}, {9.0, 15.0}}, identifier: 'music.note', label: 'Song'
+                      StaticText, 0x11addfc00, {{58.0, 680.3}, {78.3, 17.0}}, label: 'Movie night'
+                    Button, 0x11befe6c0, {{27.0, 715.3}, {348.0, 37.0}}, label: 'Made on the phone'
+                      Image, 0x11beff5c0, {{41.0, 726.3}, {9.0, 15.0}}, identifier: 'music.note', label: 'Song'
+                      StaticText, 0x11befe580, {{58.0, 725.3}, {129.0, 17.0}}, label: 'Made on the phone'
+                Other, 0x11beffc00, {{354.0, 398.3}, {30.0, 413.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11beff840, {{381.0, 462.0}, {3.0, 347.0}}
+                Other, 0x11befed00, {{354.0, 398.3}, {30.0, 413.7}}, label: 'Vertical scroll bar, 1 page', value: 0%
+                  Other, 0x11befd540, {{381.0, 462.0}, {3.0, 347.0}}
+    Window, 0x11beff0c0, {{0.0, 0.0}, {402.0, 874.0}}
+      Other, 0x11befef80, {{0.0, 0.0}, {402.0, 874.0}}
+        Other, 0x11beff200, {{0.0, 0.0}, {402.0, 874.0}}
+Path to element:
+ →Application, 0x107643980, pid: 18644, label: 'Teamsheep'
+Query chain:
+ →Find: Target Application 'dev.teamsheep.app'
+  Output: {
+    Application, 0x11beffd40, pid: 18644, label: 'Teamsheep'
+  }
