@@ -861,7 +861,20 @@ final class Session: ObservableObject {
         id != 0 && id != 1281 && !["quiet", "ft-", "stream-leave"].contains { code.hasPrefix($0) }
     }
 
+    /// After a lost connection the server may still have our old self, and calls the new one "Robin1". The name to take back
+    /// when the old one leaves; nil: nothing to do.
+    static func nameToTakeBack(leaving: [ServerModel.Client], own: ServerModel.Client?, wanted: String) -> String? {
+        guard let own = own, !own.uid.isEmpty, !wanted.isEmpty, own.nickname != wanted else { return nil }
+        return leaving.contains { $0.id != own.id && $0.uid == own.uid && $0.nickname == wanted } ? wanted : nil
+    }
+
     private func process(_ cmd: Command) {
+        if cmd.name == "notifyclientleftview", let name = target?.nickname {
+            let leaving = cmd.groups.compactMap { $0["clid"].flatMap { Int($0) } }.compactMap { model.clients[$0] }
+            if let name = Self.nameToTakeBack(leaving: leaving, own: model.ownClient, wanted: name) {
+                client?.sendCommand(Commands.build("clientupdate", ("client_nickname", name), ("return_code", "quiet-name")))
+            }
+        }
         // Everyone on the server is seen, not only those in our own channel; a new channel is asked for too
         if cmd.name == "channellistfinished" { client?.sendCommand("channelsubscribeall") }
         if cmd.name == "notifychannelcreated", let cid = cmd["cid"] { client?.sendCommand(Commands.build("channelsubscribe", ("cid", cid))) }

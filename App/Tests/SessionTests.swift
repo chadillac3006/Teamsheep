@@ -175,6 +175,18 @@ final class AfterTheWalkTests: XCTestCase {
         XCTAssertFalse(s.canWhisper)
     }
 
+    func testTheNameIsTakenBackFromOurOldSelf() throws {
+        let s = onAServer()
+        s.debugLoad(["notifycliententerview cfid=0 ctid=1 reasonid=2 clid=8 client_nickname=Me1 client_type=0 client_unique_identifier=me"])
+        let new = try person(s, 8), old = try person(s, 5), alex = try person(s, 6)
+        XCTAssertEqual(Session.nameToTakeBack(leaving: [old], own: new, wanted: "Me"), "Me")
+        // Someone else leaves, someone else had the name, or we have it already
+        XCTAssertNil(Session.nameToTakeBack(leaving: [alex], own: new, wanted: "Me"))
+        XCTAssertNil(Session.nameToTakeBack(leaving: [alex], own: new, wanted: "Alex"))
+        XCTAssertNil(Session.nameToTakeBack(leaving: [old], own: new, wanted: "Me1"))
+        XCTAssertNil(Session.nameToTakeBack(leaving: [old], own: nil, wanted: "Me"))
+    }
+
     func testADeletedChannelIsNotWhisperedTo() throws {
         let s = onAServer()
         s.toggleWhisperChannel(try XCTUnwrap(s.channel(2)))

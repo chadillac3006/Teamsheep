@@ -2,7 +2,7 @@ name: ios 27
 
 # The app as it is released (built with Xcode 26) on the newest iOS: built on one Mac, tested on one with Xcode 27 and iOS 27.
 # "tests" are the app's tests, "walk" and "evening" the whole-app test (see whole-app.yml).
-# By hand, or by pushing a branch "ios27" (or "ios27-tests", "ios27-walk", "ios27-evening" for one of them).
+# By hand, or by pushing a branch "ios27" (or "ios27-tests", "ios27-walk", "ios27-evening", "ios27-streams" for one of them).
 permissions:
   contents: write
 
@@ -41,7 +41,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: ${{ fromJSON(github.ref_name == 'ios27-tests' && '["tests"]' || github.ref_name == 'ios27-walk' && '["walk"]' || github.ref_name == 'ios27-evening' && '["evening"]' || '["tests","walk"]') }}
+        part: ${{ fromJSON(github.ref_name == 'ios27-tests' && '["tests"]' || github.ref_name == 'ios27-walk' && '["walk"]' || github.ref_name == 'ios27-evening' && '["evening"]' || github.ref_name == 'ios27-streams' && '["streams"]' || '["tests","walk"]') }}
     runs-on: xcode-27
     timeout-minutes: 120
     env:
@@ -87,7 +87,7 @@ jobs:
           D="$RUNNER_TEMP/whole"
           scripts/test-agent.sh "$D" "$UDID" "$RUNNER_TEMP/ts" > "$D/agent.txt" 2>&1 & AGENT=$!
           xcrun simctl ui "$UDID" appearance dark
-          case "${{ matrix.part }}" in walk) ONLY=test1TheWholeApp;; evening) ONLY=test2ALongEvening;; esac
+          case "${{ matrix.part }}" in walk) ONLY=test1TheWholeApp;; evening) ONLY=test2ALongEvening;; streams) ONLY=test3Streams;; esac
           { sysctl -n machdep.cpu.brand_string hw.model kern.osversion; sw_vers; xcodebuild -version; xcrun simctl list devices | grep "$UDID"; xcrun simctl list runtimes; } > "$D/mac.txt" 2>&1
           (while sleep 60; do scripts/publish-report.sh "$D" "whole-shots-27-${{ matrix.part }}" > /dev/null 2>&1; done) & PUB=$!
           TEST_RUNNER_WHOLE_DIR="$D" xcodebuild test-without-building -xctestrun App/run/*.xctestrun -destination "id=$UDID" \

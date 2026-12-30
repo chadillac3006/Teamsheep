@@ -582,7 +582,10 @@ final class WholeAppTests: XCTestCase {
             tap("Channels"); check(seen("Gaming"), "no channels after it")
             check(seen("Sheep Meadow"), "the server's name is missing")
             miaBack()
-            check(until(20) { robin > 0 }, "Mia doesn't see Robin after it")
+            // The server stood still too: it may still have Robin's old self for a while, and call the new one "Robin1"
+            check(until(60) { mia.model.clients.values.filter { $0.nickname.hasPrefix("Robin") }.map { $0.nickname } == ["Robin"] },
+                  "Robin isn't there once, by that name: \(mia.model.clients.values.map { $0.nickname })")
+            together()
             try mia.talk(); check(until(8) { talkingBlue(miaRow()) > 0.01 }, "Mia isn't heard after it"); mia.hush()
         }
         step("thrown out by an admin") {

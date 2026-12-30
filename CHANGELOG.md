@@ -17,7 +17,7 @@ Connection
 - Changed: when the phone goes from Wi-Fi to mobile data or back, the connection goes on over the new network. Before, it was taken down and made anew.
 - Changed: a server that says nothing for up to 24 seconds no longer costs you the connection. After a few seconds the app shows "Connection lost." and carries on when the server is heard again.
 - Changed: after a lost connection the app asks at a pace a TeamSpeak 6 server accepts. Before, it could ask so often that the server's flood protection locked it out for a while.
-- New: a reconnect takes you back into the channel you were in.
+- New: a reconnect takes you back into the channel you were in, and you get your name back when the server had called you "Robin1" because it still had the old you.
 - New: when a server wants a higher identity level than yours, the connect screen offers to raise it.
 - Fixed: closing the app by swiping it away didn't tell the server, so the others kept seeing you there. Now it says goodbye.
 - Fixed: a little memory was lost with each connection.
