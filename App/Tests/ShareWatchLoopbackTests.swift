@@ -103,9 +103,13 @@ final class ShareWatchLoopbackTests: XCTestCase {
             defer { timer.invalidate() }
             XCTAssertTrue(waitUntil(10) { server.sharer.shareLive })
             server.watcher.watch(streamerId: 1, streamId: server.streamId)
-            XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil })
+            let t = Date(); func at() -> String { String(format: "%.1f", -t.timeIntervalSinceNow) }
+            XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil }); let track = at()
             let counter = FrameCounter()
             server.watcher.videoTrack?.add(counter)
+            waitUntil(20) { counter.count >= 1 }; let first = at(); let sent = step
+            waitUntil(20) { counter.count >= 20 }
+            print("PLAIN \(w)x\(h): track after \(track) s, first picture \(first) s, twenty \(at()) s for \(step - sent) given")
             XCTAssertTrue(waitUntil(20) { counter.count >= 20 }, "\(w)x\(h): only \(counter.count) pictures; status \(server.watcher.status)")
             XCTAssertEqual(server.seen.filter { $0 == "joinstreamrequest" }.count, 1, "\(w)x\(h): it had to start over")
             server.watcher.stopWatching(); server.sharer.stopShare()
