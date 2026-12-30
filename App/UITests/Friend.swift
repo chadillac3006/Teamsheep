@@ -164,7 +164,7 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
 enum EncoderLook {
     static func at(_ profile: String, _ w: Int, _ h: Int, pictures: Int = 12) -> String {
         let info = RTCVideoCodecInfo(name: "H264", parameters: ["profile-level-id": profile, "packetization-mode": "1", "level-asymmetry-allowed": "1"])
-        let encoder = RTCVideoEncoderH264(codecInfo: info)
+        guard let encoder: RTCVideoEncoder = RTCVideoEncoderH264(codecInfo: info) else { return "no encoder" }
         let set = RTCVideoEncoderSettings()
         set.name = "H264"; set.width = UInt16(w); set.height = UInt16(h); set.startBitrate = 1500; set.maxBitrate = 4000; set.minBitrate = 30; set.maxFramerate = 15; set.qpMax = 56
         let lock = NSLock(); var out = [String]()
