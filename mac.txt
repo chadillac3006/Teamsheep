@@ -1,0 +1,9 @@
+Apple M1 (Virtual)
+VirtualMac2,1
+25G342
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+Xcode 26.6
+Build version 17F113
+    iPhone 17 Pro (8060E8D6-ADAF-40E7-B4A5-AB3667C76B6F) (Booted) 

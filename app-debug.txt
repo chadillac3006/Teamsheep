@@ -1,0 +1,76 @@
+14:44:48.900 Teamsheep 0.3.57 build 57, iOS 26.5, arm64
+14:44:48.908 Connection: connecting
+14:44:57.897 Connected, client id 3
+14:44:57.898 Connection: connected
+14:44:59.057 Lock screen card on
+14:45:03.142 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+14:45:03.297 Audio back (the engine changed): output ["Speaker"]
+14:45:04.617 Nothing heard from the server
+14:45:07.349 The server is heard again
+14:45:20.878 Stream: Requesting access…
+14:45:21.364 Stream: Connecting…
+14:45:21.465 Stream: the connection is connecting
+14:45:21.807 Stream: the connection is connected
+14:45:21.808 Stream: Connected, waiting for the picture…
+14:45:24.880 Stream figures: [inbound-rtp  packetsReceived 0, packetsLost 0, framesReceived 0, framesDecoded 0, keyFramesDecoded 0, framesDropped 0, pliCount 0, firCount 0, nackCount 0] [line 300 kbit/s, round trip 0.001 s]
+14:45:25.884 Stream: no picture for 5 seconds: starting over, with another codec first
+14:45:26.444 Stream: Connecting…
+14:45:27.732 Stream: the connection is connecting
+14:45:28.086 Stream: the connection is connected
+14:45:28.086 Stream: Connected, waiting for the picture…
+14:45:36.935 Stream: Requesting access…
+14:45:37.064 Stream: Connecting…
+14:45:37.085 Stream: the connection is connecting
+14:45:37.280 Stream: the connection is connected
+14:45:37.281 Stream: Connected, waiting for the picture…
+14:45:43.812 Stream: Requesting access…
+14:45:43.942 Stream: Connecting…
+14:45:43.988 Stream: the connection is connecting
+14:45:44.071 Stream: the connection is connected
+14:45:44.072 Stream: Connected, waiting for the picture…
+14:45:51.726 Stream: Requesting access…
+14:45:51.793 Stream: Connecting…
+14:45:51.820 Stream: the connection is connecting
+14:45:51.963 Stream: the connection is connected
+14:45:51.964 Stream: Connected, waiting for the picture…
+14:46:08.605 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+14:46:13.959 Share: Starting…
+14:46:14.293 Share: a viewer's connection is connecting
+14:46:14.366 Share: a viewer's connection is connected
+14:46:18.419 Share: Sharing stopped
+14:46:28.460 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+14:46:32.629 Share: Starting…
+14:46:33.055 Share: a viewer's connection is connecting
+14:46:33.225 Share: a viewer's connection is connected
+14:46:37.260 Share: Sharing stopped
+14:46:48.622 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+14:46:52.147 Share: Starting…
+14:46:52.323 Share: a viewer's connection is connecting
+14:46:52.365 Share: a viewer's connection is connected
+14:46:55.513 Share: Sharing stopped
+14:47:04.845 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+14:47:08.026 Share: Starting…
+14:47:08.193 Share: a viewer's connection is connecting
+14:47:08.218 Share: a viewer's connection is connected
+14:47:11.562 Share: Sharing stopped
+14:47:14.380 Connection: idle
+14:47:32.148 Connection: connecting
+14:47:33.215 Connected, client id 4
+14:47:33.215 Connection: connected
+14:47:33.440 Lock screen card on
+14:47:33.937 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+14:47:34.352 Audio back (the engine changed): output ["Speaker"]
+14:47:40.127 Connection: idle
+14:47:58.563 Connection: connecting
+14:48:01.813 Connected, client id 5
+14:48:01.814 Connection: connected
+14:48:02.352 Lock screen card on
+14:48:03.000 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+14:48:03.604 Audio back (the engine changed): output ["Speaker"]
+14:48:08.379 Connection: idle
+14:48:25.700 Connection: connecting
+14:48:26.521 Connected, client id 6
+14:48:26.530 Connection: connected
+14:48:26.661 Lock screen card on
+14:48:26.974 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+14:48:27.320 Audio back (the engine changed): output ["Speaker"]
