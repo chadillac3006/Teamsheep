@@ -160,6 +160,43 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
     }
 }
 
+/// What this Mac's (or phone's) H.264 encoder makes: the parts of each picture and the first bytes of its headers.
+enum EncoderLook {
+    static func at(_ profile: String, _ w: Int, _ h: Int, pictures: Int = 12) -> String {
+        let info = RTCVideoCodecInfo(name: "H264", parameters: ["profile-level-id": profile, "packetization-mode": "1", "level-asymmetry-allowed": "1"])
+        let encoder = RTCVideoEncoderH264(codecInfo: info)
+        let set = RTCVideoEncoderSettings()
+        set.name = "H264"; set.width = UInt16(w); set.height = UInt16(h); set.startBitrate = 1500; set.maxBitrate = 4000; set.minBitrate = 30; set.maxFramerate = 15; set.qpMax = 56
+        let lock = NSLock(); var out = [String]()
+        encoder.setCallback { image, _ in
+            let b = [UInt8](image.buffer); var parts = [String](), i = 0, starts = [(Int, Int)]()
+            while i + 3 < b.count {
+                if b[i] == 0, b[i + 1] == 0, b[i + 2] == 1 { starts.append((i > 0 && b[i - 1] == 0 ? i - 1 : i, i + 3)); i += 3 } else { i += 1 }
+            }
+            for (n, s) in starts.enumerated() {
+                let end = n + 1 < starts.count ? starts[n + 1].0 : b.count
+                let type = b[s.1] & 31
+                let hex = type == 7 || type == 8 || type == 6 ? " " + b[s.1..<min(end, s.1 + 48)].map { String(format: "%02x", $0) }.joined() : ""
+                parts.append("\(type)(\(end - s.1))\(hex)")
+            }
+            lock.lock(); out.append("\(image.frameType == .videoFrameKey ? "KEY " : "")\(parts.joined(separator: " "))"); lock.unlock()
+            return true
+        }
+        let started = encoder.startEncode(with: set, numberOfCores: 2)
+        encoder.setBitrate(1500, framerate: 15)
+        for n in 0..<pictures {
+            let frame = RTCVideoFrame(buffer: RTCCVPixelBuffer(pixelBuffer: TestPicture.make(w, h, n)), rotation: ._0, timeStampNs: Int64(n) * 66_000_000 + 1_000_000)
+            frame.timeStamp = Int32(n * 6000)
+            _ = encoder.encode(frame, codecSpecificInfo: nil, frameTypes: [NSNumber(value: (n == 0 || n == 6 ? RTCFrameType.videoFrameKey : .videoFrameDelta).rawValue)])
+            Thread.sleep(forTimeInterval: 0.07)
+        }
+        Thread.sleep(forTimeInterval: 0.5)
+        encoder.release()
+        lock.lock(); defer { lock.unlock() }
+        return "\(profile) \(w)x\(h): start \(started), \(out.count) pictures\n  " + out.enumerated().filter { $0.offset < 3 || $0.element.hasPrefix("KEY") }.map { "\($0.offset): \($0.element)" }.joined(separator: "\n  ")
+    }
+}
+
 enum TestPicture {
     /// NV12: the left half red, the right half green (or, [blue], all of it blue), and a white bar that moves.
     static func make(_ w: Int, _ h: Int, _ step: Int, blue: Bool = false) -> CVPixelBuffer {

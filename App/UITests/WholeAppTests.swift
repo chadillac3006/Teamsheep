@@ -1,5 +1,6 @@
 import TSProto
 import UIKit
+import WebRTC
 import XCTest
 
 /// The finished app as a person uses it: installed on a simulated iPhone, opened for the first time, and gone through from
@@ -25,7 +26,7 @@ final class WholeAppTests: XCTestCase {
         try? (old + s + "\n").write(to: f, atomically: true, encoding: .utf8)
     }
 
-    private func problem(_ s: String) { problems.append(s); XCTFail(s) }
+    private func problem(_ s: String) { problems.append(s); if steps == 0 { note("BAD \(s)") }; XCTFail(s) }
     private func check(_ ok: Bool, _ what: @autoclosure () -> String) { if !ok { problem(what()) } }
 
     private func shot(_ name: String) {
@@ -709,6 +710,54 @@ final class WholeAppTests: XCTestCase {
     }
 
     // MARK: A long evening
+
+    /// Only the streams, both ways, a few times, with WebRTC's own warnings and a look at what the encoder makes.
+    func test3Streams() throws {
+        try prepareServer()
+        let logger = RTCCallbackLogger(); logger.severity = .warning
+        let lock = NSLock(); var lines = [String: Int](), order = [String]()
+        logger.start { m in
+            // Counted, without the numbers that differ each time
+            let k = m.replacingOccurrences(of: #"^\[[^\]]*\]\s*(\[[^\]]*\]\s*)?"#, with: "", options: .regularExpression).trimmingCharacters(in: .whitespacesAndNewlines)
+            lock.lock(); if lines[k] == nil { order.append(k) }; lines[k, default: 0] += 1; lock.unlock()
+        }
+        for (p, w, h) in [("42e01f", 640, 360), ("640c1f", 640, 360), ("640c34", 640, 360), ("640c34", 720, 1560)] { note("encoder " + EncoderLook.at(p, w, h)) }
+        app.launch()
+        if button("Connect").waitForExistence(timeout: 20) {
+            write("Robin", in: app.textFields.element(boundBy: 0), "the nickname")
+            write("127.0.0.1", in: app.textFields.element(boundBy: 1), "the address")
+            connectButton()
+        }
+        _ = allow(12)
+        guard seen("Gaming", 30) else { shot("streams-start"); return problem("it doesn't connect") }
+        until(10) { robin > 0 }
+        if let g = mia.channel("Gaming") { mia.join(g.id); tap(holding("Gaming"), "the channel") }
+        pause(2)
+        func formats(_ sdp: String?) -> String { (sdp ?? "none").components(separatedBy: "\r\n").filter { $0.hasPrefix("m=video") || ($0.hasPrefix("a=rtpmap") && $0.contains("/90000")) || $0.hasPrefix("a=fmtp") }.joined(separator: " | ") }
+        for i in 0..<4 {
+            mia.share(); until(15) { mia.streams.shareLive }
+            let row = miaRow(); until(6) { row.exists && row.isHittable }
+            row.coordinate(withNormalizedOffset: CGVector(dx: 1, dy: 0.5)).withOffset(CGVector(dx: -52, dy: 0)).tap()
+            let t = Date(); let ok = until(25) { redShare() > 0.04 }
+            note("streams: watching \(i + 1): \(ok ? "picture after \(Int(-t.timeIntervalSinceNow)) s" : "nothing")"); check(ok, "watching \(i + 1) shows nothing")
+            if i == 0 { note("streams: Mia offered: " + formats(mia.streams.debugOffer)) }
+            tap("Stop watching"); until(5) { !button("Stop watching").exists }; mia.stopSharing(); pause(1)
+        }
+        for i in 0..<4 {
+            tap("Share your screen"); tap("Go live"); pause(1.5); closeSystemSheet()
+            let rec = Recording()
+            check(until(10) { rec.start() }, "share \(i + 1): the app doesn't wait for the recording")
+            check(until(12) { mia.person("Robin")?.streaming == true }, "share \(i + 1) doesn't start")
+            mia.watch(robin); let t = Date(); let ok = until(25) { mia.look().frames > 10 }
+            note("streams: sharing \(i + 1): \(ok ? "picture after \(Int(-t.timeIntervalSinceNow)) s" : "nothing")"); check(ok, "share \(i + 1): no picture")
+            if i == 0 { note("streams: Mia answered: " + formats(mia.streams.debugAnswer)) }
+            mia.stopWatching(); tap("Share your screen"); until(8) { mia.person("Robin")?.streaming == false }; rec.stop(); pause(1)
+        }
+        lock.lock(); let said = order.map { "\(lines[$0]!)× \($0)" }; lock.unlock()
+        logger.stop()
+        try? said.joined(separator: "\n").write(to: Self.folder.appendingPathComponent("webrtc.txt"), atomically: true, encoding: .utf8)
+        mia.leave(); pause(1)
+    }
 
     func test2ALongEvening() throws {
         try prepareServer()
