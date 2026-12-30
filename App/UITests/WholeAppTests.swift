@@ -128,6 +128,7 @@ final class WholeAppTests: XCTestCase {
 
     /// The share of the screen's middle (or of [e]) whose colour is as [like] says.
     private func share(of e: XCUIElement? = nil, _ like: (Int, Int, Int) -> Bool) -> Double {
+        if let e = e, !e.exists || e.frame.isEmpty { return 0 }     // a picture of nothing would end the whole test
         let image = (e?.screenshot() ?? XCUIScreen.main.screenshot()).image
         guard let cg = image.cgImage else { return 0 }
         let w = min(300, cg.width), h = max(1, cg.height * w / cg.width)
@@ -138,6 +139,17 @@ final class WholeAppTests: XCTestCase {
         for i in 0..<(w * h) where like(Int(px[4 * i]), Int(px[4 * i + 1]), Int(px[4 * i + 2])) { n += 1 }
         return Double(n) / Double(w * h)
     }
+    /// The middle of what has this colour, as a part of the screen.
+    private func middle(_ like: (Int, Int, Int) -> Bool) -> CGVector? {
+        guard let cg = XCUIScreen.main.screenshot().image.cgImage else { return nil }
+        let w = 200, h = cg.height * w / cg.width
+        var px = [UInt8](repeating: 0, count: w * h * 4)
+        CGContext(data: &px, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4, space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)?
+            .draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+        var n = 0, x = 0, y = 0
+        for i in 0..<(w * h) where like(Int(px[4 * i]), Int(px[4 * i + 1]), Int(px[4 * i + 2])) { n += 1; x += i % w; y += i / w }
+        return n < 50 ? nil : CGVector(dx: Double(x) / Double(n * w), dy: Double(y) / Double(n * h))
+    }
     private func redShare() -> Double { share { r, g, b in r > 150 && g < 90 && b < 90 } }
     private func greenShare() -> Double { share { r, g, b in g > 110 && r < 90 && b < 90 } }
     private func talkingBlue(_ e: XCUIElement) -> Double { share(of: e) { r, g, b in r < 110 && g > 150 && b > 200 } }
@@ -146,11 +158,15 @@ final class WholeAppTests: XCTestCase {
     private func miaRow() -> XCUIElement { holding("Mia") }
 
     private func pickPhoto(add: Bool) {
-        pause(2.5)
-        let grid = app.images.matching(identifier: "PXGGridLayout-Info")
-        if grid.count > 0 { grid.element(boundBy: 0).tap() } else { app.coordinate(withNormalizedOffset: CGVector(dx: 0.17, dy: 0.45)).tap() }
-        pause(1)
-        if add { let b = app.buttons["Add"].firstMatch; if b.waitForExistence(timeout: 5) { b.tap() } else { problem("the photo picker has no Add button") } }
+        let grid = app.images.matching(identifier: "PXGGridLayout-Info"), done = app.buttons.matching(NSPredicate(format: "label IN {'Add', 'Done'}")).firstMatch
+        guard until(15, { grid.count > 0 }) else { return problem("the photo picker shows no photos") }
+        for _ in 0..<4 {
+            pause(1.5)
+            grid.element(boundBy: 0).coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            pause(1)
+            if !add || done.isEnabled { break }
+        }
+        if add { if done.exists, done.isEnabled { done.tap() } else { problem("a photo can't be chosen"); app.buttons["Cancel"].firstMatch.tap() } }
         pause(1.5)
     }
 
@@ -263,7 +279,13 @@ final class WholeAppTests: XCTestCase {
             mia.say("hi Robin, [b]bold[/b] and a link https://example.com/a?b=c \u{1F600}")
             check(seen("hi Robin"), "Mia's message isn't there")
             for i in 1...25 { mia.say("line \(i) of a long talk that goes over more than one line on a narrow phone screen"); pause(0.12) }
-            check(seen("line 25 of"), "the newest message isn't in view")
+            check(seen("line 25 of"), "the newest message isn't in view"); shot("25-lines")
+            // Someone who scrolled up to read stays there; at the end again, new lines come into view
+            app.scrollViews.element(boundBy: app.scrollViews.count - 1).swipeDown(); pause(1)
+            mia.say("came while reading"); pause(2)
+            check(!says("came while reading").isHittable, "a new message pulls the reader away")
+            for _ in 0..<6 where !says("came while reading").exists { app.scrollViews.element(boundBy: app.scrollViews.count - 1).swipeUp(velocity: .fast) }
+            pause(1); mia.say("came at the end"); check(seen("came at the end"), "back at the end, new messages don't come into view")
             if app.keyboards.count > 0 { app.swipeDown() }
         }
         step("private chat") {
@@ -400,8 +422,8 @@ final class WholeAppTests: XCTestCase {
             if case .failure(let e)? = box.value { problem("Mia can't upload: \(e)") }
             mia.say(Pictures.pictureMessage(name: file, cid: cid, folder: "/"))
             check(until(20) { redShare() > 0.06 }, "the picture isn't shown (red \(redShare()))")
-            let picture = app.buttons.allElementsBoundByIndex.last { $0.frame.height > 80 && $0.isHittable && $0.frame.width < 330 }
-            picture?.tap(); pause(1.5)
+            if let at = middle({ r, g, b in r > 150 && g < 90 && b < 90 }) { app.coordinate(withNormalizedOffset: at).tap() }
+            pause(1.5)
             check(button("Close").exists, "the picture doesn't open"); shot("picture-open"); close()
         }
         step("files") {
@@ -488,7 +510,7 @@ final class WholeAppTests: XCTestCase {
         step("the camera on a phone without one") {
             tap("Camera"); pause(1); tap("Go live")
             _ = allow(4); pause(2); shot("camera")
-            check(app.staticTexts.allElementsBoundByIndex.contains { $0.label.lowercased().contains("camera") }, "it isn't said that there is no camera")
+            check(says("camera").exists, "it isn't said that there is no camera")
             if mia.person("Robin")?.streaming == true || says("Sharing").exists { tap("Camera") }
         }
         step("settings, every tab") { try everySetting() }
@@ -707,7 +729,7 @@ final class WholeAppTests: XCTestCase {
             let rec = Recording()
             check(until(10) { rec.start() }, "share \(i + 1): the app doesn't wait for the recording")
             check(until(12) { mia.person("Robin")?.streaming == true }, "share \(i + 1) doesn't start")
-            mia.watch(robin); check(until(20) { mia.look().frames > 10 }, "share \(i + 1): no picture"); mia.stopWatching()
+            mia.watch(robin); check(until(20) { mia.look().frames > 10 }, "share \(i + 1): no picture (\(mia.streams.status); \(mia.look().frames) pictures; \(mia.errors.suffix(2)))"); mia.stopWatching()
             tap("Share your screen"); check(until(8) { mia.person("Robin")?.streaming == false }, "share \(i + 1) doesn't end"); rec.stop(); pause(1)
         }
         round("sheets opened and closed", 24) { _ in
@@ -716,7 +738,9 @@ final class WholeAppTests: XCTestCase {
         }
         round("channels changed", 32) { i in tap(holding(i % 2 == 0 ? "Movie night" : "Gaming"), "the channel"); pause(0.25) }
         round("messages", 400) { i in mia.say("message \(i) with some words in it"); if i % 10 == 9 { pause(0.3) } }
-        try round("connecting and leaving", 20) { i in
+        // The server counts connections (see ServerMannersTests): not more often than it likes
+        round("connecting and leaving", 8) { i in
+            pause(18)
             tap("Disconnect"); check(button("Connect").waitForExistence(timeout: 8), "round \(i + 1): no connect screen")
             connectButton(); check(seen("Gaming", 25), "round \(i + 1): it doesn't connect")
         }

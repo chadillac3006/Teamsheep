@@ -774,8 +774,22 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
         }
     }
 
+    /// A connection's state in the debug log.
+    private static func name(_ s: RTCPeerConnectionState) -> String {
+        switch s {
+        case .new: return "new"
+        case .connecting: return "connecting"
+        case .connected: return "connected"
+        case .disconnected: return "interrupted"
+        case .failed: return "failed"
+        case .closed: return "closed"
+        @unknown default: return "?"
+        }
+    }
+
     fileprivate func viewerState(_ clid: Int, _ state: RTCPeerConnectionState) {
         DispatchQueue.main.async {
+            if self.viewers[clid] != nil { DebugLog.shared.add("Share: a viewer's connection is \(Self.name(state))") }
             guard let v = self.viewers[clid], state == .failed else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 20) {
                 if self.viewers[clid] === v, v.pc.connectionState == .failed { self.dropViewer(clid) }
@@ -983,6 +997,7 @@ final class StreamEngine: NSObject, ObservableObject, RTCPeerConnectionDelegate 
     func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCPeerConnectionState) {
         DispatchQueue.main.async {
             guard let w = self.watch, w.pc === peerConnection else { return }
+            DebugLog.shared.add("Stream: the connection is \(Self.name(newState))")
             switch newState {
             case .connected: self.status = self.watchStatus(w)
             case .failed:

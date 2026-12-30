@@ -699,6 +699,26 @@ struct PersonRow: View {
 
 extension Pictures.ChannelPicture: Identifiable { public var id: String { "\(cid)|\(path)" } }
 
+/// Notes when the person moves the list themselves, and whether they left it at its end. (iOS says so from iOS 18; before
+/// that the newest line always comes into view.)
+struct ScrolledByHand: ViewModifier {
+    @Binding var following: Bool
+    @State private var hand = false
+
+    func body(content: Content) -> some View {
+        if #available(iOS 18.0, *) {
+            content.onScrollPhaseChange { _, now, about in
+                if now == .interacting { hand = true; following = false }
+                if now == .idle, hand {
+                    hand = false
+                    let g = about.geometry
+                    following = g.contentOffset.y + g.containerSize.height + 60 >= g.contentSize.height + g.contentInsets.bottom
+                }
+            }
+        } else { content }
+    }
+}
+
 struct ChatPane: View {
     @EnvironmentObject var session: Session
     @Binding var message: String
@@ -718,6 +738,20 @@ struct ChatPane: View {
             }
     }
 
+    /// Whether the newest line is kept in view: until the person scrolls up to read, and again once they are back at the end.
+    @State private var following = true
+    @State private var lastScroll = Date.distantPast
+
+    private func toEnd(_ proxy: ScrollViewProxy, animated: Bool = false) {
+        guard following else { return }
+        func go() { if following, let last = session.chat.last { proxy.scrollTo(last.id, anchor: .bottom) } }
+        // Lines that come quickly are jumped to: one movement would cut off the other
+        if animated, Date().timeIntervalSince(lastScroll) > 0.6 { withAnimation(.easeOut(duration: 0.2)) { go() } } else { go() }
+        lastScroll = Date()
+        // Once more when the new lines have their real height, and when a picture has come
+        for later in [0.05, 0.35, 1.5] { DispatchQueue.main.asyncAfter(deadline: .now() + later) { go() } }
+    }
+
     /// Not while the camera is shared: only one can have it.
     private var canTakePhoto: Bool { UIImagePickerController.isSourceTypeAvailable(.camera) && !session.streams.cameraOn }
 
@@ -734,9 +768,15 @@ struct ChatPane: View {
                         }
                         .padding(12)
                     }
-                    .onChange(of: session.chat.count) { _ in
-                        if let last = session.chat.last { withAnimation { proxy.scrollTo(last.id, anchor: .bottom) } }
+                    .modifier(ScrolledByHand(following: $following))
+                    // The last line, not their number: a full chat drops an old line for each new one
+                    .onChange(of: session.chat.last?.id) { _ in
+                        if session.chat.last?.outgoing == true { following = true }
+                        toEnd(proxy, animated: true)
                     }
+                    .onChange(of: session.conversation) { _ in following = true; toEnd(proxy) }
+                    .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidShowNotification)) { _ in toEnd(proxy) }
+                    .onAppear { toEnd(proxy) }
                 }
                 HStack(spacing: 8) {
                     if session.conversation == nil {

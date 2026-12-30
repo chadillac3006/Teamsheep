@@ -245,6 +245,13 @@ struct ControlsNotes: View {
     }
 }
 
+extension View {
+    /// Pulling the list down takes the keyboard along, as in iOS's own apps (iOS 16 and later).
+    @ViewBuilder func pullsKeyboardDown() -> some View {
+        if #available(iOS 16.0, *) { scrollDismissesKeyboard(.interactively) } else { self }
+    }
+}
+
 /// What the row under the buttons says about our share.
 enum ShareLine {
     static func text(_ s: StreamEngine) -> String {

@@ -10,6 +10,7 @@ struct TeamsheepApp: App {
     var body: some Scene {
         WindowGroup {
             RootView().environmentObject(session)
+                .pullsKeyboardDown()
                 .onAppear { if outside == nil { outside = session.followOutside() } }
                 .onOpenURL { url in
                     if let link = ServerLink.from(url) { session.openedByLink = true; session.incomingLink = link }

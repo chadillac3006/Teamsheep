@@ -43,7 +43,10 @@ final class Friend: NSObject, TsClientListener, RTCVideoRenderer {
 
     // MARK: What the server says
 
-    func onConnected(clientId: Int) { DispatchQueue.main.async { self.ownId = clientId; self.online = true } }
+    func onConnected(clientId: Int) {
+        client.sendCommand("channelsubscribeall")      // to see who goes where
+        DispatchQueue.main.async { self.ownId = clientId; self.online = true }
+    }
     func onDisconnected(reason: String?) {
         files?.onDisconnected()
         let how = client?.steps ?? ""
