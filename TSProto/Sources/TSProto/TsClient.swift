@@ -490,6 +490,28 @@ public final class TsClient {
         sendInit(init0())
     }
 
+    /// Nothing gets out or in, as in a tunnel (for the tests).
+    func debugTunnel(_ on: Bool) { queue.async { self.tunnel = on } }
+    private var tunnel = false
+    /// How long the server may be silent before the connection counts as lost.
+    var patienceMs = TsClient.silenceMs
+
+    /// Goes on over a new socket: the phone has another network now, and with it another address.
+    func newPath() {
+        queue.async {
+            guard self.state == .connected, let ip = self.serverAddress, let o = self.opts, let port = NWEndpoint.Port(rawValue: UInt16(o.port)) else { return }
+            self.connection?.cancel()
+            let conn = NWConnection(host: NWEndpoint.Host(ip), port: port, using: .udp)
+            self.connection = conn
+            conn.stateUpdateHandler = { [weak self] st in
+                guard let self = self, self.connection === conn else { return }
+                if case .failed(let error) = st { self.networkError(error) }
+            }
+            conn.start(queue: self.queue)
+            self.receiveNext(conn)
+        }
+    }
+
     private func receiveNext(_ conn: NWConnection) {
         conn.receiveMessage { [weak self] data, _, _, error in
             guard let self = self, self.connection === conn else { return }
@@ -575,7 +597,7 @@ public final class TsClient {
             }
         }
         // Silence before the server ever answered isn't a lost connection: there never was one
-        if t - lastHeard > TsClient.silenceMs {
+        if t - lastHeard > patienceMs {
             if heardAny { fail("Connection lost", .lost) } else { fail(TsClient.noAnswer, .noAnswer) }
         }
     }
@@ -689,7 +711,7 @@ public final class TsClient {
     }
 
     private func sendRaw(_ raw: Bytes) {
-        guard let conn = connection else { return }
+        guard let conn = connection, !tunnel else { return }
         // Every datagram that leaves counts, the resends too (they cost the same on the wire)
         stats.outgoing(type: Int(raw[TsClient.mac + 4] & 0x0f), bytes: raw.count)
         conn.send(content: Data(raw), completion: .contentProcessed { [weak self] error in
@@ -706,7 +728,7 @@ public final class TsClient {
 
     private func handlePacket(_ raw: Bytes) {
         let mac = TsClient.mac
-        if raw.count < mac + TsClient.s2cHeader { return }
+        if raw.count < mac + TsClient.s2cHeader || tunnel { return }
         let id = (Int(raw[mac]) << 8) | Int(raw[mac + 1])
         let typeByte = Int(raw[mac + 2])
         let type = typeByte & 0x0f

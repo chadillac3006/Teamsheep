@@ -1,0 +1,41 @@
+name: server lab
+
+# How a TeamSpeak 6 server takes connections that come often, twice or from elsewhere (TSProto/Tests/.../ServerMannersTests),
+# measured on a server of our own. By hand, or by pushing the branch "whole-lab".
+permissions:
+  contents: read
+
+on:
+  push:
+    branches: ["whole-lab"]
+  workflow_dispatch:
+
+jobs:
+  lab:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ runner.temp }}/ts/linux.qcow2
+            ${{ runner.temp }}/ts/server.tar
+            ${{ runner.temp }}/ts/libatomic.deb
+          key: test-server-1
+          restore-keys: test-server-
+      - name: The server
+        run: |
+          brew install qemu > /dev/null 2>&1
+          (cd TSProto && swift build --build-tests 2>&1 | tail -2)
+          scripts/test-server.sh start "$RUNNER_TEMP/ts"
+          sleep 20
+      - name: What it does
+        working-directory: TSProto
+        env:
+          TS_LAB: "127.0.0.1:9987"
+        run: |
+          swift test --filter ServerMannersTests 2>&1 | grep -E "LAB|error:|Executed"
+          strings "$RUNNER_TEMP/ts/serial.log" | grep -aE '^[0-9]{4}-.*\|' | grep -v "E2EE_CA\|DEBUG" | sort -u | tail -40 | cut -c1-240
