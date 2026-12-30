@@ -78,7 +78,7 @@ nohup "${M[@]}" -accel tcg,thread=multi -smp 2 -m 1024 -display none -serial fil
   -netdev user,id=n,hostfwd=udp:127.0.0.1:9987-:9987,hostfwd=tcp:127.0.0.1:30033-:30033 -device virtio-net-pci,netdev=n \
   -netdev user,id=m,net=10.0.3.0/24,hostfwd=udp:127.0.0.1:9988-:9987 -device virtio-net-pci,netdev=m > qemu.log 2>&1 &
 echo $! > pid; sudo -n renice -n -15 -p $! > /dev/null 2>&1 || true     # it must not starve beside the simulator
-for i in $(seq 1 120); do
+for i in $(seq 1 240); do
   sleep 5
   KEY=$(grep -aoE 'token=[A-Za-z0-9+/=]{20,}' serial.log 2>/dev/null | head -1 | cut -d= -f2-)
   [ -z "$KEY" ] || { echo "$KEY" > key; echo "server up after $((i * 5)) s"; exit 0; }
