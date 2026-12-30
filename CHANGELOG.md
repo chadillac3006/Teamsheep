@@ -4,6 +4,12 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test55
+- The README has pictures of the app, a list of its features, and a guide of its own for each of the three ways to install it: SideStore, AltStore Classic and Sideloadly. AltStore Classic now needs a computer only for the first install on iOS 17.4 or later.
+- The app's page in SideStore and AltStore shows pictures of it too.
+- The card on the lock screen makes "Sharing your screen" a little smaller instead of cutting it off in languages where it is longer.
+- The app itself is otherwise the same as v0.3.0-test54.
+
 ## v0.3.0-test54
 - Fixed: the app could be ended by iOS while its audio was being set up again. That happens when iOS's audio service doesn't answer in time, and Teamsheep gave it more to do than needed. It was seen in a slow simulator, with a crash report, and would be rare on a phone. Now a connection you cancel at once starts no audio, and changing how voices play keeps the audio running unless the echo removal has to be switched on or off.
 - Tested in CI: connecting and leaving ten times in a row, and changing the way voices play.

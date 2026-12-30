@@ -5,79 +5,178 @@ An unofficial TeamSpeak 6 client for iPhone, with voice, chat and screen sharing
 Teamsheep is an iOS port of [PocketTS](https://github.com/KorppuJauho/pocketts), an unofficial TeamSpeak client for
 Android by KorppuJauho. The protocol layer and the app's behaviour follow PocketTS; the code is rewritten in Swift.
 
-**Status:** test builds. Everything PocketTS 1.11 does that an iPhone allows is in the app (the full list, with what is
-missing and why, is in [PARITY.md](PARITY.md)):
+**Status:** test builds. **Its makers haven't run it on a real iPhone yet.** Some 310 automated tests run on every change, in an iPhone
+simulator and, for the connection itself, against a real TeamSpeak 6 server. A simulator has no real microphone, camera or
+phone calls, so expect bugs there first.
 
-- voice with push to talk, voice activation or open mic, whispering, noise removal, reconnecting by itself
-- channel and private chat with pictures and files, pokes, notifications, encrypted chat history
-- watching streams (in the app, full screen or in a floating window) with their sound and volume
-- sharing the screen with the phone's sound, and the camera (front, back or both)
-- channels, groups, moving, kicking and banning for those the server lets
-- favourites, several identities, invite links, themes, sound packs and 15 languages
+[**Screenshots**](#screenshots) · [**Features**](#features) · [**Install it**](#install-it-on-an-iphone) · [**Releases**](https://github.com/chadillac3006/Teamsheep/releases)
 
-**It has not been run on a real iPhone by its makers.** Some 310 automated tests run on every change, in an iPhone simulator
-and, for the connection itself, against a real TeamSpeak 6 server. A simulator has no microphone, camera or phone calls,
-so expect bugs there first. Settings, Advanced, Debug log makes a log you can send along with a bug report; server addresses,
-names and messages are left out of it.
+## Screenshots
 
-## Installing on an iPhone (free Apple ID)
+Taken in the iPhone 16 simulator. The server, the people and the stream are made up. Tap a picture to see it larger.
 
-There is no App Store version. The release is an unsigned `.ipa` that an installer signs with your own Apple ID. A free
-Apple ID's apps stop working after **7 days** unless they are refreshed before then; nothing is lost when that happens.
+| Channels | Watching a stream | Chat | Sharing your screen |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/server.png" width="200" alt="A server's channels with the people in them, one of them talking"> | <img src="docs/screenshots/stream.png" width="200" alt="A stream playing above the channels, with its volume"> | <img src="docs/screenshots/chat.png" width="200" alt="The channel's chat with a picture in it"> | <img src="docs/screenshots/golive.png" width="200" alt="Choices before going live: resolution, frame rate, bitrate, viewer limit, phone sound"> |
 
-| | Computer needed | Every 7 days |
-|---|---|---|
-| **SideStore** (best when you only have the iPhone) | once, for the first install | on the iPhone itself, or by itself in the background |
-| **AltStore Classic** | for the first install and each refresh | by itself while the computer runs AltServer on the same Wi-Fi |
-| **Sideloadly** | for the first install and each refresh | repeat the install |
+| Connecting | You are live | One person | Settings |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/connect.png" width="200" alt="Favourites in folders and the fields to connect"> | <img src="docs/screenshots/sharing.png" width="200" alt="The screen is being shared, three are watching"> | <img src="docs/screenshots/person.png" width="200" alt="A person's volume, poke, whisper, chat and connection"> | <img src="docs/screenshots/settings.png" width="200" alt="Microphone settings: noise removal, voice activation, push-to-talk"> |
 
-### SideStore
+| Light theme | Your own background | Stream in full screen, and the lock screen card |
+|:---:|:---:|:---:|
+| <img src="docs/screenshots/light.png" width="200" alt="The channels in the light theme"> | <img src="docs/screenshots/picture.png" width="200" alt="The channels over a background picture"> | <img src="docs/screenshots/fullscreen.png" width="400" alt="A stream over the whole screen, the phone held sideways"><br><br><img src="docs/screenshots/lockscreen.png" width="260" alt="The card with microphone, sound and disconnect buttons"> |
 
-1. **Once, on a borrowed Windows PC, Mac or Linux computer:** follow [SideStore's own guide](https://docs.sidestore.io/docs/installation/install)
-   (iOS 18 or later; also 15 to 17). It installs SideStore on the iPhone with a small program called iloader.
-2. **On the iPhone, in SideStore,** open *Sources*, tap **+** and add this address:
-   `https://raw.githubusercontent.com/chadillac3006/Teamsheep/source/apps.json`
-   Teamsheep is in the list then, and so is every new build. (Or download **Teamsheep.ipa** from the
-   [releases](https://github.com/chadillac3006/Teamsheep/releases) in Safari and open it with **+** under *My Apps*.)
-3. Tap to install, and choose **Keep App Extensions** when it asks.
-4. **Before 7 days are over,** open SideStore, *My Apps*, and refresh. SideStore's guide says how to have it done by itself.
+## Features
 
-### AltStore Classic or Sideloadly
+**Voice**
+- Voice activation, push-to-talk or an always open microphone
+- Echo and noise removal by the phone, and AI noise removal (RNNoise) on top if you want it
+- A volume for each person, one for everybody, and one for your microphone
+- Whisper to people or to a whole channel
+- Loudspeaker, earpiece, headphones or Bluetooth, beside the sound of games and videos
+- Keeps running in the background, and reconnects by itself when the network drops or changes
 
-1. Install [AltServer](https://altstore.io) (AltStore *Classic*; *PAL* is another app) or [Sideloadly](https://sideloadly.io) on a
-   Windows PC or a Mac. Connect the iPhone with a cable, unlock it and trust the computer.
-2. **Sideloadly:** drag `Teamsheep.ipa` from the [releases](https://github.com/chadillac3006/Teamsheep/releases) in, enter your
-   Apple ID and press Start. Under *Advanced options*, leave *Remove app extensions* off.
-   **AltStore:** put AltStore on the iPhone from the AltServer icon, then add the address above under *Sources*, or open the
-   `.ipa` under *My Apps*. Choose **Keep App Extensions** when it asks.
+**Streams**
+- Watch screens and cameras: above the channels, in full screen with zoom, as a small picture, or in a floating window over other apps
+- A stream's own sound and volume
+- Share your screen with the phone's sound, from any app
+- Share your camera: front, back or both at once, with zoom, focus, flashlight and ring light
+- Choose resolution (480p to 1440p), frame rate (5 to 60), bitrate and how many may watch
+
+**Chat**
+- Channel chat and private chat, pokes, and notifications for them
+- Send and save pictures, up to ten at once, or take a photo
+- Chat history kept encrypted on the phone
+- A browser for the channels' files
+
+**Servers**
+- Favourites in folders, each with its own channel, nickname and identity
+- TeamSpeak invite links, server nicknames and the community servers
+- Several identities, with import, export and security level
+- For those the server lets: create, edit and move channels, groups, move, kick and ban
+
+**On the iPhone**
+- A card on the lock screen and in the Dynamic Island: microphone, sound, disconnect (iOS 17 or later)
+- Buttons for Control Center and the Action button (iOS 18 or later)
+- Mutes itself and pauses streams during a phone call
+- Dark and light theme, text size, background picture, four places for the buttons, sound packs
+- 15 languages. No account, no ads, no tracking
+
+Everything PocketTS 1.11 does that an iPhone allows is in. What is missing, and why, is in [PARITY.md](PARITY.md).
+
+## Install it on an iPhone
+
+For iOS 15 or later, with a free Apple ID. There is no App Store version: a small installer signs the app with your own Apple ID.
+**Choose one of these three.** All of them need a computer at least once: a Windows PC or a Mac (for SideStore also Linux).
+
+| | Computer needed | Every 7 days | Choose it when |
+|---|---|---|---|
+| **[1. SideStore](#1-sidestore)** | only for the first install (Linux works too) | refresh on the iPhone, or let it do it by itself | you only have the iPhone and can borrow a computer once |
+| **[2. AltStore Classic](#2-altstore-classic)** | for the first install; from iOS 17.4 not after that | refreshes by itself | you have a computer at home, or iOS 17.4 or later |
+| **[3. Sideloadly](#3-sideloadly)** | for the install and each refresh | by itself while the computer is on, or install again | you want the fewest steps today |
+
+**Good to know first**
+- **7 days:** an app signed with a free Apple ID stops opening after 7 days unless it is refreshed. Nothing is lost: refresh it and it opens again.
+- **3 apps:** a free Apple ID can have three such apps on the iPhone at once. SideStore or AltStore is one, Teamsheep another.
+- **Keep the app extensions** if the installer asks. They are the screen sharing and the lock screen card. Without them the rest works.
+- The Apple ID is typed into the installer, not into Teamsheep. If you'd rather not use your own, make a second free one for this.
+
+### 1. SideStore
+
+*Once, at the computer:*
+1. On the iPhone, set a passcode if there is none and join Wi-Fi.
+2. On the computer, install what [SideStore's list](https://docs.sidestore.io/docs/installation/prerequisites) names: **iloader**, and on Windows also **iTunes**.
+3. Connect the iPhone with a cable, unlock it and tap **Trust**.
+4. Open iloader, sign in with your Apple ID, select the iPhone and choose **Install SideStore (Stable)**.
+
+*On the iPhone:*
+
+5. [Trust the app and turn on Developer Mode](#trust-and-developer-mode).
+6. Set up the small VPN app that [SideStore's guide](https://docs.sidestore.io/docs/installation/install) names, turn it on and open SideStore. The VPN lets
+   the iPhone install apps by itself. It has to be on whenever you install or refresh, on Wi-Fi.
+7. Sign in to SideStore with the same Apple ID. Under **My Apps**, tap **7 DAYS** beside SideStore once to see that refreshing works.
+8. Under **Sources**, tap **+** and add this address:
+   ```
+   https://raw.githubusercontent.com/chadillac3006/Teamsheep/source/apps.json
+   ```
+9. Open Teamsheep there and install it. Choose **Keep App Extensions** if it asks.
+
+- **Each week:** turn the VPN on, open SideStore, **My Apps**, **Refresh All**.
+- **Updates:** new builds show up in SideStore. Install them over the old one.
+
+### 2. AltStore Classic
+
+*Once, at the computer:*
+1. Install **AltServer** from [altstore.io](https://altstore.io) (AltStore *Classic*; *AltStore PAL* is another app). On Windows, install iTunes from the Microsoft
+   Store first. Their guides: [Windows](https://faq.altstore.io/altstore-classic/how-to-install-altstore-windows), [Mac](https://faq.altstore.io/altstore-classic/how-to-install-altstore-macos).
+2. Start AltServer (on Windows with *Run as administrator*). Its icon appears beside the clock, on a Mac in the menu bar.
+3. Connect the iPhone with a cable, unlock it and tap **Trust**. Turn on syncing over Wi-Fi for it, in iTunes or in Finder.
+4. Click the AltServer icon, choose **Install AltStore** and the iPhone, and enter your Apple ID.
+
+*On the iPhone:*
+
+5. [Trust the app and turn on Developer Mode](#trust-and-developer-mode).
+6. **iOS 17.4 or later:** open AltStore, *Settings*, **Set up Remote AltServer**. From then on AltStore works without the computer.
+   **On an older iOS:** AltServer has to run on a computer in the same Wi-Fi whenever AltStore installs or refreshes something.
+7. Under **Sources**, tap **+** and add this address:
+   ```
+   https://raw.githubusercontent.com/chadillac3006/Teamsheep/source/apps.json
+   ```
+8. Open Teamsheep there and install it. Choose **Keep App Extensions** if it asks.
+
+- **Each week:** AltStore refreshes by itself (*Settings*, *Background Refresh*). To be sure, open **My Apps**, **Refresh All**.
+- **Updates:** new builds show up in AltStore. Install them over the old one.
+
+### 3. Sideloadly
+
+1. On the computer, install **[Sideloadly](https://sideloadly.io)**. On Windows it needs iTunes and iCloud **from Apple's website**, not from the Microsoft Store;
+   the links are on Sideloadly's page.
+2. Download **Teamsheep.ipa** from the [newest release](https://github.com/chadillac3006/Teamsheep/releases).
+3. Connect the iPhone with a cable, unlock it and tap **Trust**.
+4. Drag `Teamsheep.ipa` into Sideloadly, enter your Apple ID and press **Start**. In the advanced options, leave everything that removes
+   app extensions off.
+5. On the iPhone, [trust the app and turn on Developer Mode](#trust-and-developer-mode).
+
+- **Each week:** Sideloadly can refresh it by itself while the computer is on and sees the iPhone. Otherwise do steps 3 and 4 again.
+- **Updates:** download the newer `Teamsheep.ipa` and do steps 3 and 4 again, over the old one.
+
+### Trust and Developer Mode
+
+Needed once, after the first install with any of the three:
+1. **Trust:** iPhone *Settings* → *General* → *VPN & Device Management* → your Apple ID → **Trust**.
+2. **Developer Mode** (iOS 16 or later): *Settings* → *Privacy & Security* → at the very bottom **Developer Mode** → on. The iPhone restarts and asks
+   once more. The switch is only there after an app has been installed this way.
 
 ### The first start
 
-1. **Trust it.** iPhone Settings → General → VPN & Device Management → your Apple ID → Trust. Then turn on Developer Mode:
-   Settings → Privacy & Security → Developer Mode (at the bottom; it appears after the first install), and let the phone restart.
-2. **Connect.** Open Teamsheep, enter the server address and a nickname, tap Connect.
-3. **Say yes** to the microphone (or nobody hears you) and to the local network (or streams from people on the same Wi-Fi may
-   not arrive). A no can be changed under iPhone Settings → Apps → Teamsheep.
-4. **Share the screen.** Tap the screen button, *Go live*, then *Start Broadcast* in iOS's own window (**Teamsheep Screen** is
-   chosen there). Now open what you want to show. The red mark at the top of the screen stops it. The camera has its own button.
+1. Open Teamsheep, type a nickname and the server's address, and tap **Connect**.
+2. **Allow the microphone**, or nobody hears you, and **the local network**, or streams from people on the same Wi-Fi may not arrive. A no can be
+   changed in iPhone *Settings* → *Apps* → *Teamsheep*.
+3. **To share the screen,** tap the button with the two rectangles, then **Go live**, then **Start Broadcast** in iOS's own window (*Teamsheep Screen* is
+   chosen there). Now open what you want to show. The red mark at the top of the screen ends it. The camera has its own button.
 
-**Updating:** with the source, SideStore and AltStore offer the new build. Otherwise install the newer `.ipa` over the old one the
-same way. Don't delete the app first: your identity, servers and settings stay.
+**Don't delete the app to update it.** Installed over the old one, it keeps your identity, servers and settings.
 
-**Keep the app extensions.** The app has three parts (the app, screen sharing, the lock screen buttons). Without them everything
-works except screen sharing and the lock screen. They use three of a free Apple ID's ten weekly app IDs.
+### If something doesn't work
 
 | When | Do this |
 |---|---|
-| "Unable to verify" or the app won't open | The 7 days are over, or it isn't trusted yet: refresh it, or see *The first start* |
+| "Unable to verify", or the app won't open | The 7 days are over (refresh it), or it isn't trusted yet (see *Trust and Developer Mode*) |
+| There is no Developer Mode switch | It appears after the first app was installed this way; restart the iPhone if it doesn't |
+| SideStore can't install or refresh | Turn its VPN on and use Wi-Fi |
+| AltStore says it can't find AltServer | Same Wi-Fi as the computer and AltServer running, or set up Remote AltServer |
+| The installer says there are too many apps | Three at once with a free Apple ID: remove or deactivate one |
 | Screen sharing says a part was left out | Install again and keep the app extensions |
-| Others hear themselves | Settings → Playback → *Phone call*, or use headphones |
-| Something else | Settings → Advanced → Debug log, and send it with what you did |
+| Others hear themselves | *Settings* → *Playback* → *Phone call*, or use headphones |
+| Something else | *Settings* → *Advanced* → *Debug log*, and send it with what you did. It leaves out server addresses, names and messages |
+
+## For developers
 
 **Making a new release (maintainers):** run the *release* workflow in the Actions tab with a tag such as `v0.1.0-test2`,
 or push a tag starting with `v`. It builds the app and publishes the `.ipa` as a pre-release.
 
-## Building
+### Building
 
 `TSProto/` is a Swift package (protocol, no UI): `swift test`. `App/` is the iPhone app: run `scripts/fetch-rnnoise.sh`
 once (it downloads RNNoise for the AI noise removal and checks its SHA-256), then `xcodegen generate` in `App/` and open

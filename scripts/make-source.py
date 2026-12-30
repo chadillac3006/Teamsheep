@@ -11,6 +11,7 @@ import datetime, json, os, plistlib, re, sys, zipfile
 REPO = "chadillac3006/Teamsheep"
 RAW = f"https://raw.githubusercontent.com/{REPO}"
 KEEP = 10
+SHOTS = ["server", "stream", "chat", "golive", "person", "settings"]    # shown on the app's page, as in the README
 
 
 def changes(path, tag):
@@ -45,6 +46,9 @@ def main():
         before = json.load(open(out, encoding="utf-8"))["apps"][0]["versions"]
     versions = [now] + [v for v in before if v["buildVersion"] != now["buildVersion"]]
     versions.sort(key=lambda v: int(v["buildVersion"]), reverse=True)
+    for n in SHOTS:
+        if not os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)), f"../docs/screenshots/{n}.png")):
+            sys.exit(f"no picture {n}")
     icon = f"{RAW}/main/App/Sources/Assets.xcassets/AppIcon.appiconset/ICON"
     folder = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../App/Sources/Assets.xcassets/AppIcon.appiconset")
     icon = icon.replace("ICON", sorted(f for f in os.listdir(folder) if f.endswith(".png"))[0])
@@ -60,6 +64,7 @@ def main():
                                     "for Android, free software under the GPL-3.0.\n\nTest builds. If the installer asks about app extensions, keep them: screen "
                                     "sharing and the lock screen buttons are two of them.",
             "iconURL": icon, "tintColor": "#2580C3", "category": "social",
+            "screenshots": [f"{RAW}/main/docs/screenshots/{n}.png" for n in SHOTS],
             "versions": versions[:KEEP],
             "appPermissions": {"entitlements": [], "privacy": privacy},
         }],
