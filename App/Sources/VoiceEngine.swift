@@ -239,8 +239,6 @@ final class VoiceEngine {
             old.stop()
         }
         // The players still tell, on a thread of their own, what they had been given: they are let go of a little later
-        let gone: [AnyObject] = [old, voices] + speakers.values.map { $0.node }
-        audioQueue.asyncAfter(deadline: .now() + 2) { withExtendedLifetime(gone) {} }
         tapped = false; tapFormat = nil
         speakers.removeAll()
         streamNode = nil    // `wire` puts it back
@@ -292,9 +290,7 @@ final class VoiceEngine {
         // Not with "queue: .main": whoever tells us would wait until the main thread has been here. When that is waiting for
         // the audio just then (leaving a call as headphones connect), neither would ever go on
         func on(_ name: Notification.Name, _ what: @escaping (VoiceEngine, Notification) -> Void) {
-            observers.append(nc.addObserver(forName: name, object: nil, queue: nil) { [weak self] n in
-                DispatchQueue.main.async { if let self = self, self.running { what(self, n) } }
-            })
+            observers.append(nc.addObserver(forName: name, object: nil, queue: .main) { [weak self] n in if let self = self, self.running { what(self, n) } })
         }
         on(AVAudioSession.interruptionNotification) { e, n in
             guard let raw = n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt, let type = AVAudioSession.InterruptionType(rawValue: raw) else { return }
