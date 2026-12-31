@@ -386,8 +386,10 @@ final class ShareCareTests: XCTestCase {
         server.watcher.watch(streamerId: 1, streamId: server.streamId)
         XCTAssertTrue(waitUntil(30) { server.watcher.videoTrack != nil })
         let counter = FrameCounter()
-        server.watcher.videoTrack?.add(counter)
-        XCTAssertTrue(waitUntil(45) { counter.count >= 20 }, "\(counter.count) pictures; the silent encoder was asked \(SilentEncoder.asked) times")
+        // While nothing comes the watcher may start the stream over, with a new track
+        var track: RTCVideoTrack?
+        func follow() { if let t = server.watcher.videoTrack, t !== track { track = t; t.add(counter) } }
+        XCTAssertTrue(waitUntil(45) { follow(); return counter.count >= 20 }, "\(counter.count) pictures; the silent encoder was asked \(SilentEncoder.asked) times")
         XCTAssertGreaterThan(SilentEncoder.asked, 0, "H.264 is still tried first")
         server.watcher.stopWatching()
         server.sharer.stopShare()
