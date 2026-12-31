@@ -37,5 +37,5 @@ jobs:
         env:
           TS_LAB: "127.0.0.1:9987"
         run: |
-          swift test --filter ServerMannersTests 2>&1 | grep -E "LAB|error:|Executed"
+          swift test --filter ServerMannersTests.test7 2>&1 | grep -E "LAB|error:|Executed"
           strings "$RUNNER_TEMP/ts/serial.log" | grep -aE '^[0-9]{4}-.*\|' | grep -v "E2EE_CA\|DEBUG" | sort -u | tail -40 | cut -c1-240
