@@ -248,7 +248,7 @@
 "Not now": "Şimdi değil",
 "Now choose “Teamsheep Screen” and tap Start Broadcast": "Şimdi “Teamsheep Screen” seç ve Yayını Başlat'a dokun",
 "Number": "Numara",
-"Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.": "Teamsheep günde bir kez GitHub üzerinden daha yeni bir sürüm çıkıp çıkmadığına bakar ve çıktıysa bağlanma ekranında söyler. Seninle ilgili hiçbir şey gönderilmez.",
+"Each time it opens, Teamsheep asks GitHub whether a newer version is out, and tells you. Nothing about you is sent.": "Teamsheep her açıldığında GitHub üzerinden daha yeni bir sürüm çıkıp çıkmadığına bakar ve sana söyler. Seninle ilgili hiçbir şey gönderilmez.",
 "Only if the server's pictures and avatars don't load: its file transfer is on another port.": "Yalnızca sunucunun resimleri ve avatarları yüklenmiyorsa: dosya aktarımı başka bir porttadır.",
 "Only public, peer to peer sharing works today: TeamSpeak's servers don't offer the others yet, and the app doesn't know how they are asked for.": "Bugün yalnızca herkese açık, cihazdan cihaza paylaşım çalışıyor: TeamSpeak sunucuları diğerlerini henüz sunmuyor ve uygulama bunların nasıl isteneceğini bilmiyor.",
 "Only with a sound pack": "Yalnızca ses paketiyle",

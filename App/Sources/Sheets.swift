@@ -296,7 +296,7 @@ struct SettingsView: View {
             check("Pause streams during calls", $session.settings.pauseStreamsInCalls, "A stream you watch stops showing and playing during a phone call, and one you share is paused for its viewers. Both carry on when it ends.")
             check("Allow joining spacer channels", $session.settings.joinSpacers, "Tapping a spacer (a divider line or title in the channel list) joins it like any channel. Some servers use one as their AFK channel. Off, spacers can't be joined by a stray tap.")
             check("Headset button is push-to-talk", $session.settings.headsetPtt, "In push-to-talk mode, press the button on your headphones to start talking and press it again to stop. Works with the screen off too. While it's on, the button doesn't play or pause music.")
-            check("Check for updates", $session.settings.checkUpdates, "Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.")
+            check("Check for updates", $session.settings.checkUpdates, "Each time it opens, Teamsheep asks GitHub whether a newer version is out, and tells you. Nothing about you is sent.")
             historySection
             check("Show on the lock screen", $session.settings.lockScreen, "While you're connected, buttons for the microphone, the sound and disconnecting are on the lock screen and in the Dynamic Island (iOS 17 and later). Shortcuts, Control Center and the Action button have them too.")
             check("Keep the screen on", $session.settings.keepScreenOn, "The screen doesn't go dark while you're connected and the app is open. While you share or watch a stream, it stays on anyway.")

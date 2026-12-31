@@ -247,7 +247,7 @@
 "Not now": "Teď ne",
 "Now choose “Teamsheep Screen” and tap Start Broadcast": "Teď vyberte „Teamsheep Screen“ a klepněte na Spustit vysílání",
 "Number": "Číslo",
-"Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.": "Teamsheep se jednou denně dotáže na GitHub, zda vyšla nová verze, a upozorní na ni na připojovací obrazovce. Žádné údaje o vás se neodesílají.",
+"Each time it opens, Teamsheep asks GitHub whether a newer version is out, and tells you. Nothing about you is sent.": "Při každém otevření se Teamsheep dotáže na GitHub, zda vyšla nová verze, a upozorní vás. Žádné údaje o vás se neodesílají.",
 "Only if the server's pictures and avatars don't load: its file transfer is on another port.": "Pouze pokud se nenačítají obrázky a avatary serveru: přenos souborů na serveru používá jiný port.",
 "Only public, peer to peer sharing works today: TeamSpeak's servers don't offer the others yet, and the app doesn't know how they are asked for.": "Dnes funguje jen veřejné sdílení ze zařízení na zařízení: servery TeamSpeak ostatní zatím nenabízejí a aplikace neví, jak o ně požádat.",
 "Only with a sound pack": "Jen se zvukovým balíčkem",

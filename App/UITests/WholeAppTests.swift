@@ -649,6 +649,26 @@ final class WholeAppTests: XCTestCase {
             check(seen("line 25 of", 6) || seen("hi Robin", 2), "the chat from before isn't there")
             tap("Channels")
         }
+        step("a newer version is told") {
+            // GitHub's last answer as the app keeps it, given from outside, and asked only now: it isn't asked again
+            let answer = #"{"tag":"v9.0.0","page":"https://github.com/chadillac3006/Teamsheep/releases"}"#
+            app.terminate()
+            app.launchArguments = ["-updateFound", "<" + answer.utf8.map { String(format: "%02x", $0) }.joined() + ">", "-updateChecked", "\(Int(Date().timeIntervalSince1970))"]
+            app.launch()
+            let window = app.alerts["Teamsheep v9.0.0 is out"]
+            check(window.waitForExistence(timeout: 15), "no window about the newer version")
+            pause(1); shot("update-window")
+            check(window.buttons["Download"].exists, "no way to the download")
+            window.buttons["Not now"].tap(); pause(1)
+            check(!window.exists, "the window stays"); check(seen("Teamsheep v9.0.0 is out", 4), "the card on the connect screen is gone too")
+            app.terminate(); app.launch()
+            check(window.waitForExistence(timeout: 15), "opened anew, and it isn't told again")
+            window.buttons["Not now"].tap(); pause(1)
+            app.launchArguments = []
+            app.terminate(); app.launch(); pause(3)
+            check(!window.exists && nickname.exists, "without a newer version there is still a window")
+            connectButton(); check(seen("Gaming", 25), "it doesn't connect")
+        }
         step("memory after the walk") {
             note("memory: " + ask("memory"))
             leaks("walk")

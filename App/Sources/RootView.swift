@@ -11,14 +11,30 @@ struct RootView: View {
             Backdrop(look: session.look)
             if session.phase == .connected || session.reconnecting > 0 { ServerView(streams: session.streams) } else { ConnectView() }
         }
+        .background(UpdateWindow())
         .tsScheme()
         // The phone's own dark mode can have changed (Control Center makes the app inactive for a moment)
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in session.readPhoneTheme(); session.readChat() }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in session.readPhoneTheme(); session.readChat(); session.cameBack() }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.willResignActiveNotification)) { _ in
             session.saveHistory()
             session.streams.ringLight = false   // the phone's own brightness comes back before another app shows
         }
         .onAppear { session.startUp() }
+    }
+}
+
+/// A newer version, told once each time the app opens, also when it connects by itself and the connect screen isn't seen.
+struct UpdateWindow: View {
+    @ObservedObject var updates = UpdateCheck.shared
+
+    var body: some View {
+        Color.clear.alert(isPresented: Binding(get: { updates.toTell != nil }, set: { if !$0 { updates.tell() } })) {
+            let new = updates.toTell ?? updates.available
+            return Alert(title: Text(tr("Teamsheep %1$@ is out", new?.tag ?? "")),
+                         message: Text(tr("A newer version than this one (%1$@) is on GitHub.", UpdateCheck.ownTag) + "\n\n" + tr("Install it over this one: your settings, favourites and identities stay.")),
+                         primaryButton: .default(Text(tr("Download"))) { if let url = new.flatMap({ URL(string: $0.page) }) { UIApplication.shared.open(url) } },
+                         secondaryButton: .cancel(Text(tr("Not now"))))
+        }
     }
 }
 

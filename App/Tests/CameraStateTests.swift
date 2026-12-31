@@ -1114,6 +1114,44 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertNil(c.available, "not offered again")
     }
 
+    func testTheWindowComesOnceForEachOpeningAndVersion() throws {
+        let page = "https://github.com/chadillac3006/Teamsheep/releases"
+        let d = UserDefaults(suiteName: "upd-\(UUID().uuidString)")!
+        let c = UpdateCheck(defaults: d, own: "v0.3.0-test58")
+        XCTAssertNil(c.toTell, "nothing newer, nothing to say")
+        c.took(.init(tag: "v0.3.0-test58", page: page), now: Date())
+        XCTAssertNil(c.toTell, "this very version")
+        c.took(.init(tag: "v0.3.0-test59", page: page), now: Date())
+        XCTAssertEqual(c.toTell?.tag, "v0.3.0-test59")
+        c.tell()
+        XCTAssertNil(c.toTell, "closed: not again while the app is open")
+        XCTAssertEqual(c.available?.tag, "v0.3.0-test59", "the card on the connect screen stays")
+        c.took(.init(tag: "v0.3.0-test60", page: page), now: Date())
+        XCTAssertEqual(c.toTell?.tag, "v0.3.0-test60", "a still later one is news")
+        // Opened anew: the last answer is told at once, without asking again so soon
+        let again = UpdateCheck(defaults: d, own: "v0.3.0-test58")
+        again.start()
+        XCTAssertEqual(again.toTell?.tag, "v0.3.0-test60")
+        again.dismiss()
+        XCTAssertNil(again.toTell)
+        let updated = UpdateCheck(defaults: d, own: "v0.3.0-test60")
+        updated.start()
+        XCTAssertNil(updated.toTell, "installed")
+    }
+
+    func testAskedAtEachOpeningButNotOverAndOver() {
+        let d = UserDefaults(suiteName: "upd-\(UUID().uuidString)")!
+        let c = UpdateCheck(defaults: d, own: "v0.3.0-test58")
+        let now = Date()
+        XCTAssertTrue(c.due(UpdateCheck.pause, now: now), "never asked")
+        c.took(.init(tag: "v0.3.0-test58", page: ""), now: now)
+        XCTAssertFalse(c.due(UpdateCheck.pause, now: now.addingTimeInterval(60)))
+        XCTAssertTrue(c.due(UpdateCheck.pause, now: now.addingTimeInterval(601)))
+        XCTAssertFalse(c.due(UpdateCheck.longAway, now: now.addingTimeInterval(3600)), "only back for a moment")
+        XCTAssertTrue(c.due(UpdateCheck.longAway, now: now.addingTimeInterval(7 * 3600)))
+        XCTAssertTrue(c.due(UpdateCheck.pause, now: now.addingTimeInterval(-86_400)), "the clock was set back")
+    }
+
     func testTheAppKnowsItsRelease() {
         XCTAssertTrue(UpdateCheck.ownTag.hasPrefix("v0."), UpdateCheck.ownTag)
     }

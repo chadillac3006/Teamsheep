@@ -248,7 +248,7 @@
 "Not now": "ليس الآن",
 "Now choose “Teamsheep Screen” and tap Start Broadcast": "اختر الآن «Teamsheep Screen» ثم اضغط «بدء البث»",
 "Number": "الرقم",
-"Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.": "مرة يوميًا، يسأل Teamsheep موقع GitHub عن صدور إصدار أحدث، ويُظهر ذلك في شاشة الاتصال. لا يُرسل أي شيء عنك.",
+"Each time it opens, Teamsheep asks GitHub whether a newer version is out, and tells you. Nothing about you is sent.": "في كل مرة يُفتح فيها، يسأل Teamsheep موقع GitHub عن صدور إصدار أحدث ويخبرك بذلك. لا يُرسل أي شيء عنك.",
 "Only if the server's pictures and avatars don't load: its file transfer is on another port.": "فقط إذا لم تُحمَّل صور الخادم وصوره الرمزية: نقل الملفات لديه على منفذ آخر.",
 "Only public, peer to peer sharing works today: TeamSpeak's servers don't offer the others yet, and the app doesn't know how they are asked for.": "تعمل حاليًا المشاركة العامة من جهاز إلى جهاز فقط: لا توفر خوادم TeamSpeak الخيارات الأخرى بعد، ولا يعرف التطبيق كيف يطلبها.",
 "Only with a sound pack": "مع حزمة أصوات فقط",

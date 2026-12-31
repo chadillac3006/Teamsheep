@@ -1,13 +1,26 @@
 import Foundation
 
-/// Whether a newer Teamsheep is on GitHub: a sideloaded app isn't updated by anyone else. At most once a day it asks
-/// GitHub for the newest release; nothing about the person is sent. Off in Settings, General, Check for updates.
+/// Whether a newer Teamsheep is on GitHub: a sideloaded app isn't updated by anyone else. Each time the app opens it asks
+/// GitHub for the newest release; nothing about the person is sent. A newer one is told in a window ([toTell]), whatever
+/// screen the app opens on, and stays as a card on the connect screen until it's dismissed or that version is installed.
+/// Off in Settings, General, Check for updates.
 final class UpdateCheck: ObservableObject {
     static let shared = UpdateCheck()
 
     struct Release: Codable, Equatable { let tag: String; let page: String }
 
     @Published private(set) var available: Release?
+    /// The version the window was closed for: not again until the app is opened anew, or a still later one is out.
+    @Published private var told: String?
+
+    /// What the window has to say.
+    var toTell: Release? { available?.tag == told ? nil : available }
+    func tell() { told = available?.tag }
+
+    /// Opened again and again: GitHub answers sixty questions an hour from one address.
+    static let pause: TimeInterval = 600
+    /// iOS keeps an app for days without opening it anew: brought back after this long, it asks as well.
+    static let longAway: TimeInterval = 6 * 3600
 
     private static let newest = "https://api.github.com/repos/chadillac3006/Teamsheep/releases?per_page=1"
     private static let pages = "https://github.com/chadillac3006/Teamsheep/releases"
@@ -19,10 +32,15 @@ final class UpdateCheck: ObservableObject {
 
     init(defaults: UserDefaults = .standard, own: String = UpdateCheck.ownTag) { self.defaults = defaults; self.own = own }
 
-    func start(now: Date = Date()) {
-        // The last answer shows at once; GitHub is asked again only after a day
+    func due(_ pause: TimeInterval, now: Date) -> Bool {
+        // A phone whose clock was set back isn't left without the question
+        !(0..<pause).contains(now.timeIntervalSince1970 - defaults.double(forKey: "updateChecked"))
+    }
+
+    func start(after pause: TimeInterval = UpdateCheck.pause, now: Date = Date()) {
+        // The last answer shows at once, also without a network
         if let d = defaults.data(forKey: "updateFound"), let r = try? JSONDecoder().decode(Release.self, from: d) { offer(r) }
-        guard now.timeIntervalSince1970 - defaults.double(forKey: "updateChecked") >= 86_400, let url = URL(string: Self.newest) else { return }
+        guard due(pause, now: now), let url = URL(string: Self.newest) else { return }
         var ask = URLRequest(url: url, timeoutInterval: 15)
         ask.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         ask.setValue("Teamsheep", forHTTPHeaderField: "User-Agent")

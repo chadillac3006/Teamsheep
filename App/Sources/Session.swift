@@ -838,6 +838,11 @@ final class Session: ObservableObject {
         }
     }
 
+    /// Back on the screen: the phone may have kept the app for days.
+    func cameBack() {
+        if startedUp, settings.checkUpdates { UpdateCheck.shared.start(after: UpdateCheck.longAway) }
+    }
+
     /// The favourite's channel, once the list has it and we are in: joined (with its password), once.
     private func joinFavouriteChannel() {
         guard let want = favouriteChannel, phase == .connected, model.ownClient != nil else { return }

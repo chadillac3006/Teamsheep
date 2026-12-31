@@ -248,7 +248,7 @@
 "Not now": "Ei nyt",
 "Now choose “Teamsheep Screen” and tap Start Broadcast": "Valitse nyt ”Teamsheep Screen” ja napauta Aloita lähetys",
 "Number": "Numero",
-"Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.": "Kerran päivässä Teamsheep kysyy GitHubilta, onko uudempi versio julkaistu, ja kertoo siitä yhdistämisnäkymässä. Sinusta ei lähetetä mitään.",
+"Each time it opens, Teamsheep asks GitHub whether a newer version is out, and tells you. Nothing about you is sent.": "Aina avautuessaan Teamsheep kysyy GitHubilta, onko uudempi versio julkaistu, ja kertoo siitä sinulle. Sinusta ei lähetetä mitään.",
 "Only if the server's pictures and avatars don't load: its file transfer is on another port.": "Vain jos palvelimen kuvat ja profiilikuvat eivät lataudu: sen tiedonsiirto on toisessa portissa.",
 "Only public, peer to peer sharing works today: TeamSpeak's servers don't offer the others yet, and the app doesn't know how they are asked for.": "Tällä hetkellä toimii vain julkinen jakaminen laitteesta laitteeseen: TeamSpeakin palvelimet eivät vielä tarjoa muita, eikä sovellus tiedä, miten niitä pyydetään.",
 "Only with a sound pack": "Vain äänipaketilla",

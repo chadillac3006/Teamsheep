@@ -156,6 +156,11 @@ Needed once, after the first install with any of the three:
 3. **To share the screen,** tap the button with the two rectangles, then **Go live**, then **Start Broadcast** in iOS's own window (*Teamsheep Screen* is
    chosen there). Now open what you want to show. The red mark at the top of the screen ends it. The camera has its own button.
 
+### Updates
+
+Teamsheep tells you when there is a newer version: each time you open it, it asks GitHub, and a window says which version is out. **Download** opens its
+page; install the new `Teamsheep.ipa` the same way as the first one. To be left alone, turn off *Settings* → *General* → *Check for updates*.
+
 **Don't delete the app to update it.** Installed over the old one, it keeps your identity, servers and settings.
 
 ### If something doesn't work

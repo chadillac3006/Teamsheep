@@ -241,7 +241,7 @@
 "Not now": "Nicht jetzt",
 "Now choose “Teamsheep Screen” and tap Start Broadcast": "Wähle jetzt „Teamsheep Screen“ und tippe auf „Übertragung starten“",
 "Number": "Nummer",
-"Once a day, Teamsheep asks GitHub whether a newer version is out, and says so on the connect screen. Nothing about you is sent.": "Einmal am Tag fragt Teamsheep bei GitHub, ob eine neuere Version erschienen ist, und zeigt es auf dem Verbindungsbildschirm. Über dich wird nichts gesendet.",
+"Each time it opens, Teamsheep asks GitHub whether a newer version is out, and tells you. Nothing about you is sent.": "Bei jedem Öffnen fragt Teamsheep bei GitHub, ob eine neuere Version erschienen ist, und sagt es dir. Über dich wird nichts gesendet.",
 "Only if the server's pictures and avatars don't load: its file transfer is on another port.": "Nur wenn die Bilder und Avatare des Servers nicht laden: Seine Dateiübertragung läuft über einen anderen Port.",
 "Only public, peer to peer sharing works today: TeamSpeak's servers don't offer the others yet, and the app doesn't know how they are asked for.": "Heute geht nur öffentliches Teilen von Gerät zu Gerät: Die TeamSpeak-Server bieten das andere noch nicht an, und die App weiß nicht, wie man danach fragt.",
 "Only with a sound pack": "Nur mit einem Soundpack",
