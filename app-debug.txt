@@ -1,0 +1,36 @@
+00:13:29.763 Teamsheep 0.3.58 build 58, iOS 27.2, arm64
+00:13:29.769 The app comes back
+00:13:31.216 The app is on the screen
+00:13:57.134 Connection: connecting
+00:14:00.943 Connected, client id 3
+00:14:00.943 Connection: connected
+00:14:02.085 Lock screen card on
+00:14:06.893 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+00:14:07.691 Audio back (the engine changed): output ["Speaker"]
+00:14:08.318 Nothing heard from the server
+00:14:08.485 Notifications: allowed true, banners true, list true
+00:14:08.762 The app leaves the screen
+00:14:08.803 The app is on the screen
+00:14:10.705 The server is heard again
+00:15:55.434 The app leaves the screen
+00:15:57.538 The app is in the background
+00:16:00.067 Nothing heard from the server
+00:16:06.108 The server is heard again
+00:16:08.786 Notification given to iOS (state 2)
+00:16:16.995 The app comes back
+00:16:17.357 The app is on the screen
+00:16:19.910 The app leaves the screen
+00:16:20.885 The app is in the background
+00:16:28.337 Notification given to iOS (state 2)
+00:16:31.891 The app comes back
+00:16:32.269 The app is on the screen
+00:16:35.346 The app leaves the screen
+00:16:36.324 The app is in the background
+00:16:43.928 Notification given to iOS (state 2)
+00:16:47.917 The app comes back
+00:16:48.241 The app is on the screen
+00:16:50.667 The app leaves the screen
+00:16:51.629 The app is in the background
+00:16:59.131 Notification given to iOS (state 2)
+00:17:04.219 The app comes back
+00:17:05.197 The app is on the screen

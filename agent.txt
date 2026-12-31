@@ -1,0 +1,4 @@
+00:16:16 said otification|The app |heard: 00:15:57.538 The app is in the background;00:16:00.067 Nothing heard from the server;00:16:06.108 The server is heard again;00:16:08.786 Notification given to iOS (state 2);
+00:16:31 said otification|The app |heard: 00:16:17.357 The app is on the screen;00:16:19.910 The app leaves the screen;00:16:20.885 The app is in the background;00:16:28.337 Notification given to iOS (state 2);
+00:16:47 said otification|The app |heard: 00:16:32.269 The app is on the screen;00:16:35.346 The app leaves the screen;00:16:36.324 The app is in the background;00:16:43.928 Notification given to iOS (state 2);
+00:17:03 said otification|The app |heard: 00:16:48.241 The app is on the screen;00:16:50.667 The app leaves the screen;00:16:51.629 The app is in the background;00:16:59.131 Notification given to iOS (state 2);
