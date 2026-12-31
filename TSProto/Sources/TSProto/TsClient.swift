@@ -248,6 +248,17 @@ public final class TsClient {
 
     private var opts: Options?
     private var connection: NWConnection?
+
+    // Over to another network while the old one still works: the new socket is asked beside the one in use, and taken when
+    // the server answers there. A TeamSpeak 6 server follows a client to another address only once in ten seconds and hears
+    // nothing from a third one till then: going over at once could mean silence for that long.
+    private var next: NWConnection?
+    private var nextWanted = false
+    private var nextSince: Int64 = 0
+    private var nextAsked: Int64 = 0
+    static let askNextMs: Int64 = 500
+    private var left: NWConnection?     // read a moment longer: some of the server's packets are still on their way
+    private var awaySince: Int64 = 0    // no network since then
     private var attempt = 0
     private var ticker: DispatchSourceTimer?
     private var pinger: DispatchSourceTimer?
@@ -330,7 +341,10 @@ public final class TsClient {
     public func networkChanged() {
         queue.async {
             switch self.state {
-            case .connected: self.log("Another network: going on over it"); self.newSocket()
+            case .connected:
+                self.log("Another network: going on over it")
+                self.awaySince = 0
+                if self.connection == nil { self.newSocket() } else { self.tryNext() }
             case .connecting: self.fail("The network changed", .networkGone, "The network changed")
             default: break
             }
@@ -341,7 +355,7 @@ public final class TsClient {
     public func networkAway() {
         queue.async {
             switch self.state {
-            case .connected: self.log("No network: waiting for one"); self.sayLineDown(true)
+            case .connected: self.log("No network: waiting for one"); self.awaySince = self.now(); self.sayLineDown(true)
             case .connecting: self.fail("The network went away", .networkGone, "The network went away")
             default: break
             }
@@ -554,17 +568,65 @@ public final class TsClient {
     private func start(_ conn: NWConnection) {
         connection = conn
         ready = false
+        run(conn)
+    }
+
+    private func run(_ conn: NWConnection) {
         // The connection keeps this handler: holding on to it from in here would keep both for good
         conn.stateUpdateHandler = { [weak self, weak conn] st in
-            guard let self = self, let conn = conn, self.connection === conn else { return }
+            guard let self = self, let conn = conn else { return }
+            if self.next === conn {
+                if case .failed = st { self.nextFailed() }
+                return
+            }
+            guard self.connection === conn else { return }
             switch st {
             case .ready: self.ready = true
             case .failed(let error): self.networkError(error)
+            case .waiting where self.next != nil: self.takeNext()   // the old network is gone
             default: self.ready = false
             }
         }
         conn.start(queue: queue)
         receiveNext(conn)
+    }
+
+    private func tryNext() {
+        guard let ip = serverAddress, let o = opts, let port = NWEndpoint.Port(rawValue: UInt16(debugPort ?? o.port)) else { return }
+        next?.cancel()
+        if !nextWanted { nextSince = now() }
+        nextWanted = true
+        let conn = NWConnection(host: NWEndpoint.Host(ip), port: port, using: .udp)
+        next = conn
+        run(conn)
+        askNext()
+    }
+
+    private func nextFailed() {
+        next?.cancel(); next = nil
+        queue.asyncAfter(deadline: .now() + 1) { if self.state == .connected, self.nextWanted, self.next == nil { self.tryNext() } }
+    }
+
+    private func askNext() {
+        nextAsked = now()
+        sendOutgoing([], PacketType.ping, over: next)
+    }
+
+    /// The new socket is the one in use from now on.
+    private func takeNext() {
+        guard let new = next else { return }
+        log("On the new network after \(now() - nextSince) ms")
+        left?.cancel()
+        left = connection
+        connection = new
+        ready = new.state == .ready
+        next = nil
+        nextWanted = false
+        let old = left
+        queue.asyncAfter(deadline: .now() + 1) {
+            old?.cancel()
+            if self.left === old { self.left = nil }
+        }
     }
 
     /// The same connection over a new socket.
@@ -577,18 +639,22 @@ public final class TsClient {
 
     private func receiveNext(_ conn: NWConnection) {
         conn.receiveMessage { [weak self] data, _, _, error in
-            guard let self = self, self.connection === conn else { return }
+            guard let self = self, self.connection === conn || self.next === conn || self.left === conn else { return }
             if let error = error {
-                self.networkError(error)
+                if self.next === conn { self.nextFailed() } else if self.connection === conn { self.networkError(error) }
                 return
             }
-            if let data = data, !data.isEmpty { self.handlePacket(Bytes(data)) }
-            guard self.connection === conn else { return }
+            if let data = data, !data.isEmpty {
+                if self.next === conn, !self.tunnel { self.takeNext() }
+                self.handlePacket(Bytes(data))
+            }
+            guard self.connection === conn || self.next === conn || self.left === conn else { return }
             self.receiveNext(conn)
         }
     }
 
     private func networkError(_ error: NWError) {
+        if next != nil { return takeNext() }
         if tryNextAddress() { return }
         // Nothing listens on that port (the computer said so before the server ever answered)
         var noServer = false
@@ -627,6 +693,10 @@ public final class TsClient {
         drainLater?.cancel(); drainLater = nil
         pacer.clear()
         connection?.cancel(); connection = nil
+        next?.cancel(); next = nil
+        left?.cancel(); left = nil
+        nextWanted = false
+        awaySince = 0
         listener?.onDisconnected(reason: reason ?? disconnectReason)
     }
 
@@ -667,7 +737,11 @@ public final class TsClient {
             }
         }
         // Silence before the server ever answered isn't a lost connection: there never was one
-        if state == .connected { sayLineDown(t - lastHeard > TsClient.lineDownMs) }
+        if state == .connected {
+            // Without a network it's down at once; what comes in the first second after was still on its way
+            sayLineDown(t - lastHeard > TsClient.lineDownMs || (awaySince != 0 && lastHeard < awaySince + 1000))
+            if next != nil, t - nextAsked >= TsClient.askNextMs { askNext() }
+        }
         if t - lastHeard > patienceMs ?? (state == .connected ? TsClient.connectedSilenceMs : TsClient.silenceMs) {
             if heardAny { fail("Connection lost", .lost) } else { fail(TsClient.noAnswer, .noAnswer) }
         }
@@ -738,7 +812,7 @@ public final class TsClient {
         }
     }
 
-    private func sendOutgoing(_ payload: Bytes, _ type: Int, extraFlags: Int = 0) {
+    private func sendOutgoing(_ payload: Bytes, _ type: Int, extraFlags: Int = 0, over: NWConnection? = nil) {
         var data = payload
         let (id, gen) = nextOutId(type)
         var flags = extraFlags
@@ -767,7 +841,7 @@ public final class TsClient {
             let t = now()
             pending[(type << 16) | id] = Pending(raw: raw, first: t, last: t)
         }
-        sendRaw(raw)
+        sendRaw(raw, over: over)
     }
 
     private func rawPacket(_ data: Bytes, _ type: Int, _ id: Int, _ flags: Int) -> Bytes {
@@ -781,8 +855,11 @@ public final class TsClient {
         return raw
     }
 
-    private func sendRaw(_ raw: Bytes) {
-        guard let conn = connection, !tunnel else { return }
+    /// Over the socket in use, or [over] that one.
+    private func sendRaw(_ raw: Bytes, over: NWConnection? = nil) {
+        guard let conn = over ?? connection, !tunnel else { return }
+        // Leaving in the middle of going over to another network: the server hears it at one of the two
+        if state == .disconnecting, over == nil, let other = next { sendRaw(raw, over: other) }
         // Voice isn't kept for a network that comes later: it would all be heard at once
         if !ready, state == .connected, Int(raw[TsClient.mac + 4] & 0x0f) <= PacketType.voiceWhisper { return }
         // Every datagram that leaves counts, the resends too (they cost the same on the wire)

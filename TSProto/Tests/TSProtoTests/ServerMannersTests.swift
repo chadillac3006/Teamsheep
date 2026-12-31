@@ -139,4 +139,27 @@ final class ServerMannersTests: XCTestCase {
             leave(a, la); Thread.sleep(forTimeInterval: 21)
         }
     }
+
+    /// The same with the old network still there: nobody notices. The server goes along to a new address only once in ten seconds.
+    func test7ToAnotherNetworkWithoutAGap() throws {
+        let me = try Identity.generate(securityLevel: 8)
+        let (a, la) = join(me)
+        guard la.up else { return XCTFail("not in: \(la.refusal)") }
+        Thread.sleep(forTimeInterval: 1)
+        var slow = [String]()
+        let from = Date()
+        for n in 1...30 {
+            if n == 1 { a.debugPort = 9988; a.networkChanged() }
+            if n == 4 { a.debugPort = 9987; a.networkChanged() }
+            let t = Date()
+            guard alive(a, la, 15) else { return XCTFail("nothing heard \(Date().timeIntervalSince(from)) s after the change") }
+            let took = Date().timeIntervalSince(t)
+            if took > 0.7 { slow.append(String(format: "%.1f s after the change: %.1f s", t.timeIntervalSince(from), took)) }
+            Thread.sleep(forTimeInterval: 0.5)
+        }
+        say("-- to another network and back: slow answers \(slow)")
+        XCTAssertLessThanOrEqual(slow.count, 1)
+        leave(a, la)
+        XCTAssertTrue(la.down)
+    }
 }
