@@ -1139,6 +1139,26 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertNil(updated.toTell, "installed")
     }
 
+    func testTheWindowSaysWhatIsOutAndGoes() throws {
+        let c = UpdateCheck(defaults: UserDefaults(suiteName: "upd-\(UUID().uuidString)")!, own: "v0.3.0-test58"), w = UpdateWindow()
+        w.start(c)
+        XCTAssertNil(w.window)
+        c.took(.init(tag: "v0.3.0-test59", page: "https://github.com/chadillac3006/Teamsheep/releases"), now: Date())
+        let there = expectation(description: "the window")
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { there.fulfill() }
+        wait(for: [there], timeout: 10)
+        guard UIApplication.shared.applicationState == .active else { throw XCTSkip("the app isn't in front") }
+        let question = try XCTUnwrap(w.window?.rootViewController?.presentedViewController as? UIAlertController)
+        XCTAssertTrue(question.title?.contains("v0.3.0-test59") == true, question.title ?? "")
+        XCTAssertEqual(question.actions.count, 2)
+        w.look()
+        w.close()
+        XCTAssertNil(w.window)
+        w.look()
+        XCTAssertNil(w.window, "closed: not again while the app is open")
+        XCTAssertNotNil(c.available, "the card stays")
+    }
+
     func testAskedAtEachOpeningButNotOverAndOver() {
         let d = UserDefaults(suiteName: "upd-\(UUID().uuidString)")!
         let c = UpdateCheck(defaults: d, own: "v0.3.0-test58")

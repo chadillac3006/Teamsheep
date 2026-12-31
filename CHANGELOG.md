@@ -7,6 +7,7 @@ a real iPhone and has not been.
 ## v0.3.0-test58
 - New: the app tells you about an update when you open it. A window says which version is out and which one you have; "Download" opens its page on GitHub. It comes on whatever screen the app opens, also when a favourite connects by itself. "Not now" closes it until the next time you open the app; "Not now" on the connect screen's card means this version isn't mentioned again.
 - Changed: the app asks GitHub each time it opens (not more than once in ten minutes), and when you come back to it after six hours or more. Before, once a day. Nothing about you is sent. It can be turned off as before: Settings, General, Check for updates.
+- Fixed: going from one network to another (mobile data to Wi-Fi, or back) could cut you off for up to ten seconds, and leaving a server in that moment wasn't heard, so the others kept seeing you there. A TeamSpeak 6 server follows a phone to a new address only once in ten seconds. Now the old network is used until the server answers over the new one. Measured against a real server: two changes within three seconds, and no gap.
 
 ## v0.3.0-test57
 - Checked: notifications of private messages come on iOS 27 as well, and a tap on one opens the chat. The notes of test56 left that open. It wasn't the app: the test's own server had stood still, so the message arrived too late.

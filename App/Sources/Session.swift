@@ -831,6 +831,7 @@ final class Session: ObservableObject {
     func startUp() {
         guard !startedUp, ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         startedUp = true
+        UpdateWindow.shared.start()
         if settings.checkUpdates { UpdateCheck.shared.start() }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
             guard let self = self, !self.openedByLink, self.phase == .idle, let r = RecentServers.load().first(where: { $0.auto }) else { return }
@@ -840,7 +841,9 @@ final class Session: ObservableObject {
 
     /// Back on the screen: the phone may have kept the app for days.
     func cameBack() {
-        if startedUp, settings.checkUpdates { UpdateCheck.shared.start(after: UpdateCheck.longAway) }
+        guard startedUp else { return }
+        if settings.checkUpdates { UpdateCheck.shared.start(after: UpdateCheck.longAway) }
+        UpdateWindow.shared.look()
     }
 
     /// The favourite's channel, once the list has it and we are in: joined (with its password), once.
