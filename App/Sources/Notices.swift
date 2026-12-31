@@ -15,8 +15,8 @@ final class Notices: NSObject, UNUserNotificationCenterDelegate {
 
     /// A notification was tapped: the private chat to open (nil: none).
     var onOpen: ((String?) -> Void)?
-    /// Whether the app is out of sight (the tests decide it themselves). Not only "in the background": on iOS 27 an app that
-    /// goes on talking behind another one doesn't always say that of itself.
+    /// Whether the app is out of sight (the tests decide it themselves): in the background, or covered by the app switcher,
+    /// Control Center or iOS's own windows.
     lazy var away: () -> Bool = { [unowned self] in resigned || UIApplication.shared.applicationState != .active }
     private var resigned = false
     /// Gives a notification to iOS (the tests collect them instead).

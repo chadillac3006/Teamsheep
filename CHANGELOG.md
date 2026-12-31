@@ -5,7 +5,9 @@ found in one build can be matched to the change that came with it. "Device-only"
 a real iPhone and has not been.
 
 ## v0.3.0-test57
-- Fixed: on iOS 27 no notification came for a private message or a poke while another app was in front.
+- Checked: notifications of private messages come on iOS 27 as well, and a tap on one opens the chat. The notes of test56 left that open. It wasn't the app: the test's own server had stood still, so the message arrived too late.
+- Changed: a notification also comes while the app switcher or Control Center covers the app. Before, only when the app was fully in the background.
+- New: the debug log says when the app leaves the screen and comes back, and what iOS does with a notification. Nothing of what was written.
 - New: Settings, General, About shows what is new in the version you have, the licence, and the way to the source code. PocketTS is getting the same.
 
 ## v0.3.0-test56
@@ -38,7 +40,7 @@ Elsewhere
 - Fixed: a settings tab opened as far down as the last one had been scrolled.
 - Changed: a picture among the files opens as in the chat: it can be zoomed, and has a button to close it.
 - Changed: the window about a person has a button to close it, and the words on its buttons shrink instead of breaking apart.
-- Tested on a simulated iPhone 16 with iOS 26.5, 27.2 and 18.5: every step of the walk works on each, with one question open. On iOS 27.2 the test saw no notification of a private message while another app was in front (on 26.5 and 18.5 it did). Whether that is the app, iOS or the simulator is being looked into. The debug log now says what iOS does with a notification.
+- Tested on a simulated iPhone 16 with iOS 26.5, 27.2 and 18.5: every step of the walk works on each, with one question open. On iOS 27.2 the test saw no notification of a private message while another app was in front (on 26.5 and 18.5 it did). It was the test's server, see test57. The debug log now says what iOS does with a notification.
 - Device-only: the real microphone and camera, calls, headphones, and iOS's own screen recording window, which the simulator doesn't have (its part was played by the test).
 
 ## v0.3.0-test55
