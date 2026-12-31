@@ -6,13 +6,15 @@ import XCTest
 final class ServerMannersTests: XCTestCase {
     private final class One: TsClientListener {
         private let lock = NSLock()
-        private var _up = false, _down = false, _why = "", _refusal = "", _answers = 0
+        private var _up = false, _down = false, _why = "", _refusal = "", _answers = 0, _silences = 0
         func with<T>(_ f: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return f() }
         var up: Bool { with { _up } }
         var down: Bool { with { _down } }
         var why: String { with { _why } }
         var refusal: String { with { _refusal } }
         var answers: Int { with { _answers } }
+        var silences: Int { with { _silences } }
+        func onLineDown(_ down: Bool) { with { if down { _silences += 1 } } }
         func onConnected(clientId: Int) { with { _up = true } }
         func onDisconnected(reason: String?) { with { _down = true; _why = reason ?? "left" } }
         func onCommand(_ cmd: Command) {
@@ -146,19 +148,21 @@ final class ServerMannersTests: XCTestCase {
         let (a, la) = join(me)
         guard la.up else { return XCTFail("not in: \(la.refusal)") }
         Thread.sleep(forTimeInterval: 1)
-        var slow = [String]()
-        let from = Date()
-        for n in 1...30 {
-            if n == 1 { a.debugPort = 9988; a.networkChanged() }
-            if n == 4 { a.debugPort = 9987; a.networkChanged() }
+        a.debugPort = 9988; a.networkChanged()
+        var slow = [Double]()
+        // A few only: the server slows down whoever asks a lot
+        for n in 1...6 {
+            Thread.sleep(forTimeInterval: 2.5)
+            if n == 1 { a.debugPort = 9987; a.networkChanged() }
             let t = Date()
-            guard alive(a, la, 15) else { return XCTFail("nothing heard \(Date().timeIntervalSince(from)) s after the change") }
+            guard alive(a, la, 15) else { return XCTFail("nothing heard at answer \(n)") }
             let took = Date().timeIntervalSince(t)
-            if took > 0.7 { slow.append(String(format: "%.1f s after the change: %.1f s", t.timeIntervalSince(from), took)) }
-            Thread.sleep(forTimeInterval: 0.5)
+            say(String(format: "-- another network and back: answer %d after %.2f s", n, took))
+            if took > 1.2 { slow.append(took) }
         }
-        say("-- to another network and back: slow answers \(slow)")
-        XCTAssertLessThanOrEqual(slow.count, 1)
+        say("-- silences: \(la.silences)")
+        XCTAssertEqual(la.silences, 0)
+        XCTAssertTrue(slow.isEmpty, "\(slow)")
         leave(a, la)
         XCTAssertTrue(la.down)
     }
