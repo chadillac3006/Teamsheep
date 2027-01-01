@@ -5,6 +5,9 @@ An unofficial TeamSpeak 6 client for iPhone, with voice, chat and screen sharing
 Teamsheep is an iOS port of [PocketTS](https://github.com/KorppuJauho/pocketts), an unofficial TeamSpeak client for
 Android by KorppuJauho. The protocol layer and the app's behaviour follow PocketTS; the code is rewritten in Swift.
 
+On Android? Get [Teamsheep for Android](https://github.com/chadillac3006/pocketts): everything PocketTS has, plus what this
+iPhone app added. It has its own name and icon and installs beside PocketTS.
+
 **Status:** test builds. **Its makers haven't run it on a real iPhone yet.** Some 310 automated tests run on every change, in an iPhone
 simulator and, for the connection itself, against a real TeamSpeak 6 server. A simulator has no real microphone, camera or
 phone calls, so expect bugs there first.
@@ -13,19 +16,33 @@ phone calls, so expect bugs there first.
 
 ## Screenshots
 
-Taken in the iPhone 16 simulator. The server, the people and the stream are made up. Tap a picture to see it larger.
+A gaming community's evening: Nova flies cover while the rest of the squad fights on the ground, four of them stream, and
+you watch from your phone. Taken in the iPhone 16 simulator. The server, the people and the game are made up. Tap a picture to
+see it larger.
 
-| Channels | Watching a stream | Chat | Sharing your screen |
+**Nova's stream, from the cockpit**
+
+<img src="docs/screenshots/fullscreen.png" width="820" alt="Nova's stream over the whole screen: a spaceship's cockpit, firing at a bunker to cover the squad below">
+
+**Sam's stream of the same moment, from the ground**
+
+<img src="docs/screenshots/fullscreen-ground.png" width="820" alt="Sam's stream over the whole screen: the squad in front of the bunker, and Nova's ship firing from above">
+
+| The squad, four of them live | Watching the pilot | Watching the ground team | Chat |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/server.png" width="200" alt="A server's channels with the people in them, one of them talking"> | <img src="docs/screenshots/stream.png" width="200" alt="A stream playing above the channels, with its volume"> | <img src="docs/screenshots/chat.png" width="200" alt="The channel's chat with a picture in it"> | <img src="docs/screenshots/golive.png" width="200" alt="Choices before going live: resolution, frame rate, bitrate, viewer limit, phone sound"> |
+| <img src="docs/screenshots/server.png" width="200" alt="A gaming community's channels: seven people in one of them, four with a Watch button, two talking"> | <img src="docs/screenshots/stream.png" width="200" alt="The pilot's stream playing above the channels, with its volume"> | <img src="docs/screenshots/stream-ground.png" width="200" alt="The stream from the ground playing above the channels"> | <img src="docs/screenshots/chat.png" width="200" alt="The channel's chat with a picture in it"> |
 
-| Connecting | You are live | One person | Settings |
+| Going live | You are live | One person | Connecting |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/connect.png" width="200" alt="Favourites in folders and the fields to connect"> | <img src="docs/screenshots/sharing.png" width="200" alt="The screen is being shared, three are watching"> | <img src="docs/screenshots/person.png" width="200" alt="A person's volume, poke, whisper, chat and connection"> | <img src="docs/screenshots/settings.png" width="200" alt="Microphone settings: noise removal, voice activation, push-to-talk"> |
+| <img src="docs/screenshots/golive.png" width="200" alt="Choices before going live: resolution, frame rate, bitrate, viewer limit, phone sound"> | <img src="docs/screenshots/sharing.png" width="200" alt="The screen is being shared, four are watching"> | <img src="docs/screenshots/person.png" width="200" alt="A person's volume, poke, whisper, chat, watch and connection"> | <img src="docs/screenshots/connect.png" width="200" alt="Favourites in folders and the fields to connect"> |
 
-| Light theme | Your own background | Stream in full screen, and the lock screen card |
-|:---:|:---:|:---:|
-| <img src="docs/screenshots/light.png" width="200" alt="The channels in the light theme"> | <img src="docs/screenshots/picture.png" width="200" alt="The channels over a background picture"> | <img src="docs/screenshots/fullscreen.png" width="400" alt="A stream over the whole screen, the phone held sideways"><br><br><img src="docs/screenshots/lockscreen.png" width="260" alt="The card with microphone, sound and disconnect buttons"> |
+| Your own background | Light theme | Settings | What's new, and looking for updates |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/picture.png" width="200" alt="The channels over a background picture"> | <img src="docs/screenshots/light.png" width="200" alt="The channels in the light theme"> | <img src="docs/screenshots/settings.png" width="200" alt="Microphone settings: noise removal, voice activation, push-to-talk"> | <img src="docs/screenshots/whats-new.png" width="200" alt="What's new in this version, with a button that checks for updates now"> |
+
+On the lock screen:
+
+<img src="docs/screenshots/lockscreen.png" width="320" alt="The lock screen card with microphone, sound and disconnect buttons">
 
 ## Features
 
