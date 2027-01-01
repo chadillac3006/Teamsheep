@@ -79,6 +79,8 @@ jobs:
           kill $AGENT $PUB || true
           rm -f "$D/key"
           grep -E "WHOLE|Test Case|error:|crash|Failed to|\*\* TEST" test.log | cut -c1-600 | head -200
+          # What the test did just before something went wrong
+          grep -B 30 -m 1 -E "^ *t = .*Failed:" test.log | cut -c1-300 || true
       - name: What the app left behind
         if: always()
         run: |

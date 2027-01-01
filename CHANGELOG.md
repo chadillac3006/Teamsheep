@@ -6,6 +6,8 @@ a real iPhone and has not been.
 
 ## v0.3.0-test59
 - New: "Check for updates now" asks GitHub at once whether a newer version is out. The button is in the What's new window (Settings, General, About) and under "Check for updates" in Settings, General. It says so when you have the newest version, or when GitHub doesn't answer. It works with the check at each opening turned off too, and tells you again about a version you said "Not now" to.
+- New: the debug log says what GitHub answered when the app asks for a newer version.
+- Changed: "Delete this channel?" is iOS's newer kind of question. On a busy test Mac the older one twice closed before it was answered; why isn't known, and the newer one hasn't done it.
 
 ## v0.3.0-test58
 - New: the app tells you about an update when you open it. A window says which version is out and which one you have; "Download" opens its page on GitHub. It comes on whatever screen the app opens, also when a favourite connects by itself. "Not now" closes it until the next time you open the app; "Not now" on the connect screen's card means this version isn't mentioned again.
