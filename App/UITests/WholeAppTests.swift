@@ -126,8 +126,12 @@ final class WholeAppTests: XCTestCase {
         guard field.waitForExistence(timeout: 8) else { return problem("there is no field for \(what)") }
         for _ in 0..<6 where !field.isHittable { app.swipeUp(velocity: .slow); pause(0.3) }
         let old = (field.value as? String) ?? ""
-        field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
-        pause(0.4)
+        // Typing before the field has the keyboard fails, and a busy Mac can take a while
+        for _ in 0..<4 {
+            field.coordinate(withNormalizedOffset: CGVector(dx: 0.95, dy: 0.5)).tap()
+            pause(0.4)
+            if until(3, { field.value(forKey: "hasKeyboardFocus") as? Bool == true }) { break }
+        }
         if !old.isEmpty { field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: old.count)) }
         field.typeText(text)
     }
@@ -728,7 +732,11 @@ final class WholeAppTests: XCTestCase {
         // This version isn't out yet when it's tried here, so the one on GitHub is older
         // (the same button is in the settings below, covered by this window)
         let now = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Check for updates now")).allElementsBoundByIndex.last { $0.isHittable }
-        check(now != nil, "there is no button for updates"); now?.tap(); check(seen("You have the newest version.", 20), "the button for updates says nothing"); shot("whats-new-checked")
+        check(now != nil, "there is no button for updates"); now?.tap()
+        // GitHub answers sixty questions an hour from one address, and the cloud's Macs share theirs: then the button says that
+        let newest = seen("You have the newest version.", 20)
+        note("the button for updates: " + (newest ? "the newest version" : "GitHub didn't answer"))
+        check(newest || seen("GitHub didn't answer", 2), "the button for updates says nothing"); shot("whats-new-checked")
         tap("Done"); pause(0.7)
         tap("License"); check(seen("GNU GENERAL PUBLIC LICENSE", 6), "there is no licence"); tap("Done"); pause(0.7)
         tap("Playback"); pause(0.5)

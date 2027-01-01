@@ -77,9 +77,14 @@ final class UpdateCheck: ObservableObject {
         var question = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
         question.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
         question.setValue("Teamsheep", forHTTPHeaderField: "User-Agent")
-        URLSession.shared.dataTask(with: question) { data, response, _ in
-            let found = (response as? HTTPURLResponse)?.statusCode == 200 ? data.flatMap(Self.read) : nil
-            DispatchQueue.main.async { done(found) }
+        URLSession.shared.dataTask(with: question) { data, response, error in
+            let code = (response as? HTTPURLResponse)?.statusCode ?? 0
+            let found = code == 200 ? data.flatMap(Self.read) : nil
+            DispatchQueue.main.async {
+                // 403 and 429: too many questions from this address within the hour
+                DebugLog.shared.add("Update check: " + (found.map { "the newest is \($0.tag)" } ?? "no answer (\(code), \((error as NSError?)?.code ?? 0))"))
+                done(found)
+            }
         }.resume()
     }
 
