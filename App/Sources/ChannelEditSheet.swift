@@ -96,12 +96,15 @@ struct ChannelEditSheet: View {
         .onChange(of: session.channel(target.channel?.id ?? -1)?.description ?? "") { d in
             if let ch = target.channel, s.description == ch.description { s.description = d }
         }
-        .alert(isPresented: $confirmDelete) {
-            Alert(title: Text(tr("Delete this channel?")), message: Text(tr("Everyone in it and its sub-channels is moved to the default channel.")),
-                  primaryButton: .destructive(Text(tr("Delete"))) {
-                      if let ch = target.channel { session.deleteChannel(ch) }
-                      presentation.wrappedValue.dismiss()
-                  }, secondaryButton: .cancel())
+        // Not the older kind of question (Alert): what goes on behind it could close that one before it was answered
+        .alert(tr("Delete this channel?"), isPresented: $confirmDelete) {
+            Button(tr("Delete"), role: .destructive) {
+                if let ch = target.channel { session.deleteChannel(ch) }
+                presentation.wrappedValue.dismiss()
+            }
+            Button(tr("Cancel"), role: .cancel) {}
+        } message: {
+            Text(tr("Everyone in it and its sub-channels is moved to the default channel."))
         }
     }
 
