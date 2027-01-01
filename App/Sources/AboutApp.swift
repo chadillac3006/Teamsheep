@@ -55,6 +55,7 @@ struct AboutSection: View {
         }
         .sheet(isPresented: $news) {
             LongTextSheet(title: "What's new", under: "Teamsheep " + UpdateCheck.ownTag, link: ("Full changelog", Self.page + "/blob/main/CHANGELOG.md")) {
+                CheckNowButton()
                 WhatsNewList()
             }
         }
@@ -72,6 +73,26 @@ struct AboutSection: View {
                 .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// Asks GitHub for a newer version now. One that is out is told in the window (UpdateWindow), anything else under the button.
+struct CheckNowButton: View {
+    @ObservedObject var updates = UpdateCheck.shared
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Button(action: { updates.checkNow() }) {
+                Text(updates.asked == .now ? tr("Checking…") : tr("Check for updates now"))
+                    .font(.ts(15, weight: .semibold)).foregroundColor(updates.asked == .now ? Ts.muted : Ts.bright).lineLimit(1).minimumScaleFactor(0.7)
+                    .padding(.horizontal, 12).padding(.vertical, 12).frame(maxWidth: .infinity)
+                    .background(RoundedRectangle(cornerRadius: 10).fill(Ts.input))
+            }
+            .buttonStyle(.plain).disabled(updates.asked == .now)
+            if updates.asked == .newest { Text(tr("You have the newest version.")).font(.ts(13)).foregroundColor(Ts.muted) }
+            if updates.asked == .failed { Text(tr("GitHub didn't answer. Try again later.")).font(.ts(13)).foregroundColor(Ts.muted) }
+        }
+        .onAppear { updates.forgetAsked() }
     }
 }
 

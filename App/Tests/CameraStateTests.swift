@@ -1172,6 +1172,36 @@ final class UpdateCheckTests: XCTestCase {
         XCTAssertTrue(c.due(UpdateCheck.pause, now: now.addingTimeInterval(-86_400)), "the clock was set back")
     }
 
+    func testTheButtonSaysHowItWent() {
+        let page = "https://github.com/chadillac3006/Teamsheep/releases"
+        let c = UpdateCheck(defaults: UserDefaults(suiteName: "upd-\(UUID().uuidString)")!, own: "v0.3.0-test59")
+        XCTAssertEqual(c.asked, .not)
+        c.answered(nil, now: Date())
+        XCTAssertEqual(c.asked, .failed)
+        XCTAssertTrue(c.due(UpdateCheck.pause, now: Date()), "asked again at the next opening")
+        c.answered(.init(tag: "v0.3.0-test59", page: page), now: Date())
+        XCTAssertEqual(c.asked, .newest)
+        XCTAssertNil(c.toTell)
+        c.forgetAsked()
+        XCTAssertEqual(c.asked, .not)
+    }
+
+    func testTheButtonTellsAgainAfterNotNow() {
+        let new = UpdateCheck.Release(tag: "v0.3.0-test60", page: "https://github.com/chadillac3006/Teamsheep/releases")
+        let c = UpdateCheck(defaults: UserDefaults(suiteName: "upd-\(UUID().uuidString)")!, own: "v0.3.0-test59")
+        c.answered(new, now: Date())
+        XCTAssertEqual(c.toTell, new)
+        XCTAssertEqual(c.asked, .not, "the window says it, not the button")
+        c.tell()
+        XCTAssertNil(c.toTell)
+        c.answered(new, now: Date())
+        XCTAssertEqual(c.toTell, new, "closed before, and asked for")
+        c.dismiss()
+        XCTAssertNil(c.available)
+        c.answered(new, now: Date())
+        XCTAssertEqual(c.toTell, new, "not wanted before, and asked for")
+    }
+
     func testTheAppKnowsItsRelease() {
         XCTAssertTrue(UpdateCheck.ownTag.hasPrefix("v0."), UpdateCheck.ownTag)
     }

@@ -3,7 +3,7 @@ import Foundation
 /// Whether a newer Teamsheep is on GitHub: a sideloaded app isn't updated by anyone else. Each time the app opens it asks
 /// GitHub for the newest release; nothing about the person is sent. A newer one is told in a window ([toTell]), whatever
 /// screen the app opens on, and stays as a card on the connect screen until it's dismissed or that version is installed.
-/// Off in Settings, General, Check for updates.
+/// Off in Settings, General, Check for updates. A button there and in What's new asks at once ([checkNow]), also when it's off.
 final class UpdateCheck: ObservableObject {
     static let shared = UpdateCheck()
 
@@ -16,6 +16,13 @@ final class UpdateCheck: ObservableObject {
     /// What the window has to say.
     var toTell: Release? { available?.tag == told ? nil : available }
     func tell() { told = available?.tag }
+
+    /// What the button for it says: nothing yet, or how the last press went. A newer version is told in the window instead.
+    enum Asked { case not, now, newest, failed }
+    @Published private(set) var asked = Asked.not
+
+    /// The button comes on the screen anew: an answer from before may not be true any more.
+    func forgetAsked() { if asked != .now, asked != .not { asked = .not } }
 
     /// Opened again and again: GitHub answers sixty questions an hour from one address.
     static let pause: TimeInterval = 600
@@ -40,13 +47,39 @@ final class UpdateCheck: ObservableObject {
     func start(after pause: TimeInterval = UpdateCheck.pause, now: Date = Date()) {
         // The last answer shows at once, also without a network
         if let d = defaults.data(forKey: "updateFound"), let r = try? JSONDecoder().decode(Release.self, from: d) { offer(r) }
-        guard due(pause, now: now), let url = URL(string: Self.newest) else { return }
-        var ask = URLRequest(url: url, timeoutInterval: 15)
-        ask.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
-        ask.setValue("Teamsheep", forHTTPHeaderField: "User-Agent")
-        URLSession.shared.dataTask(with: ask) { [weak self] data, response, _ in
-            guard let data = data, (response as? HTTPURLResponse)?.statusCode == 200, let r = Self.read(data) else { return }
-            DispatchQueue.main.async { self?.took(r, now: now) }
+        guard due(pause, now: now) else { return }
+        ask { [weak self] r in if let r = r { self?.took(r, now: now) } }
+    }
+
+    /// The button: asks now, however short ago it was asked, and tells also of a version that "Not now" was said to.
+    func checkNow() {
+        guard asked != .now else { return }
+        asked = .now
+        ask { [weak self] r in self?.answered(r, now: Date()) }
+    }
+
+    /// GitHub's answer to the button, or nil for none.
+    func answered(_ r: Release?, now: Date) {
+        guard let r = r else { asked = .failed; return }
+        let new = Self.newer(r.tag, own)
+        if new {
+            defaults.removeObject(forKey: "updateDismissed")
+            told = nil
+        }
+        took(r, now: now)
+        asked = new ? .not : .newest
+    }
+
+    /// Asks GitHub, and gives [done] the newest release there on the main thread, or nil when it didn't say.
+    private func ask(_ done: @escaping (Release?) -> Void) {
+        guard let url = URL(string: Self.newest) else { return done(nil) }
+        // Always GitHub's word of this moment, never one that the phone kept
+        var question = URLRequest(url: url, cachePolicy: .reloadIgnoringLocalCacheData, timeoutInterval: 15)
+        question.setValue("application/vnd.github+json", forHTTPHeaderField: "Accept")
+        question.setValue("Teamsheep", forHTTPHeaderField: "User-Agent")
+        URLSession.shared.dataTask(with: question) { data, response, _ in
+            let found = (response as? HTTPURLResponse)?.statusCode == 200 ? data.flatMap(Self.read) : nil
+            DispatchQueue.main.async { done(found) }
         }.resume()
     }
 

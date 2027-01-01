@@ -724,7 +724,10 @@ final class WholeAppTests: XCTestCase {
         check(until(5) { mia.person("Robin")?.away == false }, "Robin stays away")
         for t in ["Mute during phone calls", "Pause streams during calls", "Allow joining spacer channels", "Headset button is push-to-talk", "Check for updates", "Show on the lock screen", "Keep the screen on"] { flip(t) }
         shot("settings-general")
-        tap("What's new"); check(seen("Full changelog", 6) || seen("Fixed", 2), "what's new is empty"); shot("whats-new"); tap("Done"); pause(0.7)
+        tap("What's new"); check(seen("Full changelog", 6) || seen("Fixed", 2), "what's new is empty"); shot("whats-new")
+        // This version isn't out yet when it's tried here, so the one on GitHub is older
+        tap("Check for updates now"); check(seen("You have the newest version.", 20), "the button for updates says nothing"); shot("whats-new-checked")
+        tap("Done"); pause(0.7)
         tap("License"); check(seen("GNU GENERAL PUBLIC LICENSE", 6), "there is no licence"); tap("Done"); pause(0.7)
         tap("Playback"); pause(0.5)
         for t in ["Media", "At your ear", "Phone call"] {

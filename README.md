@@ -159,7 +159,8 @@ Needed once, after the first install with any of the three:
 ### Updates
 
 Teamsheep tells you when there is a newer version: each time you open it, it asks GitHub, and a window says which version is out. **Download** opens its
-page; install the new `Teamsheep.ipa` the same way as the first one. To be left alone, turn off *Settings* → *General* → *Check for updates*.
+page; install the new `Teamsheep.ipa` the same way as the first one. To look yourself, press **Check for updates now** in
+*Settings* → *General*, or in *What's new* there. To be left alone, turn off *Settings* → *General* → *Check for updates*.
 
 **Don't delete the app to update it.** Installed over the old one, it keeps your identity, servers and settings.
 
