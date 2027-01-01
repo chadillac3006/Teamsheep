@@ -726,7 +726,9 @@ final class WholeAppTests: XCTestCase {
         shot("settings-general")
         tap("What's new"); check(seen("Full changelog", 6) || seen("Fixed", 2), "what's new is empty"); shot("whats-new")
         // This version isn't out yet when it's tried here, so the one on GitHub is older
-        tap("Check for updates now"); check(seen("You have the newest version.", 20), "the button for updates says nothing"); shot("whats-new-checked")
+        // (the same button is in the settings below, covered by this window)
+        let now = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "Check for updates now")).allElementsBoundByIndex.last { $0.isHittable }
+        check(now != nil, "there is no button for updates"); now?.tap(); check(seen("You have the newest version.", 20), "the button for updates says nothing"); shot("whats-new-checked")
         tap("Done"); pause(0.7)
         tap("License"); check(seen("GNU GENERAL PUBLIC LICENSE", 6), "there is no licence"); tap("Done"); pause(0.7)
         tap("Playback"); pause(0.5)
