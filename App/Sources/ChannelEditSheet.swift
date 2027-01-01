@@ -14,8 +14,14 @@ struct ChannelEditSheet: View {
     @Environment(\.presentationMode) private var presentation
     let target: EditTarget
     @State private var s = ChannelEdits.Settings(name: "")
-    @State private var confirmDelete = false
+    @State private var confirmDelete: Bool
     @State private var loaded = false
+
+    /// [asking]: with the question whether to delete already open.
+    init(target: EditTarget, asking: Bool = false) {
+        self.target = target
+        _confirmDelete = State(initialValue: asking)
+    }
 
     var body: some View {
         ZStack {
