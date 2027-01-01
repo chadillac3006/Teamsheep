@@ -28,7 +28,7 @@ for name in sorted(os.listdir(src)):
     if not name.endswith(".png"):
         continue
     im = Image.open(os.path.join(src, name)).convert("RGB")
-    if name == "fullscreen.png":
+    if name.startswith("fullscreen"):
         im = im.rotate(90, expand=True)
         im = rounded(im.resize((1311, 603), Image.LANCZOS), 80)
     elif name == "lockscreen.png":
