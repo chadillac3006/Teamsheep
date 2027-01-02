@@ -30,7 +30,7 @@ see it larger.
 
 | The squad, four of them live | Watching the pilot | Watching the ground team | Chat |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/server.png" width="200" alt="A gaming community's channels: seven people in one of them, four with a Watch button, and a pin on the channel to join when connecting"> | <img src="docs/screenshots/stream.png" width="200" alt="The pilot's stream playing above the channels, with its volume"> | <img src="docs/screenshots/stream-ground.png" width="200" alt="The stream from the ground playing above the channels"> | <img src="docs/screenshots/chat.png" width="200" alt="The channel's chat with a picture in it"> |
+| <img src="docs/screenshots/server.png" width="200" alt="A gaming community's channels: seven people in one of them, four with a Watch button, two talking, and a pin on the channel to join when connecting"> | <img src="docs/screenshots/stream.png" width="200" alt="The pilot's stream playing above the channels, with its volume"> | <img src="docs/screenshots/stream-ground.png" width="200" alt="The stream from the ground playing above the channels"> | <img src="docs/screenshots/chat.png" width="200" alt="The channel's chat with a picture in it"> |
 
 | Going live | You are live | One person | Connecting |
 |:---:|:---:|:---:|:---:|
