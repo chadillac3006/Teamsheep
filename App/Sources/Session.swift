@@ -123,7 +123,7 @@ final class Session: ObservableObject {
     private struct Wanted { let channel: StartChannel; var password = ""; var isStart = false; var isLast = false }
     private var wanted: Wanted?
     private var channelListDone = false
-    private var start: StartChannel?            // the channel chosen to join when connecting to this server
+    private var startChannel: StartChannel?     // the channel chosen to join when connecting to this server
     @Published private(set) var startChannelId = 0   // ... in its list (0: none, or it isn't there)
     private var linkKey: String?    // a link's privilege key, used once after connecting
     private var reconnect = Reconnect()
@@ -150,10 +150,10 @@ final class Session: ObservableObject {
         neededLevel = nil
         // The channel chosen for this server; else, if that's wanted, the one we were in last
         let known = RecentServers.load().first { $0.address.lowercased() == address.lowercased() }
-        start = known?.start
+        startChannel = known?.start
         wanted = nil
-        if let start = start {
-            wanted = Wanted(channel: start, password: RecentServers.password(for: RecentServers.favouriteChannelKey(known?.address ?? address)), isStart: true)
+        if let begin = startChannel {
+            wanted = Wanted(channel: begin, password: RecentServers.password(for: RecentServers.favouriteChannelKey(known?.address ?? address)), isStart: true)
         } else if settings.lastChannel, let last = known?.last { wanted = Wanted(channel: last, isLast: true) }
         linkKey = nil
         if let l = link, l.address.lowercased() == address.lowercased() {
@@ -311,7 +311,7 @@ final class Session: ObservableObject {
         chat = []
         serverName = ""
         ownChannelId = 0
-        start = nil; startChannelId = 0; wanted = nil
+        startChannel = nil; startChannelId = 0; wanted = nil
         phase = .idle
         status = ""
     }
@@ -882,7 +882,7 @@ final class Session: ObservableObject {
         if want.isStart, found != want.channel, let t = target {
             DebugLog.shared.add("The channel to join when connecting was remembered as it is now")
             RecentServers.setStart(found, for: t.address)
-            start = found; startChannelId = found.id
+            startChannel = found; startChannelId = found.id
         }
         if ch.id == me.channel { return }
         let password = want.password.isEmpty ? savedChannelPassword(ch.id) : want.password
@@ -895,9 +895,9 @@ final class Session: ObservableObject {
     /// The channel we join from now on when connecting to this server (nil: the server's default one).
     func setStartChannel(_ ch: ServerModel.Channel?) {
         guard let t = target else { return }
-        start = ch.map { StartChannel(path: StartChannel.path(of: $0.id, in: model.channels), id: $0.id) }
+        startChannel = ch.map { StartChannel(path: StartChannel.path(of: $0.id, in: model.channels), id: $0.id) }
         startChannelId = ch?.id ?? 0
-        RecentServers.setStart(start, for: t.address)
+        RecentServers.setStart(startChannel, for: t.address)
         DebugLog.shared.add(ch == nil ? "No channel chosen to join when connecting" : "Chosen to join when connecting: \(LogPrivacy.channel(ch?.name ?? ""))")
     }
 
@@ -1165,7 +1165,7 @@ final class Session: ObservableObject {
         ownChannelId = model.ownClient?.channel ?? 0
         if ownChannelId != 0 { lastChannel = ownChannelId }
         if ownChannelId != before { keepLastChannel() }   // the app may be closed without leaving
-        let begin = start?.among(model.channels)?.id ?? 0
+        let begin = startChannel?.among(model.channels)?.id ?? 0
         if begin != startChannelId { startChannelId = begin }
         refreshChat()
     }
