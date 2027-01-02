@@ -1,0 +1,61 @@
+groups: 8=Guest/1 5=Guest/0 4=Normal/0 1=Guest Server Query/2 3=Server Admin/0 7=Normal/1 6=Server Admin/1 2=Admin Server Query/2
+default channel: Default Channel
+errors for Mia so far: []
+Sam saw: ["Mia reason 2 from 0 to 1", "Sam reason - from - to - (self)"]
+Mia saw: ["Mia reason 2 from 0 to 1 (self)", "Sam reason 0 from 0 to 1"]
+ok  01-first-start (44 s)
+ok  02-something-that-is-no-address (23 s)
+ok  03-a-server-that-isnt-there (19 s)
+iOS asked 2 questions
+ok  04-connecting-for-the-first-time (19 s)
+ok  05-hearing-someone (5 s)
+Mia got 149 voice packets
+ok  06-holding-the-talk-button (7 s)
+ok  07-microphone-and-sound-off-and-on (14 s)
+ok  08-channel-chat (48 s)
+ok  09-private-chat (20 s)
+ok  10-being-poked (5 s)
+ok  11-a-persons-sheet (37 s)
+Mia got 150 whispered packets, 0 aloud
+ok  12-whispering (8 s)
+ok  13-changing-channels (8 s)
+ok  14-a-channel-with-a-password (29 s)
+ok  15-search-and-info (26 s)
+ok  16-a-privilege-key (25 s)
+ok  17-admin-channels (51 s)
+ok  18-admin-moving-and-kicking (20 s)
+ok  19-a-picture-in-the-chat (80 s)
+ok  20-Mias-picture-in-the-chat (10 s)
+ok  21-files (110 s)
+ok  22-a-profile-picture (27 s)
+viewers for Mia: 1
+ok  23-watching-a-stream (11 s)
+ok  24-the-stream-in-full-screen (20 s)
+ok  25-the-end-of-a-stream (16 s)
+Mia sees 21 pictures of 720x1560, colour 68 230 110
+128 pictures in the next 8 seconds
+ok  26-sharing-the-screen (29 s)
+ok  27-the-camera-on-a-phone-without-one (21 s)
+the button for updates: GitHub didn't answer
+identities' buttons: ["Disconnect", "Files", "Servers", "Settings", "Microphone", "Sound", "Share your screen", "Camera", "Channels", "Chat", "Sheep Meadow", "Search", "New channel", "", "ModuleIcon", "Close", "Done", "Default Channel", "Rooms", "Gaming", "Mia", "Robin, YOU", "Squad A", "Locked", "Movie night", "General", "Playback", "Capture", "UI", "Advanced", "Forget saved passwords", "Use", "Identities", "Open the debug log", "What\'s new", "License", "Source code", "Make default: Default", "Raise level", "Export", "Make new", "Import"]
+ok  28-settings-every-tab (421 s)
+ok  29-held-sideways (11 s)
+ok  30-another-app-in-front (51 s)
+connected again 0 s after the network came back
+ok  31-the-network-goes-away-and-comes-back (27 s)
+Mia's groups [6] admin 6
+ok  32-thrown-out-by-an-admin (11 s)
+ok  33-leaving (5 s)
+favourite's fields: ["=Robin", "=127.0.0.1", "=", "=Robin", "=", "=", "="]
+ok  34-a-favourite (14 s)
+ok  35-a-link-to-the-server (13 s)
+ok  36-the-channel-to-join-when-connecting (106 s)
+swiped away: Mia saw Robin leave after 1 s
+ended: Mia saw Robin leave after 20 s
+ok  37-closed-and-opened-again (74 s)
+ok  38-a-newer-version-is-told (44 s)
+memory: 60 MB
+leaks: 164 leaks for 10496 total leaked bytes. ours: 0;  132 ROOT LEAK: <ListenerBinding>; 32 ROOT LEAK: <ParameterListenerBinding>;
+ok  39-memory-after-the-walk (44 s)
+Mia's errors: ["770 already member of channel", "770 already member of channel"]
+Mia's losses: []

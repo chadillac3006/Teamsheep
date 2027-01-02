@@ -1,0 +1,13 @@
+08:53:47.746 Teamsheep 1.0 build 1, iOS 26.5, arm64
+08:53:47.750 Share: Starting…
+08:53:48.977 Share: a viewer's connection is connecting
+08:53:49.278 Share: a viewer's connection is connected
+08:53:53.653 Share figures: [media-source  frames 63] [outbound-rtp video/H264 framesEncoded 53, keyFramesEncoded 1, packetsSent 86, encoderImplementation VideoToolbox, qualityLimitationReason none, frameWidth 1280, frameHeight 720, pliCount 0, firCount 0, nackCount 0] [line 5727 kbit/s, round trip 0.001 s]
+08:54:08.654 Share figures: [media-source  frames 277] [outbound-rtp video/H264 framesEncoded 267, keyFramesEncoded 1, packetsSent 330, encoderImplementation VideoToolbox, qualityLimitationReason none, frameWidth 1280, frameHeight 720, pliCount 0, firCount 0, nackCount 0] [line 5732 kbit/s, round trip 0.001 s]
+08:54:24.789 Share: a viewer's connection is connecting
+08:54:25.060 Share: a viewer's connection is connected
+08:54:44.074 Stream: Requesting access…
+08:54:44.162 Stream: Connecting…
+08:54:44.168 Stream: the connection is connecting
+08:54:44.195 Stream: the connection is connected
+08:54:44.195 Stream: Connected, waiting for the picture…

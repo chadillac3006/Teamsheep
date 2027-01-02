@@ -1,0 +1,4 @@
+09:07:54.154 Teamsheep 0.3.61 build 61, iOS 26.5, arm64
+09:07:54.160 The app comes back
+09:07:54.909 The app is on the screen
+09:07:54.961 A newer version is out: v9.0.0

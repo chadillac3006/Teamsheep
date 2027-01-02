@@ -1,0 +1,9 @@
+Apple M1 (Virtual)
+VirtualMac2,1
+25G342
+ProductName:		macOS
+ProductVersion:		26.7.3
+BuildVersion:		25G342
+Xcode 26.6
+Build version 17F113
+    iPhone 16 (E8F90266-15DE-43A5-B98F-975F43843EE5) (Booted) 

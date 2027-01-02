@@ -1,0 +1,5 @@
+09:03:25 network off: off
+09:03:47 network on: on
+09:04:24 url ts3server://127.0.0.1?port=9987&nickname=Robin&channel=Movie%20night: opened
+09:08:22 memory: 60 MB
+09:09:05 leaks walk: 164 leaks for 10496 total leaked bytes. ours: 0;  132 ROOT LEAK: <ListenerBinding>; 32 ROOT LEAK: <ParameterListenerBinding>;

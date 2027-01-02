@@ -1,0 +1,12 @@
+09:08:04.775 Teamsheep 0.3.61 build 61, iOS 26.5, arm64
+09:08:04.778 The app comes back
+09:08:05.528 The app is on the screen
+09:08:05.714 Update check: no answer (403, 0)
+09:08:05.714 Update check: no answer (403, 0)
+09:08:16.716 Connection: connecting
+09:08:17.510 Connected, client id 11
+09:08:17.510 Connection: connected
+09:08:19.211 Notifications: allowed true, banners true, list true
+09:08:19.864 Lock screen card on
+09:08:20.203 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+09:08:20.865 Audio back (the engine changed): output ["Speaker"]

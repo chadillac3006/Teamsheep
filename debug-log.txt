@@ -1,0 +1,55 @@
+65 ms
+08:43:35.541 Teamsheep 0.3.61 build 61, iOS 26.5, arm64
+08:43:35.601 The app comes back
+08:43:36.653 The app is on the screen
+08:43:36.867 Update check: no answer (403, 0)
+08:43:36.869 Update check: no answer (403, 0)
+08:44:12.504 Connection: connecting
+08:44:22.731 Disconnected (noAnswer): Couldn't connect: no answer from the server. Check the address and port.
+08:44:22.732 Connecting got as far as: found@1 init-again@1006 init-again@2105 init-again@3206 init-again@4305 init-again@5404 init-again@6405 init-again@7505 init-again@8605 init-again@9606
+08:44:22.792 Connection: idle
+08:44:28.818 Connection: connecting
+08:44:29.552 Connected, client id 3
+08:44:29.552 Connection: connected
+08:44:30.863 Lock screen card on
+08:44:31.880 The app leaves the screen
+08:44:34.791 Audio started: Phone call, capture true, headphones true, cleaned true, mixing true, output ["Speaker"]
+08:44:35.303 Audio back (the engine changed): output ["Speaker"]
+08:44:36.594 Notifications: allowed true, banners true, list true
+08:44:36.721 The app is on the screen
+08:44:36.871 Update check: no answer (403, 0)
+08:44:37.234 Nothing heard from the server
+08:44:37.734 The server is heard again
+08:46:00.748 No notification: the app is on the screen (state 0)
+08:46:21.568 No notification: the app is on the screen (state 0)
+08:48:34.134 Used a privilege key
+08:53:48.552 Stream: Requesting access…
+08:53:48.941 Stream: Connecting…
+08:53:48.981 Stream: the connection is connecting
+08:53:49.270 Stream: the connection is connected
+08:53:49.271 Stream: Connected, waiting for the picture…
+08:53:55.299 The screen couldn't be turned
+08:54:24.102 Stream: Requesting access…
+08:54:24.646 Stream: Connecting…
+08:54:24.789 Stream: the connection is connecting
+08:54:25.056 Stream: the connection is connected
+08:54:25.059 Stream: Connected, waiting for the picture…
+08:54:26.607 Stream: Stream ended.
+08:54:38.941 Share: Now choose “Teamsheep Screen” and tap Start Broadcast
+08:54:43.964 Share: Starting…
+08:54:44.167 Share: a viewer's connection is connecting
+08:54:44.195 Share: a viewer's connection is connected
+08:54:48.947 Share figures: [outbound-rtp video/H264 framesEncoded 63, keyFramesEncoded 1, packetsSent 92, encoderImplementation VideoToolbox, qualityLimitationReason none, frameWidth 720, frameHeight 1560, pliCount 0, firCount 0, nackCount 0] [media-source  frames 72] [line 5289 kbit/s, round trip 0 s]
+08:54:58.636 Share: Sharing stopped
+08:55:13.747 The app leaves the screen
+08:55:14.961 Share: Starting…
+08:55:15.069 Share: The share couldn't start.
+08:55:15.257 The app is on the screen
+08:55:15.464 Update check: no answer (403, 0)
+08:56:32.081 Lock screen card on
+08:56:49.188 Update check: no answer (403, 0)
+08:57:37.864 Audio back (new settings): output ["Speaker"]
+08:57:52.163 Audio back (new settings): output ["Speaker"]
+08:57:52.330 Audio back (the engine changed): output ["Speaker"]
+08:59:08.565 AI noise removal on
+08:59:10.751 AI noise removal off
