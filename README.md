@@ -69,6 +69,7 @@ On the lock screen:
 
 **Servers**
 - Favourites in folders, each with its own channel, nickname and identity
+- Choose the channel you connect to: hold it in the list and tap "Join here when connecting". Or always go back to your last one
 - TeamSpeak invite links, server nicknames and the community servers
 - Several identities, with import, export and security level
 - For those the server lets: create, edit and move channels, groups, move, kick and ban

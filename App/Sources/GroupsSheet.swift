@@ -102,6 +102,11 @@ struct ChannelInfoSheet: View {
                                     Spacer()
                                 }
                             }
+                            if session.phase == .connected, session.mayJoin(ch) {
+                                StartChannelButton(channel: ch).font(.ts(15, weight: .semibold)).foregroundColor(Ts.accent)
+                                    .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                                    .tsCard(Ts.popField, radius: 12, border: Ts.popEdge)
+                            }
                             if !ch.topic.isEmpty { block("Topic", ch.topic) }
                             if !ch.description.isEmpty { block("Description", ch.description) }
                         }

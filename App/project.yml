@@ -9,8 +9,8 @@ settings:
   base:
     # Installers tell two builds apart by this one: it ends in the build's number
     MARKETING_VERSION: "0.3.$(CURRENT_PROJECT_VERSION)"
-    CURRENT_PROJECT_VERSION: "60"
-    RELEASE_TAG: v0.3.0-test59
+    CURRENT_PROJECT_VERSION: "61"
+    RELEASE_TAG: v0.3.0-test60
 packages:
   TSProto:
     path: ../TSProto

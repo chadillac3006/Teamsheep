@@ -294,6 +294,7 @@ struct SettingsView: View {
             check("Away", Binding(get: { session.away }, set: { session.setAway($0) }), "Shows you as away to the others.")
             check("Mute during phone calls", $session.settings.muteInCalls, "Your microphone and sound go off while a phone call rings or goes on, and come back on after it. A stream you share pauses.")
             check("Pause streams during calls", $session.settings.pauseStreamsInCalls, "A stream you watch stops showing and playing during a phone call, and one you share is paused for its viewers. Both carry on when it ends.")
+            check("Go back to your last channel", $session.settings.lastChannel, "When you connect to a server, you're back in the channel you were in last there. A channel you chose for the server comes first.")
             check("Allow joining spacer channels", $session.settings.joinSpacers, "Tapping a spacer (a divider line or title in the channel list) joins it like any channel. Some servers use one as their AFK channel. Off, spacers can't be joined by a stray tap.")
             check("Headset button is push-to-talk", $session.settings.headsetPtt, "In push-to-talk mode, press the button on your headphones to start talking and press it again to stop. Works with the screen off too. While it's on, the button doesn't play or pause music.")
             check("Check for updates", $session.settings.checkUpdates, "Each time it opens, Teamsheep asks GitHub whether a newer version is out, and tells you. Nothing about you is sent.")

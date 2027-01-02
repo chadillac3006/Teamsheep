@@ -627,6 +627,43 @@ final class WholeAppTests: XCTestCase {
             check(seen("Gaming", 20), "it doesn't connect")
             check(robinIsIn("Movie night", 10), "it isn't in the link's channel")
         }
+        step("the channel to join when connecting") {
+            /// Out and in again: where the server had Robin first, and whether he was moved then.
+            func again() -> (String, Int) {
+                tap("Disconnect")
+                check(button("Connect").waitForExistence(timeout: 8), "no connect screen")
+                check(until(8) { mia.person("Robin") == nil }, "Robin is still on the server")
+                let before = mia.got.count
+                connectButton()
+                guard until(20, { mia.person("Robin") != nil }) else { return ("nowhere", 0) }
+                let first = mia.person("Robin").flatMap { mia.model.channels[$0.channel]?.name } ?? "?"
+                check(seen("Gaming", 20), "it doesn't connect"); pause(3)
+                return (first, mia.got.dropFirst(before).filter { $0.name == "notifyclientmoved" }.count)
+            }
+            let pin = app.images["You join here when connecting"]
+            holding("Gaming").press(forDuration: 1.2); pause(0.7); shot("channel-menu")
+            menu("Join here when connecting")
+            check(pin.waitForExistence(timeout: 5), "the list doesn't mark the channel"); shot("start-channel")
+            check(robinIsIn("Movie night"), "choosing it moved Robin")
+            var (first, moves) = again()
+            check(first == "Gaming" && moves == 0, "Robin came into \(first), and was moved \(moves) times")
+            check(pin.waitForExistence(timeout: 5), "the mark is gone after connecting again")
+            holding("Gaming").press(forDuration: 1.2)
+            menu("Don't join here when connecting")
+            check(until(5) { !pin.exists }, "it stays marked")
+            // The last channel instead
+            openSettings("General")
+            tap("Go back to your last channel"); shot("settings-last-channel"); close()
+            tap(holding("Movie night"), "the channel")
+            check(robinIsIn("Movie night"), "Robin isn't in the channel")
+            (first, moves) = again()
+            check(first == "Movie night" && moves == 0, "Robin came into \(first), and was moved \(moves) times")
+            openSettings("General")
+            tap("Go back to your last channel"); close()
+            (first, moves) = again()
+            check(first == mia.model.channels.values.first { $0.isDefault }?.name, "nothing chosen, and Robin came into \(first)")
+            tap(holding("Movie night"), "the channel"); pause(1)
+        }
         step("closed and opened again") {
             // Swiped away in the app switcher, as people do
             board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.998)).press(forDuration: 0.05, thenDragTo: board.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.55)), withVelocity: .slow, thenHoldForDuration: 1)

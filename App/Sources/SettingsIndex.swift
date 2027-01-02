@@ -18,6 +18,7 @@ enum SettingsIndex {
         Item(title: "Headset button is push-to-talk", words: "headphones ptt button airpods", tab: .general),
         Item(title: "Check for updates", words: "newer version download github", tab: .general),
         Item(title: "Chat history", words: "messages saved clear delete encrypted", tab: .general),
+        Item(title: "Go back to your last channel", words: "channel start join default return", tab: .general),
         Item(title: "Allow joining spacer channels", words: "spacer line title afk", tab: .general),
         Item(title: "About", words: "version licence license credits pocketts what's new changelog source code", tab: .general),
         Item(title: "Audio in use", words: "route output input bluetooth", tab: .playback),

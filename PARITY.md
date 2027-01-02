@@ -66,6 +66,7 @@ them uses the finished app from front to back on a simulated iPhone, against a r
 | Favourite's own name, nickname, connecting when the app opens | done | test37 |
 | Telling when a newer version is out | done | test37 |
 | A favourite's own file transfer port | done | test38 |
+| The channel to join when connecting, chosen in the list (Teamsheep's own) | done | test60, and Teamsheep for Android 0.1.0-test3 |
 | Several pictures at once, taking a photo in the chat (1.1) | done | test38; up to ten at once |
 | Ring light (1.6) | done | test39 |
 | Both cameras at once (1.6) | done | test41; device-only |

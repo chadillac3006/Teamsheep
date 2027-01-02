@@ -25,6 +25,7 @@ struct VoiceSettings: Codable, Equatable {
     var headsetPtt = false           // the headset's button starts and stops talking (push-to-talk mode)
     var keepHistory = true           // the chat is kept on the phone, encrypted, and shown again at the next connect
     var checkUpdates = true          // asks GitHub once a day whether a newer version is out
+    var lastChannel = false          // connecting goes to the channel we were in last, unless one was chosen
     var joinSpacers = false          // tapping a spacer (a line or title in the channel list) joins it
     var relayUrl = ""                // a TURN server for streams (its password is in the Keychain)
     var relayUser = ""
@@ -83,6 +84,7 @@ struct VoiceSettings: Codable, Equatable {
         headsetPtt = try c.decodeIfPresent(Bool.self, forKey: .headsetPtt) ?? d.headsetPtt
         keepHistory = try c.decodeIfPresent(Bool.self, forKey: .keepHistory) ?? d.keepHistory
         checkUpdates = try c.decodeIfPresent(Bool.self, forKey: .checkUpdates) ?? d.checkUpdates
+        lastChannel = try c.decodeIfPresent(Bool.self, forKey: .lastChannel) ?? d.lastChannel
         joinSpacers = try c.decodeIfPresent(Bool.self, forKey: .joinSpacers) ?? d.joinSpacers
         relayUrl = try c.decodeIfPresent(String.self, forKey: .relayUrl) ?? d.relayUrl
         relayUser = try c.decodeIfPresent(String.self, forKey: .relayUser) ?? d.relayUser

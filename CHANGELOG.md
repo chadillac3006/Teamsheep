@@ -4,6 +4,12 @@ Newest first. Each release on GitHub shows its own section here, with the commit
 found in one build can be matched to the change that came with it. "Device-only" means it can't be checked without
 a real iPhone and has not been.
 
+## v0.3.0-test60
+- New: choose the channel you connect to. Press and hold a channel and tap "Join here when connecting". From then on you come straight into that channel, not into the server's default one. A pin in the list marks it, and the same menu takes it back. The favourite shows it under "Channel to join", where you can still type a name.
+- New: it finds the channel again after it was renamed or moved. When it's gone, the app says so and you're in the server's default channel. Before, a favourite's channel that wasn't there was passed over without a word.
+- New: Settings, General, "Go back to your last channel" takes you to where you were last on each server. It's off unless you turn it on. A channel you chose comes first.
+- Changed: a favourite's channel, and a link's, is joined at once. Before, you were in the server's default channel for a moment, and the people there saw and heard you come and go.
+
 ## v0.3.0-test59
 - New: "Check for updates now" asks GitHub at once whether a newer version is out. The button is in the What's new window (Settings, General, About) and under "Check for updates" in Settings, General. It says so when you have the newest version, or when GitHub doesn't answer. It works with the check at each opening turned off too, and tells you again about a version you said "Not now" to.
 - New: the debug log says what GitHub answered when the app asks for a newer version.

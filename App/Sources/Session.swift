@@ -58,7 +58,12 @@ final class Session: ObservableObject {
     }
 
     @Published var inputMuted = false   // the microphone button: off, nothing is sent
-    @Published var settings = VoiceSettings.load() { didSet { settings.save(); applyLook(); applyVoiceSettings() } }
+    @Published var settings = VoiceSettings.load() {
+        didSet {
+            settings.save(); applyLook(); applyVoiceSettings()
+            if settings.lastChannel != oldValue.lastChannel { if settings.lastChannel { keepLastChannel() } else { RecentServers.forgetLast() } }
+        }
+    }
     /// The theme, background picture and size in use (the screens are drawn again when it changes).
     @Published private(set) var look = Look()
     private var phoneDark = UIScreen.main.traitCollection.userInterfaceStyle != .light
@@ -114,7 +119,12 @@ final class Session: ObservableObject {
 
     private struct Target { var address: String; var nickname: String; var password: String }
     private var target: Target?
-    private var favouriteChannel: (name: String, password: String)?   // joined once, when its channel is in the list
+    /// The channel asked for when connecting, until we see where the server put us.
+    private struct Wanted { let channel: StartChannel; var password = ""; var isStart = false; var isLast = false }
+    private var wanted: Wanted?
+    private var channelListDone = false
+    private var start: StartChannel?            // the channel chosen to join when connecting to this server
+    @Published private(set) var startChannelId = 0   // ... in its list (0: none, or it isn't there)
     private var linkKey: String?    // a link's privilege key, used once after connecting
     private var reconnect = Reconnect()
     private var wasConnected = false
@@ -138,13 +148,16 @@ final class Session: ObservableObject {
         }
         error = nil
         neededLevel = nil
-        // A favourite can name a channel to join once connected
-        if let fav = RecentServers.load().first(where: { $0.address.lowercased() == address.lowercased() }), !fav.channel.isEmpty {
-            favouriteChannel = (fav.channel, RecentServers.password(for: RecentServers.favouriteChannelKey(fav.address)))
-        } else { favouriteChannel = nil }
+        // The channel chosen for this server; else, if that's wanted, the one we were in last
+        let known = RecentServers.load().first { $0.address.lowercased() == address.lowercased() }
+        start = known?.start
+        wanted = nil
+        if let start = start {
+            wanted = Wanted(channel: start, password: RecentServers.password(for: RecentServers.favouriteChannelKey(known?.address ?? address)), isStart: true)
+        } else if settings.lastChannel, let last = known?.last { wanted = Wanted(channel: last, isLast: true) }
         linkKey = nil
         if let l = link, l.address.lowercased() == address.lowercased() {
-            if !l.channel.isEmpty { favouriteChannel = (l.channel, l.channelPassword) }
+            if !l.channel.isEmpty { wanted = Wanted(channel: StartChannel(path: l.channel), password: l.channelPassword) }
             if useKey, !l.token.isEmpty { linkKey = l.token }
         }
         let name = nickname.trimmingCharacters(in: .whitespaces)
@@ -165,7 +178,14 @@ final class Session: ObservableObject {
         let mine = attempt
         // Connecting again: straight back to the channel we were in
         let back = wasConnected ? lastChannel : 0
-        let backPassword = back == 0 ? "" : (typedPasswords[back] ?? savedChannelPassword(back))
+        var channel = "", channelPassword = ""
+        if back != 0 {
+            channel = "/\(back)"; channelPassword = typedPasswords[back] ?? savedChannelPassword(back)
+        } else if let w = wanted {
+            // A channel chosen in the list has no password with it, but may have one remembered
+            channel = w.channel.path; channelPassword = w.password.isEmpty && w.channel.id > 0 ? savedChannelPassword(w.channel.id) : w.password
+        }
+        channelListDone = false
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
             do {
                 let identity = try IdentityBook.shared.forServer(RecentServers.identity(for: t.address))
@@ -183,7 +203,7 @@ final class Session: ObservableObject {
                     self.files = ft
                     ServerImages.shared.use(ft, server: t.address)
                     c.connect(TsClient.Options(host: found.host, port: found.port, identity: identity, nickname: t.nickname, serverPassword: t.password,
-                                                 defaultChannel: back == 0 ? "" : "/\(back)", defaultChannelPassword: backPassword))
+                                                 defaultChannel: channel, defaultChannelPassword: channelPassword))
                 }
             } catch {
                 DispatchQueue.main.async { if self?.attempt == mine { self?.fail("Couldn't connect: \(error)") } }
@@ -215,6 +235,7 @@ final class Session: ObservableObject {
     }
 
     func disconnect() {
+        keepLastChannel()
         target = nil
         client?.disconnect()
         reset()
@@ -222,6 +243,7 @@ final class Session: ObservableObject {
 
     /// The app is being closed (swiped away): the server is told, so nobody sees us there any longer.
     func leaveNow() {
+        keepLastChannel()
         target = nil
         client?.leaveNow()
     }
@@ -289,6 +311,7 @@ final class Session: ObservableObject {
         chat = []
         serverName = ""
         ownChannelId = 0
+        start = nil; startChannelId = 0; wanted = nil
         phase = .idle
         status = ""
     }
@@ -846,14 +869,42 @@ final class Session: ObservableObject {
         UpdateWindow.shared.look()
     }
 
-    /// The favourite's channel, once the list has it and we are in: joined (with its password), once.
-    private func joinFavouriteChannel() {
-        guard let want = favouriteChannel, phase == .connected, model.ownClient != nil else { return }
-        guard let ch = ChannelMatch.find(want.name, in: Array(model.channels.values)) else { return }
-        favouriteChannel = nil
-        if ch.id == ownChannelId { return }
-        DebugLog.shared.add("Joining the favourite's channel \(LogPrivacy.channel(ch.name))")
-        join(ch.id, password: ch.hasPassword ? (want.password.isEmpty ? savedChannelPassword(ch.id) : want.password) : nil)
+    /// Where the server put us, against the channel asked for: it doesn't refuse a missing channel or a wrong password, it
+    /// just puts us in its default one. Looked at once the whole list is in.
+    private func channelReached() {
+        guard let want = wanted, channelListDone, phase == .connected, let me = model.ownClient else { return }
+        wanted = nil
+        guard let found = want.channel.among(model.channels), let ch = model.channels[found.id] else {
+            DebugLog.shared.add("The channel asked for isn't there")
+            if !want.isLast { notice = tr("Couldn't join %1$@: there's no such channel, or its password is wrong. You're in the server's default channel.", want.channel.path) }
+            return
+        }
+        if want.isStart, found != want.channel, let t = target {
+            DebugLog.shared.add("The channel to join when connecting was remembered as it is now")
+            RecentServers.setStart(found, for: t.address)
+            start = found; startChannelId = found.id
+        }
+        if ch.id == me.channel { return }
+        let password = want.password.isEmpty ? savedChannelPassword(ch.id) : want.password
+        // Where we were last isn't asked for: no window for its password either
+        if want.isLast, ch.hasPassword, password.isEmpty { return }
+        DebugLog.shared.add("Joining the channel asked for \(LogPrivacy.channel(ch.name))")
+        join(ch.id, password: ch.hasPassword ? password : nil)
+    }
+
+    /// The channel we join from now on when connecting to this server (nil: the server's default one).
+    func setStartChannel(_ ch: ServerModel.Channel?) {
+        guard let t = target else { return }
+        start = ch.map { StartChannel(path: StartChannel.path(of: $0.id, in: model.channels), id: $0.id) }
+        startChannelId = ch?.id ?? 0
+        RecentServers.setStart(start, for: t.address)
+        DebugLog.shared.add(ch == nil ? "No channel chosen to join when connecting" : "Chosen to join when connecting: \(LogPrivacy.channel(ch?.name ?? ""))")
+    }
+
+    /// Where we are, for the next time we connect here (if that's wanted).
+    private func keepLastChannel() {
+        guard settings.lastChannel, phase == .connected, wanted == nil, ownChannelId != 0, let t = target else { return }
+        RecentServers.setLast(StartChannel(path: StartChannel.path(of: ownChannelId, in: model.channels), id: ownChannelId), for: t.address)
     }
 
     fileprivate func handle(_ id: Int, _ cmd: Command) {
@@ -884,7 +935,7 @@ final class Session: ObservableObject {
             }
         }
         // Everyone on the server is seen, not only those in our own channel; a new channel is asked for too
-        if cmd.name == "channellistfinished" { client?.sendCommand("channelsubscribeall") }
+        if cmd.name == "channellistfinished" { channelListDone = true; client?.sendCommand("channelsubscribeall") }
         if cmd.name == "notifychannelcreated", let cid = cmd["cid"] { client?.sendCommand(Commands.build("channelsubscribe", ("cid", cid))) }
         if let info = ConnectionInfo.parse(cmd) {
             if !info.isEmpty { connectionInfo[info.clientId] = info }
@@ -917,7 +968,7 @@ final class Session: ObservableObject {
         }
         let changed = model.apply(cmd)
         if cmd.name == "notifychanneldeleted" { whisperChannels.removeAll { model.channels[$0] == nil } }
-        joinFavouriteChannel()
+        channelReached()
         announce(before, watched())
         streams.onCommand(cmd, ownId: ownId, ownChannel: model.ownClient?.channel ?? 0, channelOf: { self.model.clients[$0]?.channel })
         let result = chatLog.handle(cmd, model)
@@ -1110,8 +1161,12 @@ final class Session: ObservableObject {
         tree = model.tree()
         if !whisperWho.isEmpty || !whisperChannels.isEmpty { matchWhisperList() }
         serverName = model.serverName
+        let before = ownChannelId
         ownChannelId = model.ownClient?.channel ?? 0
         if ownChannelId != 0 { lastChannel = ownChannelId }
+        if ownChannelId != before { keepLastChannel() }   // the app may be closed without leaving
+        let begin = start?.among(model.channels)?.id ?? 0
+        if begin != startChannelId { startChannelId = begin }
         refreshChat()
     }
 

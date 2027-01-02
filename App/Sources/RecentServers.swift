@@ -12,6 +12,10 @@ struct RecentServer: Codable, Equatable, Identifiable {
     var name = ""        // what the lists call it ("" = its address)
     var auto = false     // connects when the app opens (one at most)
     var filePort: Int?   // the server's file transfer port, when it isn't the one the server tells
+    var channelId = 0    // that channel's id, learned there: it's found again once it's renamed or moved
+    var last: StartChannel?   // the channel we were in last (kept only while the setting for it is on)
+    /// The channel chosen to join when connecting.
+    var start: StartChannel? { channel.isEmpty ? nil : StartChannel(path: channel, id: channelId) }
     var id: String { address }
     var title: String { name.isEmpty ? address : name }
 
@@ -31,6 +35,29 @@ struct RecentServer: Codable, Equatable, Identifiable {
         name = try c.decodeIfPresent(String.self, forKey: .name) ?? ""
         auto = try c.decodeIfPresent(Bool.self, forKey: .auto) ?? false
         filePort = try c.decodeIfPresent(Int.self, forKey: .filePort)
+        channelId = try c.decodeIfPresent(Int.self, forKey: .channelId) ?? 0
+        last = try c.decodeIfPresent(StartChannel.self, forKey: .last)
+    }
+}
+
+/// A channel to be in when connecting: its path ("Games/Lobby") and its id.
+struct StartChannel: Codable, Equatable {
+    var path: String
+    var id = 0
+
+    static func path(of id: Int, in channels: [Int: ServerModel.Channel]) -> String {
+        var names = [String](), at = channels[id]
+        while let ch = at { names.insert(ch.name, at: 0); at = channels[ch.parent] }
+        return names.joined(separator: "/")
+    }
+
+    /// This channel among the server's, as it's called now; nil when it isn't there.
+    func among(_ channels: [Int: ServerModel.Channel]) -> StartChannel? {
+        // Most often it's where it was: then no other path is put together
+        if channels[id] != nil, Self.path(of: id, in: channels) == path { return self }
+        guard let found = channels.keys.first(where: { Self.path(of: $0, in: channels) == path }) ?? (channels[id] != nil ? id : nil)
+                ?? ChannelMatch.find(path, in: Array(channels.values))?.id else { return nil }
+        return StartChannel(path: Self.path(of: found, in: channels), id: found)
     }
 }
 
@@ -73,6 +100,7 @@ enum RecentServers {
         if let before = old.first(where: { $0.address.lowercased() == s.address.lowercased() }) {
             entry.folder = before.folder; entry.channel = before.channel; entry.identity = before.identity
             entry.name = before.name; entry.auto = before.auto; entry.filePort = before.filePort
+            entry.channelId = before.channelId; entry.last = before.last
         }
         var list = old.filter { $0.address.lowercased() != s.address.lowercased() }
         list.insert(entry, at: 0)
@@ -85,7 +113,9 @@ enum RecentServers {
         var list = load(defaults)
         guard let i = list.firstIndex(where: { $0.address == address }) else { return }
         list[i].folder = folder.trimmingCharacters(in: .whitespaces)
-        list[i].channel = channel.trimmingCharacters(in: .whitespaces)
+        let wanted = channel.trimmingCharacters(in: .whitespaces)
+        if wanted != list[i].channel { list[i].channelId = 0 }   // another one typed: its id is learned again
+        list[i].channel = wanted
         if let identity = identity { list[i].identity = identity }
         if let name = name { list[i].name = name.trimmingCharacters(in: .whitespaces) }
         if let nickname = nickname { list[i].nickname = nickname.trimmingCharacters(in: .whitespaces) }
@@ -95,6 +125,33 @@ enum RecentServers {
         }
         save(list, defaults)
         if let p = channelPassword { setPassword(p.isEmpty ? nil : p, for: favouriteChannelKey(address)) }
+    }
+
+    /// The channel to join from now on when connecting to this server (nil: its default one). Its password stays with it.
+    static func setStart(_ start: StartChannel?, for address: String, in defaults: UserDefaults = .standard) {
+        var list = load(defaults)
+        guard let i = list.firstIndex(where: { $0.address.lowercased() == address.lowercased() }) else { return }
+        let before = list[i].start
+        let same = before != nil && start != nil && (before?.id == 0 || before?.id == start?.id)
+        list[i].channel = start?.path ?? ""
+        list[i].channelId = start?.id ?? 0
+        save(list, defaults)
+        if !same { setPassword(nil, for: favouriteChannelKey(list[i].address)) }
+    }
+
+    /// Where we were last on this server.
+    static func setLast(_ last: StartChannel?, for address: String, in defaults: UserDefaults = .standard) {
+        var list = load(defaults)
+        guard let i = list.firstIndex(where: { $0.address.lowercased() == address.lowercased() }), list[i].last != last else { return }
+        list[i].last = last
+        save(list, defaults)
+    }
+
+    /// The setting was turned off: where we were last is forgotten.
+    static func forgetLast(in defaults: UserDefaults = .standard) {
+        var list = load(defaults)
+        for i in list.indices { list[i].last = nil }
+        save(list, defaults)
     }
 
     /// The identity a server is set to connect with ("" = the active one).

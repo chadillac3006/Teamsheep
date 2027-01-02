@@ -397,6 +397,42 @@ final class FavouritesTests: XCTestCase {
         XCTAssertEqual(g[1].servers.count, 1)
     }
 
+    func testTheStartChannelIsFoundWhereItIsNow() {
+        func channels(_ list: [(Int, Int, String)]) -> [Int: ServerModel.Channel] {
+            Dictionary(uniqueKeysWithValues: list.map { ($0.0, ServerModel.Channel(id: $0.0, parent: $0.1, order: 0, name: $0.2)) })
+        }
+        let start = StartChannel(path: "Games/Lobby", id: 5)
+        XCTAssertEqual(start.among(channels([(2, 0, "Games"), (5, 2, "Lobby")])), start)
+        XCTAssertEqual(start.among(channels([(2, 0, "Games"), (5, 2, "Hall")])), StartChannel(path: "Games/Hall", id: 5), "renamed")
+        XCTAssertEqual(start.among(channels([(2, 0, "Games"), (5, 0, "Lobby")])), StartChannel(path: "Lobby", id: 5), "moved")
+        XCTAssertEqual(start.among(channels([(2, 0, "Games"), (9, 2, "Lobby"), (5, 0, "Music")])), StartChannel(path: "Games/Lobby", id: 9), "made anew, and its old id is another's")
+        XCTAssertEqual(StartChannel(path: "games/lobby").among(channels([(2, 0, "Games"), (5, 2, "Lobby")])), start, "typed")
+        XCTAssertEqual(StartChannel(path: "/5").among(channels([(2, 0, "Games"), (5, 2, "Lobby")])), start, "by its id, as links name it")
+        XCTAssertNil(start.among(channels([(2, 0, "Games")])), "gone")
+    }
+
+    func testTheStartChannelIsKeptForEachServer() {
+        let d = defaults()
+        for a in ["a.example", "b.example"] { RecentServers.remember(RecentServer(address: a, nickname: "Me"), in: d) }
+        func a() -> RecentServer? { RecentServers.load(d).first { $0.address.lowercased() == "a.example" } }
+        RecentServers.setStart(StartChannel(path: "Games/Lobby", id: 5), for: "A.example", in: d)
+        RecentServers.setLast(StartChannel(path: "Music", id: 7), for: "a.example", in: d)
+        XCTAssertEqual(a()?.start, StartChannel(path: "Games/Lobby", id: 5))
+        XCTAssertEqual(a()?.channel, "Games/Lobby", "the favourite shows it")
+        XCTAssertNil(RecentServers.load(d).first { $0.address == "b.example" }?.start, "another server")
+        RecentServers.remember(RecentServer(address: "a.example", nickname: "Me"), in: d)     // connected again
+        XCTAssertEqual(a()?.start?.id, 5); XCTAssertEqual(a()?.last?.path, "Music")
+        // The favourite edited: the same channel keeps its id, another one's isn't known yet
+        RecentServers.update(address: "a.example", folder: "Friends", channel: "Games/Lobby", channelPassword: nil, in: d)
+        XCTAssertEqual(a()?.channelId, 5)
+        RecentServers.update(address: "a.example", folder: "Friends", channel: "Music", channelPassword: nil, in: d)
+        XCTAssertEqual(a()?.start, StartChannel(path: "Music", id: 0))
+        RecentServers.setStart(nil, for: "a.example", in: d)
+        XCTAssertNil(a()?.start); XCTAssertEqual(a()?.folder, "Friends")
+        RecentServers.forgetLast(in: d)
+        XCTAssertNil(a()?.last)
+    }
+
     func testChannelMatch() {
         let games = ServerModel.Channel(id: 1, parent: 0, order: 0, name: "Games")
         let chess = ServerModel.Channel(id: 2, parent: 1, order: 0, name: "Chess")

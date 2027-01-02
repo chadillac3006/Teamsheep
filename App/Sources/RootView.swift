@@ -618,6 +618,9 @@ struct ChannelBox: View {
                     }
                     Text(ch.displayName).font(.ts(14, weight: .semibold)).foregroundColor(Ts.title).lineLimit(1)
                     Spacer()
+                    if ch.id == session.startChannelId {
+                        Image(systemName: "pin.fill").font(.ts(12)).foregroundColor(Ts.accent).accessibilityLabel(tr("You join here when connecting"))
+                    }
                     if ch.hasPassword { Image(systemName: "lock.fill").font(.ts(12)).foregroundColor(Ts.muted) }
                 }
             }
@@ -627,6 +630,7 @@ struct ChannelBox: View {
         }
         .buttonStyle(.plain)
         .contextMenu {
+            if session.mayJoin(ch) { StartChannelButton(channel: ch) }
             if ch.spacer == nil {
                 Button(action: { onInfo(ch) }) { Label(tr("Channel info"), systemImage: "info.circle") }
                 Button(action: { session.toggleWhisperChannel(ch) }) {
@@ -653,6 +657,19 @@ struct ChannelBox: View {
             let text = s.repeats ? String(repeating: s.text, count: max(1, 160 / max(1, s.text.count) + 1)) : s.text
             Text(text).font(.ts(14, weight: .bold)).foregroundColor(s.repeats ? Ts.spacerRepeat : Ts.username).lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: s.align == .left ? .leading : (s.align == .center ? .center : .trailing))
+        }
+    }
+}
+
+/// The channel to join when connecting to this server: chosen here, or taken back.
+struct StartChannelButton: View {
+    @EnvironmentObject var session: Session
+    let channel: ServerModel.Channel
+
+    var body: some View {
+        let on = session.startChannelId == channel.id
+        Button(action: { session.setStartChannel(on ? nil : channel) }) {
+            Label(tr(on ? "Don't join here when connecting" : "Join here when connecting"), systemImage: on ? "pin.slash" : "pin")
         }
     }
 }
@@ -952,6 +969,9 @@ struct FavouriteSheet: View {
                             .tint(Ts.accent)
                         label("Folder"); field("Folder", $folder)
                         label("Channel to join"); field("The server's default channel", $channel)
+                        if channel.isEmpty {
+                            Text(tr("Or choose it on the server: hold a channel in the list, then “Join here when connecting”.")).font(.ts(12)).foregroundColor(Ts.muted)
+                        }
                         label("Channel password"); secure("Leave blank to keep the saved one", $channelPassword)
                         label("Identity")
                         Picker(tr("Identity"), selection: $identity) {
