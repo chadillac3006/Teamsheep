@@ -8,11 +8,11 @@ Android by KorppuJauho. The protocol layer and the app's behaviour follow Pocket
 On Android? Get [Teamsheep for Android](https://github.com/chadillac3006/pocketts): everything PocketTS has, plus what this
 iPhone app added. It has its own name and icon and installs beside PocketTS.
 
-**Status:** test builds. **Its makers haven't run it on a real iPhone yet.** Some 310 automated tests run on every change, in an iPhone
+**Status:** test builds. **Its makers haven't run it on a real iPhone yet.** Some 340 automated tests run on every change, in an iPhone
 simulator and, for the connection itself, against a real TeamSpeak 6 server. A simulator has no real microphone, camera or
 phone calls, so expect bugs there first.
 
-[**Screenshots**](#screenshots) · [**Features**](#features) · [**Install it**](#install-it-on-an-iphone) · [**Releases**](https://github.com/chadillac3006/Teamsheep/releases)
+[**Screenshots**](#screenshots) · [**Choose your channel**](#choose-your-channel) · [**Features**](#features) · [**Install it**](#install-it-on-an-iphone) · [**Releases**](https://github.com/chadillac3006/Teamsheep/releases)
 
 ## Screenshots
 
@@ -30,7 +30,7 @@ see it larger.
 
 | The squad, four of them live | Watching the pilot | Watching the ground team | Chat |
 |:---:|:---:|:---:|:---:|
-| <img src="docs/screenshots/server.png" width="200" alt="A gaming community's channels: seven people in one of them, four with a Watch button, two talking"> | <img src="docs/screenshots/stream.png" width="200" alt="The pilot's stream playing above the channels, with its volume"> | <img src="docs/screenshots/stream-ground.png" width="200" alt="The stream from the ground playing above the channels"> | <img src="docs/screenshots/chat.png" width="200" alt="The channel's chat with a picture in it"> |
+| <img src="docs/screenshots/server.png" width="200" alt="A gaming community's channels: seven people in one of them, four with a Watch button, and a pin on the channel to join when connecting"> | <img src="docs/screenshots/stream.png" width="200" alt="The pilot's stream playing above the channels, with its volume"> | <img src="docs/screenshots/stream-ground.png" width="200" alt="The stream from the ground playing above the channels"> | <img src="docs/screenshots/chat.png" width="200" alt="The channel's chat with a picture in it"> |
 
 | Going live | You are live | One person | Connecting |
 |:---:|:---:|:---:|:---:|
@@ -43,6 +43,26 @@ see it larger.
 On the lock screen:
 
 <img src="docs/screenshots/lockscreen.png" width="320" alt="The lock screen card with microphone, sound and disconnect buttons">
+
+## Choose your channel
+
+A server puts everyone into its default channel first. Choose another one, and you come straight into that channel each time you
+connect.
+
+| 1. Hold the channel | 2. A pin marks it | Your favourite shows it | Or always the last one |
+|:---:|:---:|:---:|:---:|
+| <img src="docs/screenshots/start-channel.png" width="200" alt="Holding the channel Frozen Gate opens a menu, with Join here when connecting"> | <img src="docs/screenshots/server.png" width="200" alt="The channel list: a pin beside Frozen Gate, the channel chosen"> | <img src="docs/screenshots/start-favourite.png" width="200" alt="Edit favourite: Channel to join is Frozen Gate"> | <img src="docs/screenshots/last-channel.png" width="200" alt="Settings, General: Go back to your last channel is on"> |
+
+1. Connect to the server, then press and hold the channel you want.
+2. Tap **Join here when connecting**. A pin marks the channel in the list.
+3. Next time you connect, you come straight into it. To take it back, hold it again and tap **Don't join here when connecting**.
+
+- **Favourites:** the channel is saved with your favourite for that server, under *Channel to join*. You can type a name
+  there as well.
+- **A channel with a password:** tick **Remember the password** once when you join it. Otherwise the app asks each time.
+- **Renamed or moved,** the channel is found again. If it was deleted, the app says so and you are in the server's default channel.
+- **Always back to your last channel:** turn on *Settings* → *General* → *Go back to your last channel*. A channel you chose comes
+  first.
 
 ## Features
 
@@ -69,7 +89,7 @@ On the lock screen:
 
 **Servers**
 - Favourites in folders, each with its own channel, nickname and identity
-- Choose the channel you connect to: hold it in the list and tap "Join here when connecting". Or always go back to your last one
+- [Choose the channel you connect to](#choose-your-channel), or always go back to your last one
 - TeamSpeak invite links, server nicknames and the community servers
 - Several identities, with import, export and security level
 - For those the server lets: create, edit and move channels, groups, move, kick and ban
@@ -168,7 +188,8 @@ Needed once, after the first install with any of the three:
 
 ### The first start
 
-1. Open Teamsheep, type a nickname and the server's address, and tap **Connect**.
+1. Open Teamsheep, type a nickname and the server's address, and tap **Connect**. To come into another channel than the server's default one from
+   then on, [choose it](#choose-your-channel).
 2. **Allow the microphone**, or nobody hears you, and **the local network**, or streams from people on the same Wi-Fi may not arrive. A no can be
    changed in iPhone *Settings* → *Apps* → *Teamsheep*.
 3. **To share the screen,** tap the button with the two rectangles, then **Go live**, then **Start Broadcast** in iOS's own window (*Teamsheep Screen* is
