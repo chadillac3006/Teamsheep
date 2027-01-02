@@ -153,7 +153,10 @@ final class ShowcaseTests: XCTestCase {
         func each(_ nodes: [ServerModel.Node]) -> [ServerModel.Client] { nodes.flatMap { $0.clients + each($0.children) } }
         for c in each(s.tree) { try keep(avatar(c.id), as: XCTUnwrap(ServerFile.avatar(c), "no avatar for \(c.nickname)")) }
         XCTAssertEqual(each(s.tree).count, people.count)
-        for i in s.tree.indices { for j in s.tree[i].clients.indices where ["Nova", "Sam"].contains(s.tree[i].clients[j].nickname) { s.tree[i].clients[j].talking = true } }
+        func talk() {
+            for i in s.tree.indices { for j in s.tree[i].clients.indices where ["Nova", "Sam"].contains(s.tree[i].clients[j].nickname) { s.tree[i].clients[j].talking = true } }
+        }
+        talk()
         let nova = try XCTUnwrap(each(s.tree).first { $0.nickname == "Nova" })
         let sam = try XCTUnwrap(each(s.tree).first { $0.nickname == "Sam" })
 
@@ -161,9 +164,8 @@ final class ShowcaseTests: XCTestCase {
         try show(RootView().environmentObject(s))
         waitUntil(2) { false }
         if hold(at: CGPoint(x: 110, y: 425)) { try take("start-channel", after: 1.5) } else { print("SHOWCASE: no menu opened") }
-        try show(Opened(page: RootView().environmentObject(s), sheet: ChannelInfoSheet(channelId: 2).environmentObject(s)))
-        try take("start-info", after: 3.5)
         s.debugStart(StartChannel(path: "Frozen Gate", id: 2))
+        talk()   // the list was made anew
         XCTAssertEqual(s.startChannelId, 2)
 
         try show(RootView().environmentObject(s))
