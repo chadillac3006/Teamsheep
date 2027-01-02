@@ -398,8 +398,10 @@ final class FavouritesTests: XCTestCase {
     }
 
     func testTheStartChannelIsFoundWhereItIsNow() {
-        func channels(_ list: [(Int, Int, String)]) -> [Int: ServerModel.Channel] {
-            Dictionary(uniqueKeysWithValues: list.map { ($0.0, ServerModel.Channel(id: $0.0, parent: $0.1, order: 0, name: $0.2)) })
+        func channels(_ list: [(Int, Int, String)]) -> OrderedDict<Int, ServerModel.Channel> {
+            var all = OrderedDict<Int, ServerModel.Channel>()
+            for (id, parent, name) in list { all[id] = ServerModel.Channel(id: id, parent: parent, order: 0, name: name) }
+            return all
         }
         let start = StartChannel(path: "Games/Lobby", id: 5)
         XCTAssertEqual(start.among(channels([(2, 0, "Games"), (5, 2, "Lobby")])), start)

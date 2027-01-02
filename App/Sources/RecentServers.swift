@@ -45,18 +45,18 @@ struct StartChannel: Codable, Equatable {
     var path: String
     var id = 0
 
-    static func path(of id: Int, in channels: [Int: ServerModel.Channel]) -> String {
+    static func path(of id: Int, in channels: OrderedDict<Int, ServerModel.Channel>) -> String {
         var names = [String](), at = channels[id]
         while let ch = at { names.insert(ch.name, at: 0); at = channels[ch.parent] }
         return names.joined(separator: "/")
     }
 
     /// This channel among the server's, as it's called now; nil when it isn't there.
-    func among(_ channels: [Int: ServerModel.Channel]) -> StartChannel? {
+    func among(_ channels: OrderedDict<Int, ServerModel.Channel>) -> StartChannel? {
         // Most often it's where it was: then no other path is put together
         if channels[id] != nil, Self.path(of: id, in: channels) == path { return self }
         guard let found = channels.keys.first(where: { Self.path(of: $0, in: channels) == path }) ?? (channels[id] != nil ? id : nil)
-                ?? ChannelMatch.find(path, in: Array(channels.values))?.id else { return nil }
+                ?? ChannelMatch.find(path, in: channels.values)?.id else { return nil }
         return StartChannel(path: Self.path(of: found, in: channels), id: found)
     }
 }

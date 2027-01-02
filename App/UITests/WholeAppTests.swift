@@ -640,7 +640,7 @@ final class WholeAppTests: XCTestCase {
                 check(seen("Gaming", 20), "it doesn't connect"); pause(3)
                 return (first, mia.got.dropFirst(before).filter { $0.name == "notifyclientmoved" }.count)
             }
-            let pin = app.images["You join here when connecting"]
+            let pin = holding("You join here when connecting")     // the pin is part of its channel's button
             holding("Gaming").press(forDuration: 1.2); pause(0.7); shot("channel-menu")
             menu("Join here when connecting")
             check(pin.waitForExistence(timeout: 5), "the list doesn't mark the channel"); shot("start-channel")
