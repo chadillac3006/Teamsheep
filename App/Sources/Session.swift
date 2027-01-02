@@ -1115,6 +1115,8 @@ final class Session: ObservableObject {
         phase = .connected
         refresh()
     }
+    /// The channel to join when connecting, as if it had been chosen.
+    func debugStart(_ start: StartChannel?) { startChannel = start; refresh() }
     #endif
 
     private func scheduleRetry(_ seconds: Int) {

@@ -20,7 +20,8 @@ final class ShowcaseTests: XCTestCase {
     private var lines: [String] {
         let channels = [("1", "0", "Lobby"), ("8", "1", "[cspacer]Space Ops"), ("2", "8", "Frozen Gate"), ("3", "2", "Flight Wing"),
                         ("9", "3", "[cspacer1]More games"), ("4", "9", "Ranked"), ("5", "4", "Co-op night"), ("6", "5", "AFK")]
-            .map { "cid=\($0.0) cpid=0 channel_order=\($0.1) channel_flag_permanent=1 channel_name=\($0.2.replacingOccurrences(of: " ", with: "\\s"))" }
+            .map { "cid=\($0.0) cpid=0 channel_order=\($0.1) channel_flag_permanent=1 channel_name=\($0.2.replacingOccurrences(of: " ", with: "\\s"))"
+                + ($0.0 == "2" ? " channel_description=" + "Tonight at 9: the bunker run. Watch the pilot or the ground team live.".replacingOccurrences(of: " ", with: "\\s") : "") }
         func enters(_ n: Int, _ channel: Int, _ more: String = "") -> String {
             "notifycliententerview ctid=\(channel) clid=\(n) client_nickname=\(people[n - 1]) client_type=0 client_unique_identifier=\(uid(n)) client_flag_avatar=a\(n) client_platform=Windows \(more)"
         }
@@ -107,6 +108,24 @@ final class ShowcaseTests: XCTestCase {
         window = w
     }
 
+    /// Opens the menu that holding a finger there would open. A test inside the app has no finger, so the menu is asked directly,
+    /// in a way only tests may use.
+    private func hold(at point: CGPoint) -> Bool {
+        func all(_ v: UIView) -> [UIView] { [v] + v.subviews.flatMap(all) }
+        let ask = NSSelectorFromString("_presentMenuAtLocation:")
+        guard let w = window else { return false }
+        for v in all(w).reversed() where v.bounds.contains(v.convert(point, from: w)) {
+            for menu in v.interactions.compactMap({ $0 as? UIContextMenuInteraction }) where menu.responds(to: ask) {
+                typealias Ask = @convention(c) (AnyObject, Selector, CGPoint) -> Void
+                unsafeBitCast(menu.method(for: ask), to: Ask.self)(menu, ask, v.convert(point, from: w))
+                waitUntil(1.5) { false }
+                // The menu opens in a layer of its own over the app
+                if let scene = w.windowScene, scene.windows.contains(where: { all($0).contains { NSStringFromClass(type(of: $0)).contains("ContextMenu") } }) { return true }
+            }
+        }
+        return false
+    }
+
     private func take(_ name: String, after seconds: TimeInterval = 2.5) throws {
         waitUntil(seconds) { false }
         try Data().write(to: folder.appendingPathComponent(name + ".want"))
@@ -137,6 +156,15 @@ final class ShowcaseTests: XCTestCase {
         for i in s.tree.indices { for j in s.tree[i].clients.indices where ["Nova", "Sam"].contains(s.tree[i].clients[j].nickname) { s.tree[i].clients[j].talking = true } }
         let nova = try XCTUnwrap(each(s.tree).first { $0.nickname == "Nova" })
         let sam = try XCTUnwrap(each(s.tree).first { $0.nickname == "Sam" })
+
+        // The channel to join when connecting: held in the list, before it's chosen; then the list with its pin
+        try show(RootView().environmentObject(s))
+        waitUntil(2) { false }
+        if hold(at: CGPoint(x: 110, y: 425)) { try take("start-channel", after: 1.5) } else { print("SHOWCASE: no menu opened") }
+        try show(Opened(page: RootView().environmentObject(s), sheet: ChannelInfoSheet(channelId: 2).environmentObject(s)))
+        try take("start-info", after: 3.5)
+        s.debugStart(StartChannel(path: "Frozen Gate", id: 2))
+        XCTAssertEqual(s.startChannelId, 2)
 
         try show(RootView().environmentObject(s))
         try take("server")
@@ -192,6 +220,10 @@ final class ShowcaseTests: XCTestCase {
         // Settings, and other looks
         try show(Opened(page: RootView().environmentObject(s), sheet: SettingsView(tab: .capture).environmentObject(s)))
         try take("settings", after: 3.5)
+        s.settings.lastChannel = true
+        try show(Opened(page: RootView().environmentObject(s), sheet: SettingsView().environmentObject(s)))
+        try take("last-channel", after: 3.5)
+        s.settings.lastChannel = false
         s.settings.theme = .light
         try show(RootView().environmentObject(s), light: true)
         try take("light")
@@ -209,9 +241,13 @@ final class ShowcaseTests: XCTestCase {
             RecentServers.remember(RecentServer(address: address, nickname: "Robin", folder: group, name: name))
         }
         defaults.set("Robin", forKey: "nickname"); defaults.set("nightfall.example.com", forKey: "address")
+        RecentServers.setStart(StartChannel(path: "Frozen Gate", id: 2), for: "nightfall.example.com")
         let idle = Session()
         try show(RootView().environmentObject(idle))
         try take("connect")
+        let nightfall = try XCTUnwrap(RecentServers.load().first { $0.address == "nightfall.example.com" })
+        try show(Opened(page: RootView().environmentObject(idle), sheet: FavouriteSheet(server: nightfall)))
+        try take("start-favourite", after: 3.5)
 
         // The card on the lock screen (drawn here inside the app)
         if #available(iOS 17.0, *) {
