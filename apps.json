@@ -1,0 +1,124 @@
+{
+  "name": "Teamsheep",
+  "identifier": "dev.teamsheep.source",
+  "subtitle": "An unofficial TeamSpeak 6 client for iPhone",
+  "description": "Test builds of Teamsheep, straight from its GitHub releases.",
+  "iconURL": "https://raw.githubusercontent.com/chadillac3006/Teamsheep/main/App/Sources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+  "website": "https://github.com/chadillac3006/Teamsheep",
+  "tintColor": "#2580C3",
+  "featuredApps": [
+    "dev.teamsheep.app"
+  ],
+  "apps": [
+    {
+      "name": "Teamsheep",
+      "bundleIdentifier": "dev.teamsheep.app",
+      "developerName": "chadillac3006",
+      "subtitle": "Voice, chat and streams on TeamSpeak 6 servers",
+      "localizedDescription": "An unofficial TeamSpeak 6 client for iPhone: voice, chat, and watching and sharing screens and cameras. A port of PocketTS for Android, free software under the GPL-3.0.\n\nTest builds. If the installer asks about app extensions, keep them: screen sharing and the lock screen buttons are two of them.",
+      "iconURL": "https://raw.githubusercontent.com/chadillac3006/Teamsheep/main/App/Sources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "tintColor": "#2580C3",
+      "category": "social",
+      "screenshots": [
+        "https://raw.githubusercontent.com/chadillac3006/Teamsheep/main/docs/screenshots/server.png",
+        "https://raw.githubusercontent.com/chadillac3006/Teamsheep/main/docs/screenshots/stream.png",
+        "https://raw.githubusercontent.com/chadillac3006/Teamsheep/main/docs/screenshots/chat.png",
+        "https://raw.githubusercontent.com/chadillac3006/Teamsheep/main/docs/screenshots/golive.png",
+        "https://raw.githubusercontent.com/chadillac3006/Teamsheep/main/docs/screenshots/person.png",
+        "https://raw.githubusercontent.com/chadillac3006/Teamsheep/main/docs/screenshots/settings.png"
+      ],
+      "versions": [
+        {
+          "version": "0.3.61",
+          "buildVersion": "61",
+          "marketingVersion": "0.3.0-test60",
+          "date": "2027-01-02T09:15:25Z",
+          "localizedDescription": "- New: choose the channel you connect to. Press and hold a channel and tap \"Join here when connecting\". From then on you come straight into that channel, not into the server's default one. A pin in the list marks it, and the same menu takes it back. The favourite shows it under \"Channel to join\", where you can still type a name.\n- New: it finds the channel again after it was renamed or moved. When it's gone, the app says so and you're in the server's default channel. Before, a favourite's channel that wasn't there was passed over without a word.\n- New: Settings, General, \"Go back to your last channel\" takes you to where you were last on each server. It's off unless you turn it on. A channel you chose comes first.\n- Changed: a favourite's channel, and a link's, is joined at once. Before, you were in the server's default channel for a moment, and the people there saw and heard you come and go.",
+          "downloadURL": "https://github.com/chadillac3006/Teamsheep/releases/download/v0.3.0-test60/Teamsheep.ipa",
+          "size": 8891044,
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "0.3.60",
+          "buildVersion": "60",
+          "marketingVersion": "0.3.0-test59",
+          "date": "2027-01-01T04:44:28Z",
+          "localizedDescription": "- New: \"Check for updates now\" asks GitHub at once whether a newer version is out. The button is in the What's new window (Settings, General, About) and under \"Check for updates\" in Settings, General. It says so when you have the newest version, or when GitHub doesn't answer. It works with the check at each opening turned off too, and tells you again about a version you said \"Not now\" to.\n- New: the debug log says what GitHub answered when the app asks for a newer version.\n- Changed: \"Delete this channel?\" is iOS's newer kind of question. On a busy test Mac the older one twice closed before it was answered; why isn't known, and the newer one hasn't done it.",
+          "downloadURL": "https://github.com/chadillac3006/Teamsheep/releases/download/v0.3.0-test59/Teamsheep.ipa",
+          "size": 8866498,
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "0.3.59",
+          "buildVersion": "59",
+          "marketingVersion": "0.3.0-test58",
+          "date": "2026-12-31T09:45:13Z",
+          "localizedDescription": "- New: the app tells you about an update when you open it. A window says which version is out and which one you have; \"Download\" opens its page on GitHub. It comes on whatever screen the app opens, also when a favourite connects by itself. \"Not now\" closes it until the next time you open the app; \"Not now\" on the connect screen's card means this version isn't mentioned again.\n- Changed: the app asks GitHub each time it opens (not more than once in ten minutes), and when you come back to it after six hours or more. Before, once a day. Nothing about you is sent. It can be turned off as before: Settings, General, Check for updates.\n- Fixed: going from one network to another (mobile data to Wi-Fi, or back) could cut you off for up to ten seconds, and leaving a server in that moment wasn't heard, so the others kept seeing you there. A TeamSpeak 6 server follows a phone to a new address only once in ten seconds. Now the old network is used until the server answers over the new one. Measured against a real server: two changes within three seconds, and no gap.",
+          "downloadURL": "https://github.com/chadillac3006/Teamsheep/releases/download/v0.3.0-test58/Teamsheep.ipa",
+          "size": 8856577,
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "0.3.58",
+          "buildVersion": "58",
+          "marketingVersion": "0.3.0-test57",
+          "date": "2026-12-31T01:22:02Z",
+          "localizedDescription": "- Checked: notifications of private messages come on iOS 27 as well, and a tap on one opens the chat. The notes of test56 left that open. It wasn't the app: the test's own server had stood still, so the message arrived too late.\n- Changed: a notification also comes while the app switcher or Control Center covers the app. Before, only when the app was fully in the background.\n- New: the debug log says when the app leaves the screen and comes back, and what iOS does with a notification. Nothing of what was written.\n- New: Settings, General, About shows what is new in the version you have, the licence, and the way to the source code. PocketTS is getting the same.",
+          "downloadURL": "https://github.com/chadillac3006/Teamsheep/releases/download/v0.3.0-test57/Teamsheep.ipa",
+          "size": 8846922,
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "0.3.57",
+          "buildVersion": "57",
+          "marketingVersion": "0.3.0-test56",
+          "date": "2026-12-30T22:24:08Z",
+          "localizedDescription": "The finished app was used from front to back the way a person would use it: installed on a simulated iPhone, opened for the first time, and taken through its features against a real TeamSpeak 6 server with a second person on it. Then a long evening of streams, shares, chats and reconnects, with an eye on the memory. This is what it found.\n\nStreams\n- Fixed: a stream could stay black though it was connected, for you or for those who watch you. It happened with plain pictures (a dark screen, a page of one colour): Apple's encoder cuts them into many small parts, and WebRTC throws a packet with ten or more of them away. Teamsheep now spreads such a picture over more packets.\n- New: while nothing is to be seen yet, a stream says \"Connected, waiting for the picture…\". If none comes, the app starts the stream over by itself, with another video format.\n- Fixed: \"Sharing stopped\" and \"The share couldn't start.\" stayed on the screen for good. They go after ten seconds.\n- New: the debug log says what a stream's connection is doing. Figures only, no names.\n\nConnection\n- Changed: when the phone goes from Wi-Fi to mobile data or back, the connection goes on over the new network. Before, it was taken down and made anew.\n- Changed: a server that says nothing for up to 24 seconds no longer costs you the connection. After a few seconds the app shows \"Connection lost.\" and carries on when the server is heard again.\n- Changed: after a lost connection the app asks at a pace a TeamSpeak 6 server accepts. Before, it could ask so often that the server's flood protection locked it out for a while.\n- New: a reconnect takes you back into the channel you were in, and you get your name back when the server had called you \"Robin1\" because it still had the old you.\n- New: when a server wants a higher identity level than yours, the connect screen offers to raise it.\n- Fixed: closing the app by swiping it away didn't tell the server, so the others kept seeing you there. Now it says goodbye.\n- Fixed: a little memory was lost with each connection.\n\nChannels and chat\n- Fixed: people in other channels could be missing from the list on servers that don't show them unasked.\n- Fixed: a message sent while the connection was down was lost. It stays in the field now until it can be sent.\n- Fixed: a whisper list could reach the wrong person after a reconnect.\n- Fixed: on iOS 27 a private chat could look empty when it was opened after a long channel chat.\n- Changed: the chat follows the newest line only while you are at the end, so reading back isn't disturbed. Pulling down closes the keyboard.\n- Changed: notices go away by themselves, and good news isn't shown in red.\n\nElsewhere\n- Fixed: a settings tab opened as far down as the last one had been scrolled.\n- Changed: a picture among the files opens as in the chat: it can be zoomed, and has a button to close it.\n- Changed: the window about a person has a button to close it, and the words on its buttons shrink instead of breaking apart.\n- Tested on a simulated iPhone 16 with iOS 26.5, 27.2 and 18.5: every step of the walk works on each, with one question open. On iOS 27.2 the test saw no notification of a private message while another app was in front (on 26.5 and 18.5 it did). Whether that is the app, iOS or the simulator is being looked into. The debug log now says what iOS does with a notification.\n- Device-only: the real microphone and camera, calls, headphones, and iOS's own screen recording window, which the simulator doesn't have (its part was played by the test).",
+          "downloadURL": "https://github.com/chadillac3006/Teamsheep/releases/download/v0.3.0-test56/Teamsheep.ipa",
+          "size": 8785427,
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "0.3.56",
+          "buildVersion": "56",
+          "marketingVersion": "0.3.0-test55",
+          "date": "2026-12-30T06:07:22Z",
+          "localizedDescription": "- The README has pictures of the app, a list of its features, and a guide of its own for each of the three ways to install it: SideStore, AltStore Classic and Sideloadly. AltStore Classic now needs a computer only for the first install on iOS 17.4 or later.\n- The app's page in SideStore and AltStore shows pictures of it too.\n- The card on the lock screen makes \"Sharing your screen\" a little smaller instead of cutting it off in languages where it is longer.\n- The app itself is otherwise the same as v0.3.0-test54.",
+          "downloadURL": "https://github.com/chadillac3006/Teamsheep/releases/download/v0.3.0-test55/Teamsheep.ipa",
+          "size": 8700331,
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "0.3.55",
+          "buildVersion": "55",
+          "marketingVersion": "0.3.0-test54",
+          "date": "2026-12-30T04:24:06Z",
+          "localizedDescription": "- Fixed: the app could be ended by iOS while its audio was being set up again. That happens when iOS's audio service doesn't answer in time, and Teamsheep gave it more to do than needed. It was seen in a slow simulator, with a crash report, and would be rare on a phone. Now a connection you cancel at once starts no audio, and changing how voices play keeps the audio running unless the echo removal has to be switched on or off.\n- Tested in CI: connecting and leaving ten times in a row, and changing the way voices play.",
+          "downloadURL": "https://github.com/chadillac3006/Teamsheep/releases/download/v0.3.0-test54/Teamsheep.ipa",
+          "size": 8699657,
+          "minOSVersion": "15.0"
+        },
+        {
+          "version": "0.3.54",
+          "buildVersion": "54",
+          "marketingVersion": "0.3.0-test53",
+          "date": "2026-12-30T03:40:19Z",
+          "localizedDescription": "The whole app read through once more for what only happens on a real iPhone. Nobody reported these faults: they were found by reading the code and acting them out in a simulator. \"Fixed\" means the cause is gone, not that anyone saw it on a phone.\n\nInstalling\n- New: a source for SideStore and AltStore, so new builds can be installed and updated on the iPhone itself. The address is in the README, with a new install guide. SideStore needs a computer only once.\n- Fixed: SideStore, AltStore and Sideloadly rename the app's parts when they install it, and the screen sharing window looked for the old name. It may not have offered \"Teamsheep Screen\" at all.\n- New: when the installer left the screen sharing part out, the app says so.\n- Fixed: the app never said why it wants the local network, so iOS could refuse streams from people on the same Wi-Fi. iOS's questions for permission are in all 15 languages now.\n- Changed: the version ends in the build's number (0.3.54), so installers can tell builds apart.\n\nVoice\n- Fixed: a voice arriving during a phone call, or while headphones were connecting, could crash the app.\n- Fixed: a game or video starting to play sound could take the audio from Teamsheep. The voices would stop, and iOS could then put the app to sleep, along with a screen being shared. Other apps' sound now plays beside the call. (Not with \"Headset button is push-to-talk\" on: iOS gives that button only to an app that has the audio to itself.)\n- Fixed: after a lost connection the app turned its audio off, so with another app in front iOS could put it to sleep before it had connected again.\n- Changed: voices play like a phone call from the start, as in PocketTS, so the others don't hear themselves out of your loudspeaker. \"Phone call\" now really removes the echo, which it only claimed before. Settings, Playback, Media is as before.\n- Fixed: connecting and leaving could freeze the screen for a moment while iOS switched the audio on or off, and for good if headphones connected at that very moment.\n- Fixed: when the microphone wasn't there for a moment (headphones coming or going), it stayed off for the rest of the connection. And connecting during a phone call left the app without sound for good. Both are tried again now until they work.\n- Fixed: after the network stood still, everyone could be seconds behind until they stopped talking. Now the app catches up.\n- Fixed: the start of a sentence could be choppy.\n- Fixed: volumes above 100 % may have had no effect. A person who came back after a reconnect could get somebody else's volume.\n- Fixed: a stream or your microphone could stay paused when the connection was lost during a phone call.\n\nScreen, camera and streams\n- Fixed: stopping a share in the app could kill the recording part instead of ending it with a message. Picture and sound could also get mixed up on their way to the app.\n- Changed: the recording part keeps less in memory (iOS ends it at about 50 MB). It sends 30 pictures a second instead of 20 to 24, at 720 lines across instead of about 590.\n- Fixed: someone who started watching while nothing moved on your screen saw nothing until something did.\n- New: when the iPhone's video encoder stops giving pictures, the share goes on with one of the app's own.\n- Fixed: iOS's recording window was opened while the app's own was still closing, which can make it not appear.\n- Fixed: the 0.5x lens was never offered.\n- Fixed: 60 pictures a second from the camera gave 30.\n- Fixed: both cameras at once would have gone black in the floating window.\n- Fixed: a stream in VP8, VP9 or AV1 was black in the floating window.\n\nOther\n- Fixed: a server whose name has an IPv6 address but only an open IPv4 port couldn't be reached from networks that prefer IPv6, as mobile data often does. The app tries the server's next address now.\n- Fixed: sending several photos at once could take more memory than iOS allows, and end the app.\n- Fixed: if the iPhone's Keychain couldn't be read for a moment, your identity was replaced by a new one and servers no longer knew you.\n- Fixed: the lock screen card could show the state before last.\n- Fixed: a few texts in the settings were English in every language.\n- Tested in CI: acted out as far as a simulator can, and the whole test set as the optimised app that is installed, with Apple's memory and thread checkers, and on an iPhone 16 with iOS 18.5 besides iOS 26.5. A real phone call, real headphones and a real broadcast are device-only.",
+          "downloadURL": "https://github.com/chadillac3006/Teamsheep/releases/download/v0.3.0-test53/Teamsheep.ipa",
+          "size": 8698759,
+          "minOSVersion": "15.0"
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "Teamsheep uses the camera when you choose to share it with the channel or take a photo for the chat.",
+          "NSLocalNetworkUsageDescription": "Teamsheep connects to TeamSpeak servers on your own network, and sends streams straight to people on the same Wi-Fi.",
+          "NSMicrophoneUsageDescription": "Teamsheep uses the microphone to send your voice to the channel you are in.",
+          "NSPhotoLibraryAddUsageDescription": "Teamsheep saves a picture to your photos when you choose Save Image."
+        }
+      }
+    }
+  ],
+  "news": []
+}
